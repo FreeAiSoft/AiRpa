@@ -8,6 +8,7 @@ using System.Xaml;
 using System.Xml;
 using System.Xml.Linq;
 using System.Activities.XamlIntegration;
+using RPA.Logging;
 
 namespace RPA.Core.Workflow
 {
@@ -25,6 +26,8 @@ namespace RPA.Core.Workflow
         private const string NameAttribute = "Name";
         private const string DesignerNamespace = "http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation";
         private const string Designer2010Namespace = "http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation";
+        private const string ViewStateMemberName = "WorkflowViewStateService.ViewState";
+        private const string IdRefMemberName = "WorkflowViewState.IdRef";
 
         internal static string Serialize(object documentRoot, WorkflowTypeRegistry registry)
         {
@@ -39,10 +42,13 @@ namespace RPA.Core.Workflow
             }
 
             string xaml = SerializeObject(documentRoot);
+            LogViewStateDuplicationDiagnostics(xaml, "SerializeObject.raw");
             xaml = RemoveDirectHintSize(xaml);
+            xaml = RemoveDirectViewState(xaml);
             xaml = RewriteFacades(xaml, registry);
             xaml = RewriteCodeTypes(xaml, registry);
             xaml = EnsureActivityNamespaces(xaml, documentRoot);
+            LogViewStateDuplicationDiagnostics(xaml, "Serialize.final");
             return xaml;
         }
 
@@ -158,6 +164,168 @@ namespace RPA.Core.Workflow
             }
 
             return changed ? WriteDocument(document) : xaml;
+        }
+
+        /// <summary>
+        /// Убирает прямой <c>sap:WorkflowViewStateService.ViewState</c> с элементов активностей,
+        /// если то же состояние уже лежит в каноническом <c>sap2010:ViewStateManager</c> (то есть это
+        /// дубль). Если канонической записи нет (файл без ViewStateManager), инлайновый ViewState
+        /// сохраняется, иначе потеряется состояние раскрытия/свёрнутости.
+        /// </summary>
+        private static string RemoveDirectViewState(string xaml)
+        {
+            XDocument document = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
+            XElement root = document.Root;
+
+            if (root == null)
+            {
+                return xaml;
+            }
+
+            var managerViewStateIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (XElement data in root.DescendantsAndSelf().Where(e =>
+                e.Name.LocalName == "ViewStateData"
+                && e.Name.NamespaceName == Designer2010Namespace))
+            {
+                string id = (string)data.Attribute("Id");
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    continue;
+                }
+
+                if (data.Elements().Any(e =>
+                    e.Name.NamespaceName == DesignerNamespace
+                    && e.Name.LocalName == ViewStateMemberName))
+                {
+                    managerViewStateIds.Add(id);
+                }
+            }
+
+            bool changed = false;
+
+            foreach (XElement element in root.DescendantsAndSelf().ToList())
+            {
+                // ViewStateData хранит канонический ViewState — его не трогаем.
+                if (element.Name.LocalName == "ViewStateData"
+                    && element.Name.NamespaceName == Designer2010Namespace)
+                {
+                    continue;
+                }
+
+                string idRef = (string)element.Attributes().FirstOrDefault(a =>
+                    a.Name.NamespaceName == Designer2010Namespace
+                    && a.Name.LocalName == IdRefMemberName);
+
+                if (string.IsNullOrWhiteSpace(idRef) || !managerViewStateIds.Contains(idRef))
+                {
+                    continue;
+                }
+
+                foreach (XElement child in element.Elements().Where(e =>
+                    e.Name.NamespaceName == DesignerNamespace
+                    && e.Name.LocalName == ViewStateMemberName).ToList())
+                {
+                    child.Remove();
+                    changed = true;
+                }
+            }
+
+            return changed ? WriteDocument(document) : xaml;
+        }
+
+        /// <summary>
+        /// Диагностика дублирования view state: ищет прямой элемент
+        /// <c>sap:WorkflowViewStateService.ViewState</c> на активностях (кроме <c>ViewStateData</c>) и
+        /// сверяет его с каноническим <c>sap2010:ViewStateData</c> из <c>ViewStateManager</c>.
+        /// <para>
+        /// Сырой <see cref="SerializeObject"/> пишет attached-properties как есть: при открытии файла,
+        /// уже содержащего <c>ViewStateManager</c>, инлайновый ViewState дублируется. Это и есть причина
+        /// предупреждения «'ViewState' property has already been set on 'Sequence'».
+        /// </para>
+        /// </summary>
+        private static void LogViewStateDuplicationDiagnostics(string xaml, string stage)
+        {
+            try
+            {
+                XDocument document = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
+                XElement root = document.Root;
+
+                if (root == null)
+                {
+                    return;
+                }
+
+                // IdRef'ы, для которых ViewState лежит в каноническом ViewStateManager.
+                var managerViewStateIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (XElement data in root.DescendantsAndSelf().Where(e =>
+                    e.Name.LocalName == "ViewStateData"
+                    && e.Name.NamespaceName == Designer2010Namespace))
+                {
+                    string id = (string)data.Attribute("Id");
+                    if (string.IsNullOrWhiteSpace(id))
+                    {
+                        continue;
+                    }
+
+                    if (data.Elements().Any(e =>
+                        e.Name.NamespaceName == DesignerNamespace
+                        && e.Name.LocalName == ViewStateMemberName))
+                    {
+                        managerViewStateIds.Add(id);
+                    }
+                }
+
+                bool foundDirectViewState = false;
+                foreach (XElement element in root.DescendantsAndSelf().ToList())
+                {
+                    // ViewStateData — каноническое хранилище, его не считаем «прямым» ViewState.
+                    if (element.Name.LocalName == "ViewStateData"
+                        && element.Name.NamespaceName == Designer2010Namespace)
+                    {
+                        continue;
+                    }
+
+                    bool hasDirectViewState = element.Elements().Any(e =>
+                        e.Name.NamespaceName == DesignerNamespace
+                        && e.Name.LocalName == ViewStateMemberName);
+
+                    if (!hasDirectViewState)
+                    {
+                        continue;
+                    }
+
+                    foundDirectViewState = true;
+                    string idRef = (string)element.Attributes().FirstOrDefault(a =>
+                        a.Name.NamespaceName == Designer2010Namespace
+                        && a.Name.LocalName == IdRefMemberName);
+
+                    if (!string.IsNullOrWhiteSpace(idRef) && managerViewStateIds.Contains(idRef))
+                    {
+                        SourceLocationMappingDiagnostics.Write(
+                            "LooseXamlRoundTripSerializer." + stage
+                            + ": DUPLICATE ViewState idRef=" + idRef
+                            + " element=" + element.Name.LocalName
+                            + " — инлайновый sap:WorkflowViewStateService.ViewState + ViewStateData в ViewStateManager");
+                    }
+                    else
+                    {
+                        SourceLocationMappingDiagnostics.Write(
+                            "LooseXamlRoundTripSerializer." + stage
+                            + ": INLINE_ONLY ViewState element=" + element.Name.LocalName
+                            + " idRef=" + (string.IsNullOrWhiteSpace(idRef) ? "<none>" : idRef));
+                    }
+                }
+
+                if (!foundDirectViewState)
+                {
+                    SourceLocationMappingDiagnostics.Write(
+                        "LooseXamlRoundTripSerializer." + stage + ": NO_DIRECT_VIEWSTATE");
+                }
+            }
+            catch (Exception ex)
+            {
+                SourceLocationMappingDiagnostics.WriteException(ex, "LooseXamlRoundTripSerializer.LogViewStateDuplicationDiagnostics");
+            }
         }
 
         /// <summary>

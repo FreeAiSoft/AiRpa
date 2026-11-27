@@ -79,7 +79,14 @@ namespace RPA.Core.Workflow
                 throw new ArgumentNullException(nameof(documentRoot));
             }
 
+            SourceLocationMappingDiagnostics.Write(
+                "LooseXamlDocumentPersistenceService.Flush: file=" + (_loadedFile ?? "<null>")
+                + " documentRoot=" + documentRoot.GetType().FullName);
+
             string xaml = LooseXamlRoundTripSerializer.Serialize(documentRoot, _registry);
+            SourceLocationMappingDiagnostics.Write(
+                "LooseXamlDocumentPersistenceService.Flush: serialized length=" + xaml.Length);
+
             if (!string.IsNullOrWhiteSpace(_loadedFile))
             {
                 xaml = DebugSymbolInjector.Inject(xaml, _loadedFile, new LooseActivityXamlSchemaContext(_registry));
