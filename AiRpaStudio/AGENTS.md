@@ -80,8 +80,6 @@
   и WPF падает с `XamlParseException` на Style-сеттерах (проверяется тестом
   `AiRpaStudio.Tests\StudioBrushesTests.cs`). Только кодом — `Helpers\StudioBrushes.cs`
   (`ApplyToApplication()` при старте приложения и после каждой смены темы).
-- План темизации всех визуальных контролов (единственный актуальный): `dev-dev-docs\Vs2026_Theme_Plan.md`
-  (этапы 1-10 и приложение A — пошаговый чеклист ручной приёмки).
 - Единая палитра студии (в стиле Visual Studio 2026): `AiRpaStudio\Helpers\StudioPalette.cs`
   (`Surface`/`SurfaceAlt`/`Hover`/`Selected`/`Separator`/`SeparatorStrong`/`Foreground`/`ForegroundMuted`,
   ровно две темы, ноль акцента, скругления 8/4/6). `StudioBrushes` и `DockingThemeBrushes` берут значения
@@ -431,10 +429,6 @@
 - Нативные WF-контролы (`ToolboxControl`, `OutlineView`, `PropertyInspectorView`) стилизуются
   обходом визуального дерева; исходники для изучения их шаблонов:
   `C:\Users\Maxxx\source\repos\.NET-Framework-4.8-RTM-Reference-Source`
-  (детали — `dev-dev-docs\Reference_Source_Storage.md`).
-
-- Финальные правила темы (этап 9, чеклист — приложение A в `dev-dev-docs\Vs2026_Theme_Plan.md`):
-  * В темизируемых XAML (`Views`, `Controls`, `CSharpExpressionEditor`, `Themes\StudioTheme.xaml`,
     `AvalonDock.Themes.Metro\Theme.xaml`, `AvalonDock\Themes\generic.xaml`, `LogControlLibrary`, `RPA.Chat`)
     запрещены зашитые hex и named-цвета (`White`, `Gray`, `Orange`, …): только `{DynamicResource Studio.*}`.
     Единственные исключения — `#E81123`/`#FFFFFF` кнопки закрытия в `Themes\StudioTheme.xaml`.

@@ -26,7 +26,7 @@
   `AiRpaStudio.Tests\NuGetPanelDocumentTabTests.cs`.
 - Правила состояния пакета (какое действие предлагает кнопка, подписи версий и downloads) живут в
   `Services\NuGetPackageStateResolver.cs` без WPF и сети — там же их тесты
-  (`NuGetPackageStateTests.cs`). План и таблица этапов — `dev-docs\NuGet_Panel_Redesign_Plan.md`.
+  (`NuGetPackageStateTests.cs`).
 - Шеврон блока «Options» в панели деталей — **кнопка без фона** с иконкой Material
   (`materialIcons:MaterialIcon Kind="ChevronRight"` → `ChevronDown` по `IsChecked`). В шаблоне шапки
   запрещены триггеры `IsMouseOver`/`IsPressed`: наведение не меняет ни фон, ни цвет иконки.

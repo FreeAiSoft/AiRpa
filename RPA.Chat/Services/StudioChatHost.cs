@@ -65,7 +65,7 @@ namespace RPA.Chat.Services
 
         public ChatModel Model { get; }
 
-        public SettingsData Settings { get; }
+        public SettingsData Settings { get; private set; }
 
         public ISettingsStore SettingsPersistence { get; }
 
@@ -520,6 +520,14 @@ namespace RPA.Chat.Services
             RebuildAgentTools();
         }
 
+        /// <summary>Replaces the host settings with a new snapshot and rebuilds provider and tools.</summary>
+        public void ApplySettings(SettingsData settings)
+        {
+            Settings = settings ?? new SettingsData();
+            RecreateAiProvider();
+            RebuildAgentTools();
+        }
+
         private void HookAiNotifiers()
         {
             if (_ai is IMessageNotifier m) m.MessageSent += OnAiMessageSent;
@@ -554,7 +562,18 @@ namespace RPA.Chat.Services
                 RunSubAgentAsync,
                 Settings.AllowSubagents,
                 Settings.SubagentMaxDepth);
-            return factory.CreateRegistry();
+            var registry = factory.CreateRegistry();
+            ApplyDisabledTools(registry);
+            return registry;
+        }
+
+        /// <summary>Coarse priority disabling: tools turned off in Settings > Native tools are hidden and never invoked.</summary>
+        private void ApplyDisabledTools(AgentToolRegistry registry)
+        {
+            var disabled = Settings?.DisabledAgentTools;
+            if (disabled == null || registry == null) return;
+            foreach (var name in disabled)
+                registry.Disable(name);
         }
 
         private AgentPermissions BuildAllowedPermissions()

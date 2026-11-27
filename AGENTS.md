@@ -12,8 +12,6 @@
 - `Rpa.Workflow.Runtime\AGENTS.md` — робот: рантайм, раннер `RpaRunner.exe`, пакет `robot.zip`.
 - `RPA.Shared\AGENTS.md` — общий код студии: AI-агент (`spec_*`, WF-инструменты), тема, читатели документов ТЗ, локатор MSBuild.
 
-Правила организации решения и бюджета контекста агента — `SolutionOrganizationRules.md`
-(применяются при проверке соответствия).
 
 ## Терминология
 - «студия» = WPF-проект `AiRpaStudio` (решение `AiRpa.sln`, проект `AiRpaStudio\AiRpaStudio.csproj`,

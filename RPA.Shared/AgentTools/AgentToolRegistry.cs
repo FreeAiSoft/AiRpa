@@ -11,11 +11,20 @@ namespace RPA.Shared.AgentTools
     {
         private readonly Dictionary<string, IAgentTool> _tools =
             new Dictionary<string, IAgentTool>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _disabled =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public void Register(IAgentTool tool)
         {
             if (tool == null) throw new ArgumentNullException(nameof(tool));
             _tools[tool.Name] = tool;
+        }
+
+        /// <summary>Marks a tool disabled so it is hidden from the model and never invoked.</summary>
+        public void Disable(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return;
+            _disabled.Add(name.Trim());
         }
 
         public IAgentTool Find(string name)
@@ -45,7 +54,8 @@ namespace RPA.Shared.AgentTools
                 return new List<IAgentTool>();
 
             return _tools.Values
-                .Where(t => (mode == AgentMode.Act || !t.Mutates)
+                .Where(t => !_disabled.Contains(t.Name)
+                         && (mode == AgentMode.Act || !t.Mutates)
                          && (allowed & t.Permission) != 0
                          && (t.Way == WorkflowWriteWay.None || (allowedWays & t.Way) != 0))
                 .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)

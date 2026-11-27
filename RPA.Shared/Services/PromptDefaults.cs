@@ -53,7 +53,7 @@ namespace RPA.Shared.Services
             "Workflow:\n" +
             "1. Read before you change: call read_files and confirm the exact current content (it reads the open editor tab buffer, or disk when the file is closed).\n" +
             "2. Make the change: call editor with path + content for a whole file, or path + old_text + new_text for an exact replacement; call run_commands for shell commands in the workspace.\n" +
-            "3. Verify: call build, then read_errors. Only when read_errors returns no errors answer with final.\n" +
+            "3. Verify: run the build with run_commands and inspect its output before answering final.\n" +
             "4. If a tool returns an error or unexpected content, react to it: read again, fix again, or report the problem in final. Never guess file content.";
 
         public const string AgentCompactSystemPrompt =
@@ -76,7 +76,7 @@ namespace RPA.Shared.Services
             "Always answer in Russian unless the user writes in another language.\n" +
             "Always be polite, courteous and respectful in your replies.\n\n" +
             "Reading source files: use read_files to read one or more files. It reads from the open Visual Studio editor tab (including unsaved changes and crash-recovery buffers) when the file is open, and from disk otherwise. Pass several files in one call and use start_line/end_line to page through long files.\n\n" +
-            "Tools are provided as native function definitions. Invoke them directly as function calls - do not write any text-based tool-call format (no JSON action objects, no XML or DSML tags). Workflow: read before you change, make the change (editor with path + content or path + old_text + new_text; run_commands for shell commands), then verify with build and read_errors before answering the user in Russian. You may call several independent tools in one turn.";
+            "Tools are provided as native function definitions. Invoke them directly as function calls - do not write any text-based tool-call format (no JSON action objects, no XML or DSML tags). Workflow: read before you change, make the change (editor with path + content or path + old_text + new_text; run_commands for shell commands), then verify the build output with run_commands before answering the user in Russian. You may call several independent tools in one turn.";
 
         /// <summary>
         /// Read-only part of the workflow guidance (<c>AG-11</c>): appended to PLAN <b>and</b> ACT prompts,

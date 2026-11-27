@@ -31,7 +31,7 @@ namespace RPA.Chat.Views
         private readonly ChatModel _model;
         private readonly ChatSettingsStore _settingsStore;
         private readonly ChatSecretsStore _secretsStore;
-        private readonly Agent.Core.Services.SettingsData _settings;
+        private Agent.Core.Services.SettingsData _settings;
         private readonly SettingsModel _settingsModel;
 
         public ChatHostView()
@@ -72,6 +72,7 @@ namespace RPA.Chat.Views
             _settingsModel = new SettingsModel(_settingsStore, secretsStore: _secretsStore);
             _settingsModel.Run();
             _settingsModel.ThemeMode = "Auto";
+            _settingsModel.SettingsSaved += OnSettingsSaved;
             _mainTabs.SettingsPanel.DataContext = new SettingsPanelViewModel(_settingsModel);
             WireApiKeyBox();
 
@@ -202,6 +203,13 @@ namespace RPA.Chat.Views
             {
                 _chatControl.RestoringUiState = false;
             }
+        }
+
+        private void OnSettingsSaved(object sender, EventArgs e)
+        {
+            _settings = _settingsModel.ToSettingsData();
+            _chatControl.Settings = _settings;
+            _host.ApplySettings(_settings);
         }
 
         private sealed class HostPromptSink : IChatPromptSink

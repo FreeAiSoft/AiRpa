@@ -122,14 +122,6 @@ namespace RPA.Chat.Services.AgentTools
                 permission: AgentPermissions.ReadFiles));
 
             registry.Register(new AgentTool(
-                "search_codebase",
-                "Perform regex pattern searches across the codebase. Supports multiple parallel searches.",
-                "{\"queries\":[\"string\"]}",
-                false,
-                SearchCodebaseAsync,
-                permission: AgentPermissions.ReadFiles));
-
-            registry.Register(new AgentTool(
                 "git_status",
                 "Show the git working-tree status of the open project's repository.",
                 "{}",
@@ -152,22 +144,6 @@ namespace RPA.Chat.Services.AgentTools
                 false,
                 FetchWebContentAsync,
                 permission: AgentPermissions.WebFetch));
-
-            registry.Register(new AgentTool(
-                "read_errors",
-                "Read the compiler errors/warnings from the last build of the open project.",
-                "{}",
-                false,
-                ReadErrorsAsync,
-                permission: AgentPermissions.ReadFiles));
-
-            registry.Register(new AgentTool(
-                "read_output",
-                "Read the raw build output text of the last build.",
-                "{}",
-                false,
-                ReadOutputAsync,
-                permission: AgentPermissions.ReadFiles));
 
             registry.Register(new AgentTool(
                 "search_docs",
@@ -263,14 +239,6 @@ namespace RPA.Chat.Services.AgentTools
                 true,
                 EditorAsync,
                 permission: AgentPermissions.EditFiles));
-
-            registry.Register(new AgentTool(
-                "build",
-                "Build the open project/solution with the given configuration using MSBuild. Optional toolchain: auto (newest installed, default), vs2022 or vs2026.",
-                "{\"configuration\":\"string\",\"toolchain\":\"string\"}",
-                true,
-                BuildAsync,
-                permission: AgentPermissions.ExecuteCommand));
 
             registry.Register(new AgentTool(
                 "download_file",
