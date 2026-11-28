@@ -230,7 +230,7 @@ namespace RPA.Helpers
 
         private static void Trace(string message)
         {
-            CustomWfDesigner.GetInstance().Log(message, (int)RpaCommon.Enums.LogLevel.Trace);
+            RPA.Logging.Log.Loading(message, (int)RpaCommon.Enums.LogLevel.Trace);
         }
 
         private static string FindProjectFilePath()

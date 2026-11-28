@@ -131,6 +131,12 @@ namespace RPA.Views
             LogViewerControl = new LogControlLibrary.Controls.LogViewerControl();
             // Этапы загрузки выводятся в панель «Log» (только [Startup]-метки; остальной журнал — log.txt).
             StartupTimer.Attach(message => LogViewerControl.AddLog(LogControlLibrary.Models.LogLevel.Info, message));
+            // Единый канал «файл + панель» для загрузки внешних активностей и их зависимостей:
+            // RPA.Logging.Log.Loading пишет в файл и сюда; маршалинг обязателен — события приходят с фоновых потоков.
+            RPA.Logging.Log.ControlSink = (level, message) =>
+                Dispatcher.BeginInvoke(new Action(() =>
+                    LogViewerControl.AddLog((LogControlLibrary.Models.LogLevel)level, message)));
+
             docGroup ??= new LayoutDocumentPane();
             projectManagerControl = new ProjectManagerControl();
             Binding binding = new Binding("FSNodes");

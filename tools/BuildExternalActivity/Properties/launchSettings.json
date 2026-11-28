@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "BuildExternalActivity": {
+      "commandName": "Project",
+      "commandLineArgs": "--out C:\\Users\\Maxxx\\Desktop\\AI-RPA\\nuget_local"
+    }
+  }
+}

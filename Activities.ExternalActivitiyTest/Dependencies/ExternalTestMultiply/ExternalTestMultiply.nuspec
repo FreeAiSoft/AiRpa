@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2011/08/nuspec.xsd">
+  <metadata>
+    <id>ExternalTestMultiply</id>
+    <version>1.0.0</version>
+    <authors>AiRpaStudio</authors>
+    <description>Тестовая транзитивная зависимость внешней активности: операция умножения (net472).</description>
+    <dependencies>
+      <group targetFramework="net472" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="bin\$configuration$\ExternalTestMultiply.dll" target="lib\net472" />
+  </files>
+</package>

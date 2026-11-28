@@ -158,6 +158,7 @@ namespace RPA.Helpers
                 Assembly alreadyLoaded = FindLoadedAssembly(args?.Name);
                 if (alreadyLoaded != null)
                 {
+                    Log.Loading($"Зависимости робота: запрос «{args?.Name}» обслужен уже загруженной сборкой «{alreadyLoaded.FullName}».");
                     return alreadyLoaded;
                 }
 
@@ -170,7 +171,7 @@ namespace RPA.Helpers
                 // Загрузка из байтов, а не Assembly.LoadFrom: образ, загруженный из файла, держит
                 // DLL открытой и блокирует bin для автосборки робота.
                 Assembly assembly = Assembly.Load(File.ReadAllBytes(path));
-                Log.Write($"Зависимости робота: запрос «{args?.Name}» обслужен сборкой «{path}».");
+                Log.Loading($"Зависимости робота: запрос «{args?.Name}» обслужен сборкой «{path}».");
 
                 return assembly;
             }

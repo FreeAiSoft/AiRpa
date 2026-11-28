@@ -1,22 +1,28 @@
-﻿using System;
-using System.Activities;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System.Activities;
+using ExternalTestCalc;
 
 namespace Activities.ExternalActivitiyTest
 {
     public sealed class TestLoadActivityAndRefs : CodeActivity
     {
-        // Define an activity input argument of type string
-        public InArgument<string> Text { get; set; }
+        public InArgument<double> Left { get; set; }
 
-        // If your activity returns a value, derive from CodeActivity<TResult>
-        // and return the value from the Execute method.
+        public InArgument<double> Right { get; set; }
+
+        public OutArgument<string> Result { get; set; }
+
         protected override void Execute(CodeActivityContext context)
         {
-            // Obtain the runtime value of the Text input argument
-            string text = context.GetValue(this.Text);
+            double left = context.GetValue(this.Left);
+            double right = context.GetValue(this.Right);
+
+            // Каждая операция живёт в отдельной транзитивной зависимости калькулятора.
+            double add = Calculator.Compute(left, right, "+");
+            double sub = Calculator.Compute(left, right, "-");
+            double mul = Calculator.Compute(left, right, "*");
+            double div = Calculator.Compute(left, right, "/");
+
+            this.Result.Set(context, $"add={add};sub={sub};mul={mul};div={div}");
         }
     }
 }

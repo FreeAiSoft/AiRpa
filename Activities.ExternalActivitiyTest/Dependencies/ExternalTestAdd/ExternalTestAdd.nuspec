@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2011/08/nuspec.xsd">
+  <metadata>
+    <id>ExternalTestAdd</id>
+    <version>1.0.0</version>
+    <authors>AiRpaStudio</authors>
+    <description>Тестовая транзитивная зависимость внешней активности: операция сложения (net472).</description>
+    <dependencies>
+      <group targetFramework="net472" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="bin\$configuration$\ExternalTestAdd.dll" target="lib\net472" />
+  </files>
+</package>

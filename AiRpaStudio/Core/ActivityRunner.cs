@@ -239,15 +239,32 @@ namespace RPA.Core
 
             try
             {
+                RPA.Logging.Log.Loading($"Загрузка активности «{location.TypeName}» из сборки «{location.AssemblyPath}»");
                 return WorkflowRunEngine.LoadActivityFromAssembly(location.AssemblyPath, location.TypeName);
             }
             catch (Exception ex)
             {
+                RPA.Logging.Log.Loading(
+                    $"Загрузка активности «{location.TypeName}» не удалась: {ErrorText.Of(ex)}",
+                    (int)RpaCommon.Enums.LogLevel.Error);
+
                 reason = "Не удалось загрузить активность «" + location.TypeName
                     + "» из сборки «" + location.AssemblyPath + "»: " + ErrorText.Of(ex);
                 return null;
             }
         }
+
+        /// <summary>
+        /// Загружает внешнюю WF-активность из собранной сборки (DLL + имя типа) и логирует загрузку
+        /// в файл и панель «Log». Делегирует общему headless-движку <see cref="WorkflowRunEngine"/>,
+        /// который про логирование UI не знает.
+        /// </summary>
+        internal static Activity LoadActivityFromAssembly(string assemblyPath, string typeName)
+        {
+            RPA.Logging.Log.Loading($"Загрузка внешней активности «{typeName}» из сборки «{assemblyPath}»");
+            return WorkflowRunEngine.LoadActivityFromAssembly(assemblyPath, typeName);
+        }
+
 
 
 

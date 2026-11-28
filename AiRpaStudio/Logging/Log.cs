@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Windows.Threading;
 using RPA.Helpers;
@@ -7,7 +7,28 @@ namespace RPA.Logging
 {
     internal class Log
     {
-        private static readonly string log = "log.txt";
+        private static string log = "log.txt";
+
+        /// <summary>Путь файла журнала. Переопределяется тестами, чтобы не писать в рабочий <c>log.txt</c>.</summary>
+        internal static string LogFilePath
+        {
+            get => log;
+            set => log = string.IsNullOrWhiteSpace(value) ? "log.txt" : value;
+        }
+
+        /// <summary>Приёмник для панели «Log» студии: (уровень, сообщение). Подключается на UI-потоке.</summary>
+        internal static Action<int, string> ControlSink;
+
+        /// <summary>
+        /// Пишет сообщение и в файл журнала, и в панель «Log» (если приёмник подключён).
+        /// Используется для событий загрузки внешних активностей и их зависимостей.
+        /// </summary>
+        internal static void Loading(string message, int logLevel = (int)RpaCommon.Enums.LogLevel.Trace)
+        {
+            Write(message);
+            ControlSink?.Invoke(logLevel, message);
+        }
+
 
         public static void Write(string logString, Exception exc = null)
         {
