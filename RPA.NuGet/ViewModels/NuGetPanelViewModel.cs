@@ -1108,6 +1108,8 @@ namespace RPA.NuGet.ViewModels
         {
             ReloadProject();
             _updatesChecked = false;
+            RefreshBrowseInstalledState();
+
             await RefreshInstalledAsync(checkUpdates: true);
 
             if (changedId != null)
@@ -1271,6 +1273,17 @@ namespace RPA.NuGet.ViewModels
                 return null;
 
             return NuGetProjectConfig.Find(_project, id)?.Version;
+        }
+
+        /// <summary>
+        /// Пересчитывает признак «установлен» у уже найденных пакетов вкладки Browse после
+        /// изменения проекта, не перезапуская сетевой поиск. Иначе после удаления пакета он
+        /// продолжает показываться на вкладке Browse как установленный до ручного Refresh.
+        /// </summary>
+        private void RefreshBrowseInstalledState()
+        {
+            foreach (NuGetPackageItemViewModel item in BrowseItems)
+                item.InstalledVersion = GetInstalledVersion(item.Id);
         }
 
         private void LoadSources()

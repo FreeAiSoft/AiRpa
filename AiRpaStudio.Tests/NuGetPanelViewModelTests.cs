@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using RPA.NuGet.Models;
 using RPA.NuGet.Services;
@@ -329,4 +330,44 @@ public class NuGetPanelViewModelTests
         Directory.CreateDirectory(directory);
         return directory;
     }
+    [Test]
+    public async Task UninstallItem_RefreshesBrowseInstalledState()
+    {
+        string directory = CreateTempDirectory();
+        try
+        {
+            string project = Path.Combine(directory, "Demo.csproj");
+            File.WriteAllText(project,
+                "<Project Sdk=\"Microsoft.NET.Sdk\">"
+                + "<PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup>"
+                + "<ItemGroup><PackageReference Include=\"Newtonsoft.Json\" Version=\"13.0.4\" /></ItemGroup>"
+                + "</Project>");
+
+            var model = new NuGetPanelViewModel();
+            Assert.That(model.LoadProject(project), Is.True);
+
+            var browseItem = new NuGetPackageItemViewModel(new NuGetPackageInfo { Id = "Newtonsoft.Json", Version = "13.0.4" })
+            {
+                InstalledVersion = "13.0.4"
+            };
+            model.BrowseItems.Add(browseItem);
+            Assert.That(browseItem.IsInstalled, Is.True);
+
+            await model.UninstallItemAsync(browseItem);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(browseItem.IsInstalled, Is.False,
+                    "после удаления строка Browse не должна показывать пакет установленным");
+                Assert.That(browseItem.InstalledVersion, Is.Null);
+                Assert.That(File.ReadAllText(project), Does.Not.Contain("PackageReference"),
+                    "пакет должен быть удалён из .csproj");
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
 }

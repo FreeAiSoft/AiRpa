@@ -141,4 +141,43 @@ public class VsProjectLoaderTests
             Directory.Delete(root, true);
         }
     }
+    [Test]
+    public void LoadProject_LegacyPackageHintPath_DoesNotDuplicateReference()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "vs_load_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string csproj = Path.Combine(root, "MyLib.csproj");
+        File.WriteAllText(csproj,
+            "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">" +
+            "  <PropertyGroup><TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion></PropertyGroup>" +
+            "  <ItemGroup>" +
+            "    <Reference Include=\"System\" />" +
+            "    <Reference Include=\"X\"><HintPath>packages\\X.1.0.0\\lib\\net472\\X.dll</HintPath></Reference>" +
+            "    <Reference Include=\"External\"><HintPath>..\\packages\\External.1.0.0\\lib\\net472\\External.dll</HintPath></Reference>" +
+            "  </ItemGroup>" +
+            "</Project>");
+        File.WriteAllText(Path.Combine(root, "packages.config"),
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><packages>" +
+            "<package id=\"X\" version=\"1.0.0\" targetFramework=\"net472\" /></packages>");
+        try
+        {
+            var node = VsProjectLoader.LoadProject(csproj);
+            FSNode references = node.Childs.FirstOrDefault(c => c.FSNodeType == FSNodeType.References);
+            Assert.That(references, Is.Not.Null);
+
+            var names = references.Childs.Select(c => c.Name).ToList();
+            Assert.Multiple(() =>
+            {
+                Assert.That(names, Does.Contain("X (1.0.0)"), "пакет из packages.config показывается с версией");
+                Assert.That(names, Does.Contain("System"), "обычная ссылка без HintPath остаётся");
+                Assert.That(names, Does.Contain("External"), "ссылка на ..\\packages не фильтруется");
+                Assert.That(names, Does.Not.Contain("X"), "автоссылка packages\\ не должна дублировать пакет");
+            });
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
 }

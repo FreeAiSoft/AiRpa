@@ -125,6 +125,12 @@ namespace RPA.VsProject
                 }
                 else if (string.Equals(item.ItemType, "Reference", StringComparison.OrdinalIgnoreCase))
                 {
+                    // Ссылки на DLL из локальной папки packages\ для packages.config-проекта
+                    // генерирует NuGet-панель автоматически; они уже показаны выше как
+                    // «Пакет (версия)». Без фильтра пакет задваивается в References.
+                    if (IsProjectLocalPackagesReference(item.HintPath))
+                        continue;
+
                     children.Add(new FSNode(null, FSNodeType.Reference) { Name = item.Include });
                 }
             }
@@ -134,6 +140,16 @@ namespace RPA.VsProject
                 Name = "References",
                 Childs = children
             };
+        }
+
+        /// <summary>Ссылка указывает в локальную папку <c>packages\</c> рядом с проектом (не <c>..\packages</c>).</summary>
+        private static bool IsProjectLocalPackagesReference(string hintPath)
+        {
+            if (string.IsNullOrWhiteSpace(hintPath))
+                return false;
+
+            return hintPath.Trim().Replace('/', '\\')
+                .StartsWith("packages\\", StringComparison.OrdinalIgnoreCase);
         }
 
         private static FSNode CreateNode(VsSolutionProject project, List<string> warnings)
