@@ -232,6 +232,106 @@ public class NuGetTransitiveDependenciesTests
         }
     }
 
+    [Test]
+    public async Task InstallAsync_LocalSource_PublishesToFeedAndUpdatesSourceMapping()
+    {
+        string directory = MakeTempDir();
+        try
+        {
+            string feed = Path.Combine(directory, "feed");
+            Directory.CreateDirectory(feed);
+
+            string projectPath = Path.Combine(directory, "Legacy.csproj");
+            File.WriteAllText(projectPath,
+                "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">" +
+                "<PropertyGroup><TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion></PropertyGroup></Project>");
+            File.WriteAllText(Path.Combine(directory, "packages.config"),
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><packages></packages>");
+
+            string configPath = Path.Combine(directory, "NuGet.Config");
+            File.WriteAllText(configPath,
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><configuration>"
+                + "<packageSources><clear /><add key=\"local\" value=\"" + feed + "\" /></packageSources>"
+                + "<packageSourceMapping><packageSource key=\"local\"><package pattern=\"Existing\" /></packageSource></packageSourceMapping>"
+                + "</configuration>");
+
+            byte[] nupkg = BuildNupkg("A", "1.0.0", Array.Empty<DependencyGroup>());
+            var search = new TransitiveSearchService(
+                new Dictionary<string, byte[]> { ["A"] = nupkg },
+                new Dictionary<string, string[]> { ["A"] = new[] { "1.0.0" } },
+                feed);
+
+            var install = new NuGetInstallService(new NuGetPackageDownloader());
+            NuGetProjectPackages project = NuGetProjectConfig.Load(projectPath);
+
+            await install.InstallAsync(project, "A", "1.0.0", search);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(File.Exists(Path.Combine(feed, "A.1.0.0.nupkg")), Is.True,
+                    "скачанный пакет публикуется в локальный feed");
+                string config = File.ReadAllText(configPath);
+                Assert.That(config, Does.Contain("pattern=\"A\""),
+                    "source mapping дополняется идентификатором установленного пакета");
+                Assert.That(config, Does.Contain("pattern=\"Existing\""),
+                    "существующий pattern сохраняется");
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
+    public async Task InstallAsync_RemoteSource_DoesNotMapToLocalFeed()
+    {
+        string directory = MakeTempDir();
+        try
+        {
+            string feed = Path.Combine(directory, "feed");
+            Directory.CreateDirectory(feed);
+
+            string projectPath = Path.Combine(directory, "Legacy.csproj");
+            File.WriteAllText(projectPath,
+                "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">" +
+                "<PropertyGroup><TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion></PropertyGroup></Project>");
+            File.WriteAllText(Path.Combine(directory, "packages.config"),
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><packages></packages>");
+
+            string configPath = Path.Combine(directory, "NuGet.Config");
+            File.WriteAllText(configPath,
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><configuration>"
+                + "<packageSources><clear /><add key=\"local\" value=\"" + feed + "\" />"
+                + "<add key=\"remote\" value=\"https://nuget.test/v3/index.json\" /></packageSources>"
+                + "</configuration>");
+
+            byte[] nupkg = BuildNupkg("A", "1.0.0", Array.Empty<DependencyGroup>());
+            var search = new TransitiveSearchService(
+                new Dictionary<string, byte[]> { ["A"] = nupkg },
+                new Dictionary<string, string[]> { ["A"] = new[] { "1.0.0" } },
+                "https://nuget.test/v3/index.json");
+
+            var install = new NuGetInstallService(new NuGetPackageDownloader());
+            NuGetProjectPackages project = NuGetProjectConfig.Load(projectPath);
+
+            await install.InstallAsync(project, "A", "1.0.0", search);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(Directory.GetFiles(feed).Length, Is.EqualTo(0),
+                    "пакет из удалённого источника не публикуется в локальный feed");
+                Assert.That(File.ReadAllText(configPath), Does.Not.Contain("packageSourceMapping"),
+                    "source mapping не создаётся для удалённой установки");
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+
     // ================= Служебное =================
 
     private sealed class DependencyGroup
@@ -252,8 +352,8 @@ public class NuGetTransitiveDependenciesTests
         private readonly Dictionary<string, byte[]> _packages;
         private readonly Dictionary<string, string[]> _versions;
 
-        public TransitiveSearchService(Dictionary<string, byte[]> packages, Dictionary<string, string[]> versions)
-            : base("https://local.test/index.json")
+        public TransitiveSearchService(Dictionary<string, byte[]> packages, Dictionary<string, string[]> versions, string sourceUrl = "https://local.test/index.json")
+            : base(sourceUrl)
         {
             _packages = packages;
             _versions = versions ?? new Dictionary<string, string[]>();

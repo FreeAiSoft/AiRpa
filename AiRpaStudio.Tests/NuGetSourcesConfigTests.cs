@@ -183,6 +183,67 @@ public class NuGetSourcesConfigTests
         }
     }
 
+    [Test]
+    public void AddSourceMapping_AddsPatternToExistingMapping()
+    {
+        string directory = CreateTempDirectory();
+        try
+        {
+            string configPath = Path.Combine(directory, "NuGet.Config");
+            File.WriteAllText(configPath,
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><configuration>"
+                + "<packageSources><clear /><add key=\"local\" value=\"packages\" /></packageSources>"
+                + "<packageSourceMapping><packageSource key=\"local\"><package pattern=\"AgentToolkit\" /></packageSource></packageSourceMapping>"
+                + "</configuration>");
+
+            var service = new NuGetSourcesService();
+            service.AddSourceMapping(directory, "local", "ExternalTestCalc");
+
+            string config = File.ReadAllText(configPath);
+            Assert.Multiple(() =>
+            {
+                Assert.That(config, Does.Contain("pattern=\"ExternalTestCalc\""),
+                    "pattern добавляется в существующую секцию packageSourceMapping");
+                Assert.That(config, Does.Contain("pattern=\"AgentToolkit\""),
+                    "существующий pattern не удаляется");
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
+    public void AddSourceMapping_CreatesSectionWhenMissing()
+    {
+        string directory = CreateTempDirectory();
+        try
+        {
+            string configPath = Path.Combine(directory, "NuGet.Config");
+            File.WriteAllText(configPath,
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><configuration>"
+                + "<packageSources><add key=\"local\" value=\"packages\" /></packageSources>"
+                + "</configuration>");
+
+            var service = new NuGetSourcesService();
+            service.AddSourceMapping(directory, "local", "ExternalTestCalc");
+
+            string config = File.ReadAllText(configPath);
+            Assert.Multiple(() =>
+            {
+                Assert.That(config, Does.Contain("packageSourceMapping"));
+                Assert.That(config, Does.Contain("key=\"local\""));
+                Assert.That(config, Does.Contain("pattern=\"ExternalTestCalc\""));
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+
     // --- служебное ---
     [Test]
     public void LoadSolutionSources_ClearRemovesInheritedSources()

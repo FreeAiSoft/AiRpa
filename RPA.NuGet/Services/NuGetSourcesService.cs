@@ -211,6 +211,128 @@ namespace RPA.NuGet.Services
             }
         }
 
+        /// <summary>
+        /// Добавляет пакет в <c>&lt;packageSourceMapping&gt;</c> ближайшего <c>NuGet.Config</c>, чтобы
+        /// Visual Studio при restore искала его в указанном локальном источнике. Если сопоставление уже
+        /// настроено в одном из конфигов цепочки — дополняется он, иначе секция создаётся в ближайшем
+        /// конфиге уровня решения.
+        /// </summary>
+        public void AddSourceMapping(string projectDirectory, string sourceKey, string packageId)
+        {
+            if (string.IsNullOrWhiteSpace(sourceKey))
+                throw new ArgumentException("Source key is required.", nameof(sourceKey));
+            if (string.IsNullOrWhiteSpace(packageId))
+                throw new ArgumentException("Package id is required.", nameof(packageId));
+
+            string configPath = FindSourceMappingConfigPath(projectDirectory);
+            if (string.IsNullOrWhiteSpace(configPath))
+            {
+                configPath = Path.Combine(
+                    string.IsNullOrWhiteSpace(projectDirectory) || !Directory.Exists(projectDirectory)
+                        ? Directory.GetCurrentDirectory()
+                        : projectDirectory,
+                    "NuGet.Config");
+            }
+
+            AddSourceMappingToFile(configPath, sourceKey, packageId);
+        }
+
+        /// <summary>
+        /// Цепочка <c>NuGet.Config</c>/<c>nuget.config</c> от корня диска к каталогу проекта
+        /// (от низшего приоритета к высшему), как её видит NuGet restore.
+        /// </summary>
+        private static IList<string> GetSolutionConfigPaths(string projectDirectory)
+        {
+            var files = new List<string>();
+            string current = string.IsNullOrWhiteSpace(projectDirectory)
+                ? Directory.GetCurrentDirectory()
+                : projectDirectory;
+
+            var chain = new Stack<string>();
+            for (DirectoryInfo directory = new DirectoryInfo(current); directory != null; directory = directory.Parent)
+                chain.Push(directory.FullName);
+
+            while (chain.Count > 0)
+            {
+                string folder = chain.Pop();
+                string nugetConfig = Path.Combine(folder, "NuGet.Config");
+                string lowerConfig = Path.Combine(folder, "nuget.config");
+
+                if (File.Exists(nugetConfig))
+                    files.Add(nugetConfig);
+                else if (File.Exists(lowerConfig))
+                    files.Add(lowerConfig);
+            }
+
+            return files;
+        }
+
+        private static string FindSourceMappingConfigPath(string projectDirectory)
+        {
+            IList<string> files = GetSolutionConfigPaths(projectDirectory);
+
+            // Предпочитаем ближайший конфиг, где сопоставление уже настроено, чтобы не плодить
+            // параллельные секции packageSourceMapping в разных файлах.
+            for (int i = files.Count - 1; i >= 0; i--)
+            {
+                if (HasSourceMappingSection(files[i]))
+                    return files[i];
+            }
+
+            return files.Count > 0 ? files[files.Count - 1] : null;
+        }
+
+        private static bool HasSourceMappingSection(string configPath)
+        {
+            try
+            {
+                XDocument document = XDocument.Load(configPath);
+                return document.Root != null && document.Root.Element(SourceMappingSection) != null;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void AddSourceMappingToFile(string configPath, string sourceKey, string packageId)
+        {
+            XDocument document = File.Exists(configPath)
+                ? XDocument.Load(configPath, LoadOptions.PreserveWhitespace)
+                : new XDocument(new XElement("configuration"));
+
+            XElement root = document.Root;
+            if (root == null)
+                throw new InvalidDataException("NuGet.Config is empty: " + configPath);
+
+            XElement mapping = root.Element(SourceMappingSection);
+            if (mapping == null)
+            {
+                mapping = new XElement(SourceMappingSection);
+                root.Add(mapping);
+            }
+
+            XElement packageSource = mapping.Elements("packageSource")
+                .FirstOrDefault(e => string.Equals((string)e.Attribute("key"), sourceKey, StringComparison.OrdinalIgnoreCase));
+            if (packageSource == null)
+            {
+                packageSource = new XElement("packageSource", new XAttribute("key", sourceKey));
+                mapping.Add(packageSource);
+            }
+
+            bool hasPattern = packageSource.Elements("package")
+                .Any(e => string.Equals((string)e.Attribute("pattern"), packageId, StringComparison.OrdinalIgnoreCase));
+            if (!hasPattern)
+                packageSource.Add(new XElement("package", new XAttribute("pattern", packageId)));
+
+            string directory = Path.GetDirectoryName(configPath);
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
+
+            document.Save(configPath);
+            NuGetLog.Info("Source mapping updated: " + configPath + " (" + sourceKey + " -> " + packageId + ")");
+        }
+
         private static List<NuGetSourceDefinition> ReadPackageSources(ISettings settings)
         {
             var result = new List<NuGetSourceDefinition>();

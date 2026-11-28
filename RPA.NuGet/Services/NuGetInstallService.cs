@@ -26,10 +26,12 @@ namespace RPA.NuGet.Services
         private const int RestoreTimeoutMilliseconds = 5 * 60 * 1000;
 
         private readonly NuGetPackageDownloader _downloader;
+        private readonly NuGetSourcesService _sources;
 
-        public NuGetInstallService(NuGetPackageDownloader downloader = null)
+        public NuGetInstallService(NuGetPackageDownloader downloader = null, NuGetSourcesService sources = null)
         {
             _downloader = downloader ?? new NuGetPackageDownloader();
+            _sources = sources ?? new NuGetSourcesService();
         }
 
         /// <summary>Ставит (или меняет) версию пакета в проекте.</summary>
@@ -61,6 +63,7 @@ namespace RPA.NuGet.Services
             byte[] nupkg = await DownloadNupkgAsync(search, id, version, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             _downloader.Extract(nupkg, id, version, GetPackagesFolder(project));
+            PublishToLocalFeed(project, id, version, nupkg, search);
             NuGetProjectConfig.Add(project, id, version);
 
             var processed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -121,9 +124,122 @@ namespace RPA.NuGet.Services
             cancellationToken.ThrowIfCancellationRequested();
             _downloader.Extract(nupkg, dependency.Id, version, GetPackagesFolder(project));
             NuGetProjectConfig.Add(project, dependency.Id, version);
+            PublishToLocalFeed(project, dependency.Id, version, nupkg, search);
 
             foreach (NuGetPackageDependency child in _downloader.ReadDependencies(nupkg, project.TargetFramework))
                 await InstallDependencyRecursiveAsync(project, child, search, processed, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Кладёт скачанный <c>.nupkg</c> в локальный NuGet-источник решения и разрешает пакет через
+        /// <c>&lt;packageSourceMapping&gt;</c>. Это нужно, чтобы Visual Studio после установки в студии
+        /// могла восстановить проект обычным restore: пакет уже лежит в источнике, а маппинг направляет
+        /// VS в него, а не на nuget.org. Для удалённого источника пакет не публикуется — restore берёт
+        /// его из исходного канала.
+        /// </summary>
+        private void PublishToLocalFeed(
+            NuGetProjectPackages project,
+            string id,
+            string version,
+            byte[] nupkg,
+            NuGetSearchService search)
+        {
+            if (nupkg == null || nupkg.Length == 0)
+                return;
+
+            if (search == null || !search.IsLocal)
+            {
+                NuGetLog.Info("Selected source is remote; package " + id + " " + version + " not published to local feed.");
+                return;
+            }
+
+            string projectDir = Path.GetDirectoryName(project?.ProjectPath) ?? string.Empty;
+            LocalFeed feed = ResolveLocalFeed(projectDir, search);
+            if (feed == null || string.IsNullOrWhiteSpace(feed.Path))
+            {
+                NuGetLog.Info("Local feed not resolved for source " + (search?.SourceUrl ?? "<none>") + "; package " + id + " " + version + " not published.");
+                return;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(feed.Path);
+                string packageFile = Path.Combine(feed.Path, id + "." + version + ".nupkg");
+                File.WriteAllBytes(packageFile, nupkg);
+                NuGetLog.Info("Published " + id + " " + version + " to local feed " + feed.Path);
+
+                if (string.IsNullOrWhiteSpace(feed.SourceKey))
+                {
+                    NuGetLog.Info("Local feed source key is unknown; source mapping skipped for " + id + ".");
+                    return;
+                }
+
+                _sources.AddSourceMapping(projectDir, feed.SourceKey, id);
+            }
+            catch (Exception ex)
+            {
+                NuGetLog.Warn("Failed to publish " + id + " " + version + " to local feed " + feed.Path + ": " + ex.Message);
+            }
+        }
+
+        /// <summary>Находит локальный feed, который видит Visual Studio, и его ключ в NuGet.Config.</summary>
+        private LocalFeed ResolveLocalFeed(string projectDir, NuGetSearchService search)
+        {
+            IReadOnlyList<NuGetSourceDefinition> sources = _sources.LoadSolutionSources(projectDir);
+
+            if (search == null || !search.IsLocal || string.IsNullOrWhiteSpace(search.SourceUrl))
+                return null;
+
+            // Выбранный источник — приоритетный: берём его ключ из конфига, если URL совпадает.
+            foreach (NuGetSourceDefinition source in sources)
+            {
+                if (source == null || source.IsRemote || string.IsNullOrWhiteSpace(source.Url))
+                    continue;
+
+                string sourceBaseDir = Path.GetDirectoryName(source.SourceConfigPath);
+                if (UrlsMatch(search.SourceUrl, source.Url, projectDir, sourceBaseDir))
+                {
+                    return new LocalFeed
+                    {
+                        Path = NormalizePath(source.Url, sourceBaseDir),
+                        SourceKey = source.Name
+                    };
+                }
+            }
+
+            // Источник живёт только в per-project хранилище студии — ключа в NuGet.Config нет.
+            return new LocalFeed { Path = NormalizePath(search.SourceUrl, projectDir), SourceKey = null };
+        }
+
+        private static bool UrlsMatch(string selected, string candidate, string projectDir, string candidateBaseDir)
+        {
+            if (string.IsNullOrWhiteSpace(selected) || string.IsNullOrWhiteSpace(candidate))
+                return false;
+
+            string candidatePath = NormalizePath(candidate, candidateBaseDir);
+            if (candidatePath == null)
+                return false;
+
+            return string.Equals(NormalizePath(selected, candidateBaseDir), candidatePath, StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(NormalizePath(selected, projectDir), candidatePath, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizePath(string url, string baseDir)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return null;
+
+            if (Path.IsPathRooted(url))
+                return Path.GetFullPath(url);
+
+            string root = string.IsNullOrWhiteSpace(baseDir) ? Directory.GetCurrentDirectory() : baseDir;
+            return Path.GetFullPath(Path.Combine(root, url));
+        }
+
+        private sealed class LocalFeed
+        {
+            public string Path;
+            public string SourceKey;
         }
 
         /// <summary>

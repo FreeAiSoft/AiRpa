@@ -46,6 +46,49 @@ public class NuGetProjectConfigTests
         "  <package id=\"Newtonsoft.Json\" version=\"13.0.2\" targetFramework=\"net48\" />\r\n" +
         "</packages>\r\n";
 
+    private const string LegacyCsprojWithReferences =
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
+        "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n" +
+        "  <PropertyGroup>\r\n" +
+        "    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>\r\n" +
+        "  </PropertyGroup>\r\n" +
+        "  <ItemGroup>\r\n" +
+        "    <Reference Include=\"System\" />\r\n" +
+        "    <Reference Include=\"Other\">\r\n" +
+        "      <HintPath>..\\lib\\Other.dll</HintPath>\r\n" +
+        "    </Reference>\r\n" +
+        "  </ItemGroup>\r\n" +
+        "  <ItemGroup>\r\n" +
+        "    <Compile Include=\"Program.cs\" />\r\n" +
+        "  </ItemGroup>\r\n" +
+        "</Project>\r\n";
+
+    private const string LegacyCsprojWithFakePackageReference =
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
+        "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n" +
+        "  <PropertyGroup>\r\n" +
+        "    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>\r\n" +
+        "  </PropertyGroup>\r\n" +
+        "  <ItemGroup>\r\n" +
+        "    <Reference Include=\"System\" />\r\n" +
+        "    <Reference Include=\"Other\">\r\n" +
+        "      <HintPath>..\\lib\\Other.dll</HintPath>\r\n" +
+        "    </Reference>\r\n" +
+        "    <Reference Include=\"Fake.Activities\">\r\n" +
+        "      <HintPath>packages\\Fake.Activities.1.0.0\\lib\\net472\\Fake.Activities.dll</HintPath>\r\n" +
+        "    </Reference>\r\n" +
+        "  </ItemGroup>\r\n" +
+        "  <ItemGroup>\r\n" +
+        "    <Compile Include=\"Program.cs\" />\r\n" +
+        "  </ItemGroup>\r\n" +
+        "</Project>\r\n";
+
+    private const string PackagesConfigWithFakeActivities =
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
+        "<packages>\r\n" +
+        "  <package id=\"Fake.Activities\" version=\"1.0.0\" targetFramework=\"net472\" />\r\n" +
+        "</packages>\r\n";
+
     [Test]
     public void Load_SdkProject_ReadsPackageReferences()
     {
@@ -317,6 +360,126 @@ public class NuGetProjectConfigTests
 
             var reloaded = NuGetProjectConfig.Load(csproj);
             Assert.That(NuGetProjectConfig.Find(reloaded, "Serilog").TargetFramework, Is.EqualTo("net472"));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Test]
+    public void Save_LegacyProject_WritesPackageReferencesWithHintPathsIntoCsproj()
+    {
+        string dir = MakeTempDir();
+        try
+        {
+            string csproj = Path.Combine(dir, "Legacy.csproj");
+            File.WriteAllText(csproj, LegacyCsprojWithReferences);
+            File.WriteAllText(Path.Combine(dir, "packages.config"),
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><packages></packages>");
+
+            string libDir = Path.Combine(dir, "packages", "Fake.Activities.1.0.0", "lib", "net472");
+            Directory.CreateDirectory(libDir);
+            File.WriteAllText(Path.Combine(libDir, "Fake.Activities.dll"), string.Empty);
+
+            var project = NuGetProjectConfig.Load(csproj);
+            NuGetProjectConfig.Add(project, "Fake.Activities", "1.0.0");
+            NuGetProjectConfig.Save(project);
+
+            string xml = File.ReadAllText(csproj);
+            Assert.Multiple(() =>
+            {
+                Assert.That(xml, Does.Contain("<Reference Include=\"Fake.Activities\">"));
+                Assert.That(xml, Does.Contain("<HintPath>packages\\Fake.Activities.1.0.0\\lib\\net472\\Fake.Activities.dll</HintPath>"));
+                Assert.That(xml, Does.Contain("<Reference Include=\"System\" />"));
+                Assert.That(xml, Does.Contain("<HintPath>..\\lib\\Other.dll</HintPath>"));
+                Assert.That(xml, Does.Contain("<Compile Include=\"Program.cs\" />"));
+            });
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Test]
+    public void Save_LegacyProject_RemovesPackageReferenceWhenPackageRemoved()
+    {
+        string dir = MakeTempDir();
+        try
+        {
+            string csproj = Path.Combine(dir, "Legacy.csproj");
+            File.WriteAllText(csproj, LegacyCsprojWithFakePackageReference);
+            File.WriteAllText(Path.Combine(dir, "packages.config"), PackagesConfigWithFakeActivities);
+
+            var project = NuGetProjectConfig.Load(csproj);
+            NuGetProjectConfig.Remove(project, "Fake.Activities");
+            NuGetProjectConfig.Save(project);
+
+            string xml = File.ReadAllText(csproj);
+            Assert.Multiple(() =>
+            {
+                Assert.That(xml, Does.Not.Contain("Fake.Activities"));
+                Assert.That(xml, Does.Contain("<Reference Include=\"System\" />"));
+                Assert.That(xml, Does.Contain("<HintPath>..\\lib\\Other.dll</HintPath>"));
+            });
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Test]
+    public void Save_LegacyProject_WithoutExtractedLib_DoesNotWriteBrokenReferences()
+    {
+        string dir = MakeTempDir();
+        try
+        {
+            string csproj = Path.Combine(dir, "Legacy.csproj");
+            File.WriteAllText(csproj, LegacyCsprojWithReferences);
+            File.WriteAllText(Path.Combine(dir, "packages.config"), PackagesConfigWithFakeActivities);
+
+            var project = NuGetProjectConfig.Load(csproj);
+            NuGetProjectConfig.Save(project);
+
+            string xml = File.ReadAllText(csproj);
+            Assert.Multiple(() =>
+            {
+                Assert.That(xml, Does.Not.Contain("Fake.Activities"));
+                Assert.That(xml, Does.Contain("<Reference Include=\"System\" />"));
+            });
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Test]
+    public void Save_LegacyProject_PreservesNonPackageHintPaths()
+    {
+        string dir = MakeTempDir();
+        try
+        {
+            string csproj = Path.Combine(dir, "Legacy.csproj");
+            File.WriteAllText(csproj, LegacyCsprojWithReferences);
+            File.WriteAllText(Path.Combine(dir, "packages.config"), PackagesConfigWithFakeActivities);
+
+            string libDir = Path.Combine(dir, "packages", "Fake.Activities.1.0.0", "lib", "net472");
+            Directory.CreateDirectory(libDir);
+            File.WriteAllText(Path.Combine(libDir, "Fake.Activities.dll"), string.Empty);
+
+            var project = NuGetProjectConfig.Load(csproj);
+            NuGetProjectConfig.Save(project);
+
+            string xml = File.ReadAllText(csproj);
+            Assert.Multiple(() =>
+            {
+                Assert.That(xml, Does.Contain("<Reference Include=\"Other\">"));
+                Assert.That(xml, Does.Contain("<HintPath>..\\lib\\Other.dll</HintPath>"));
+                Assert.That(xml, Does.Contain("<Reference Include=\"Fake.Activities\">"));
+            });
         }
         finally
         {

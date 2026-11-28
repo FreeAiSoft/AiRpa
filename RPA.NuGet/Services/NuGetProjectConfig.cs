@@ -326,6 +326,158 @@ namespace RPA.NuGet.Services
             }
 
             document.Save(configPath);
+
+            SyncLegacyProjectReferences(project);
+        }
+
+        /// <summary>
+        /// Синхронизирует <c>&lt;Reference&gt;</c> в legacy-проекте с содержимым <c>packages.config</c>.
+        /// Для каждого пакета, распакованного в локальную папку <c>packages\</c>, добавляет ссылку с
+        /// <c>HintPath</c> на каждый DLL из <c>lib\&lt;tfm&gt;</c>. Без этой ссылки XAML-компилятор и
+        /// дизайнер Visual Studio не могут разрешить внешние активности пакета и выдают
+        /// <c>XC1027</c> («Could not find type ... in assembly ...»).
+        /// </summary>
+        private static void SyncLegacyProjectReferences(NuGetProjectPackages project)
+        {
+            if (project == null || string.IsNullOrWhiteSpace(project.ProjectPath) || !File.Exists(project.ProjectPath))
+                return;
+
+            string projectDir = Path.GetDirectoryName(project.ProjectPath) ?? string.Empty;
+
+            XDocument document;
+            try
+            {
+                document = XDocument.Load(project.ProjectPath, LoadOptions.PreserveWhitespace);
+            }
+            catch (Exception)
+            {
+                // Ошибка чтения csproj не должна ломать установку пакета.
+                return;
+            }
+
+            XElement root = document.Root;
+            if (root == null)
+                return;
+
+            // 1. Убираем существующие ссылки на локальную папку packages\ — ею владеет packages.config.
+            //    Системные ссылки (без HintPath) и ссылки на другие каталоги (например, ..\packages)
+            //    не трогаем.
+            foreach (XElement reference in root.Descendants().Where(e => e.Name.LocalName == "Reference").ToList())
+            {
+                XElement hintPath = reference.Elements().FirstOrDefault(e => e.Name.LocalName == "HintPath");
+                if (hintPath != null && IsProjectLocalPackagesPath((string)hintPath))
+                    reference.Remove();
+            }
+
+            // 2. Собираем новые ссылки для всех пакетов проекта.
+            var newReferences = new List<XElement>();
+            foreach (NuGetPackageReference package in project.Packages)
+            {
+                foreach (PackageAssemblyFile assembly in EnumeratePackageAssemblies(projectDir, project, package))
+                {
+                    newReferences.Add(new XElement(root.Name.Namespace + "Reference",
+                        new XAttribute("Include", assembly.AssemblyName),
+                        new XElement(root.Name.Namespace + "HintPath", assembly.HintPath)));
+                }
+            }
+
+            // 3. Кладём в ItemGroup со Reference; если его нет — создаём перед первым ItemGroup с Compile.
+            if (newReferences.Count > 0)
+            {
+                XElement referenceGroup = root.Descendants()
+                    .FirstOrDefault(e => e.Name.LocalName == "ItemGroup"
+                                         && e.Elements().Any(x => x.Name.LocalName == "Reference"));
+
+                if (referenceGroup == null)
+                {
+                    referenceGroup = new XElement(root.Name.Namespace + "ItemGroup");
+                    XElement firstCompileGroup = root.Descendants()
+                        .FirstOrDefault(e => e.Name.LocalName == "ItemGroup"
+                                             && e.Elements().Any(x => x.Name.LocalName == "Compile"));
+                    if (firstCompileGroup != null)
+                        firstCompileGroup.AddBeforeSelf(referenceGroup);
+                    else
+                        root.Add(referenceGroup);
+                }
+
+                foreach (XElement reference in newReferences)
+                    referenceGroup.Add(reference);
+            }
+
+            document.Save(project.ProjectPath);
+        }
+
+        /// <summary>Ссылка указывает в локальную папку <c>packages\</c> рядом с проектом (не <c>..\packages</c>).</summary>
+        private static bool IsProjectLocalPackagesPath(string hintPath)
+        {
+            if (string.IsNullOrWhiteSpace(hintPath))
+                return false;
+
+            return hintPath.Trim().Replace('/', '\\')
+                .StartsWith("packages\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Перечисляет DLL распакованного пакета, для которых нужно прописать ссылку. Выбирает
+        /// подпапку <c>lib\&lt;tfm&gt;</c>: точное совпадение с TFM проекта, иначе первую папку <c>net*</c>.
+        /// Отсутствие распакованного пакета — не ошибка: ссылки просто не пишутся.
+        /// </summary>
+        private static IEnumerable<PackageAssemblyFile> EnumeratePackageAssemblies(
+            string projectDir,
+            NuGetProjectPackages project,
+            NuGetPackageReference package)
+        {
+            if (package == null || string.IsNullOrWhiteSpace(package.Id) || string.IsNullOrWhiteSpace(package.Version))
+                yield break;
+
+            string libDir = Path.Combine(projectDir, "packages", package.Id + "." + package.Version, "lib");
+            if (!Directory.Exists(libDir))
+                yield break;
+
+            string tfm = SelectLibTargetFramework(libDir, project?.TargetFramework);
+            if (tfm == null)
+                yield break;
+
+            string tfmDir = Path.Combine(libDir, tfm);
+            if (!Directory.Exists(tfmDir))
+                yield break;
+
+            foreach (string dll in Directory.GetFiles(tfmDir, "*.dll").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                yield return new PackageAssemblyFile
+                {
+                    AssemblyName = Path.GetFileNameWithoutExtension(dll),
+                    HintPath = "packages\\" + package.Id + "." + package.Version + "\\lib\\" + tfm + "\\" + Path.GetFileName(dll)
+                };
+            }
+        }
+
+        private static string SelectLibTargetFramework(string libDir, string targetFramework)
+        {
+            string[] directories = Directory.GetDirectories(libDir)
+                .Select(directory => Path.GetFileName(directory))
+                .Where(name => name.StartsWith("net", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (directories.Length == 0)
+                return null;
+
+            if (!string.IsNullOrWhiteSpace(targetFramework))
+            {
+                string exact = directories.FirstOrDefault(name =>
+                    string.Equals(name, targetFramework, StringComparison.OrdinalIgnoreCase));
+                if (exact != null)
+                    return exact;
+            }
+
+            return directories[0];
+        }
+
+        private sealed class PackageAssemblyFile
+        {
+            public string AssemblyName;
+            public string HintPath;
         }
     }
 }
