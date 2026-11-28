@@ -44,6 +44,11 @@ namespace RPA.Core.Workflow
 
             _loadedFile = fileName;
 
+            // Внешние NuGet-активности (clr-namespace:...;assembly=...) должны быть загружены
+            // в AppDomain до десериализации XAML — иначе LooseActivityXamlSchemaContext резолвит
+            // их штатным CLR-резолвером и дизайнер падает с XamlObjectWriterException.
+            LooseXamlProjectService.EnsureDependenciesForXaml(fileName);
+
             string xaml = _initialText ?? File.ReadAllText(fileName);
             SourceLocationMappingDiagnostics.Write($"LooseXamlDocumentPersistenceService.Load: file={fileName} length={xaml.Length}");
 

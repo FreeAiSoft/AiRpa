@@ -44,37 +44,42 @@ namespace RPA.Helpers
                 workflowDesignerEx = CreateDesigner(sourceFile, looseTypeRegistry);
                 AddDesignerToStudio(workflowDesignerEx);
 
-                if (looseTypeRegistry != null)
+                string projectFilePath = FindProjectFilePath();
+
+                if (looseTypeRegistry != null && projectFilePath != null && HasPackagesConfig(projectFilePath))
                 {
-                    // Loose-путь не зависит от внешних сборок — открываем синхронно, как раньше.
+                    // Loose-путь тоже может использовать внешние NuGet-активности
+                    // (clr-namespace:...;assembly=...): зависимости пакетов готовятся в фоне,
+                    // затем XAML грузится loose-путём на UI-потоке.
+                    BeginPackageAwareLoad(workflowDesignerEx, sourceFile, projectFilePath, xamlText, looseTypeRegistry);
+                }
+                else if (looseTypeRegistry != null)
+                {
+                    // Нет packages.config: открываем loose синхронно, без подготовки зависимостей.
                     LooseXamlDesignerLoader.Open(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
                     RegenerateMappings(workflowDesignerEx);
                     FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
                 }
+                else if (projectFilePath != null && HasPackagesConfig(projectFilePath))
+                {
+                    // Вкладка уже показана; зависимости пакетов готовятся в фоне, затем XAML
+                    // загружается на UI-потоке. Кольцо прогресса управляется IsDependencyLoading.
+                    BeginPackageAwareLoad(workflowDesignerEx, sourceFile, projectFilePath, xamlText, null);
+                }
                 else
                 {
-                    string projectFilePath = FindProjectFilePath();
-                    if (projectFilePath != null && HasPackagesConfig(projectFilePath))
+                    try
                     {
-                        // Вкладка уже показана; зависимости пакетов готовятся в фоне, затем XAML
-                        // загружается на UI-потоке. Кольцо прогресса управляется IsDependencyLoading.
-                        BeginPackageAwareLoad(workflowDesignerEx, sourceFile, projectFilePath, xamlText);
+                        LoadStandard(workflowDesignerEx, sourceFile, xamlText);
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        try
-                        {
-                            LoadStandard(workflowDesignerEx, sourceFile, xamlText);
-                        }
-                        catch (Exception ex)
-                        {
-                            DesignerErrorReporter.Report(DesignerErrorCapture.Capture(sourceFile, ex));
-                            throw;
-                        }
+                        DesignerErrorReporter.Report(DesignerErrorCapture.Capture(sourceFile, ex));
+                        throw;
+                    }
 
-                        RegenerateMappings(workflowDesignerEx);
-                        FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
-                    }
+                    RegenerateMappings(workflowDesignerEx);
+                    FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
                 }
             }
             else
@@ -176,7 +181,12 @@ namespace RPA.Helpers
             }
         }
 
-        private static void BeginPackageAwareLoad(WorkflowDesignerEx workflowDesignerEx, string sourceFile, string projectFilePath, string xamlText)
+        private static void BeginPackageAwareLoad(
+            WorkflowDesignerEx workflowDesignerEx,
+            string sourceFile,
+            string projectFilePath,
+            string xamlText,
+            WorkflowTypeRegistry looseTypeRegistry)
         {
             workflowDesignerEx.IsDependencyLoading = true;
             Trace($"[Designer] файл «{sourceFile}»: ожидание зависимостей проекта «{projectFilePath}»");
@@ -198,9 +208,18 @@ namespace RPA.Helpers
                     try
                     {
                         Trace($"[Designer] зависимости готовы, открываю XAML «{sourceFile}»");
-                        LoadStandard(workflowDesignerEx, sourceFile, xamlText);
+
+                        if (looseTypeRegistry != null)
+                        {
+                            LooseXamlDesignerLoader.Open(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
+                        }
+                        else
+                        {
+                            LoadStandard(workflowDesignerEx, sourceFile, xamlText);
+                        }
+
                         RegenerateMappings(workflowDesignerEx);
-                        FinalizeAfterLoad(workflowDesignerEx, sourceFile, null, xamlText);
+                        FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
                         Trace($"[Designer] XAML загружен: «{sourceFile}»");
                     }
                     catch (Exception ex)

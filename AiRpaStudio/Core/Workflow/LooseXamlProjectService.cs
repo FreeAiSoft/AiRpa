@@ -43,6 +43,83 @@ namespace RPA.Core.Workflow
             return registry.Count > 0 ? registry : null;
         }
 
+        /// <summary>
+        /// Ищет файл проекта (<c>*.csproj</c>) по пути к XAML: сначала в каталоге XAML,
+        /// затем вверх по дереву каталогов. Возвращает <c>null</c>, если проект не найден.
+        /// </summary>
+        internal static string FindProjectFile(string sourceFile)
+        {
+            if (string.IsNullOrWhiteSpace(sourceFile))
+            {
+                return null;
+            }
+
+            string directory;
+            try
+            {
+                directory = Path.GetDirectoryName(Path.GetFullPath(sourceFile));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+
+            while (!string.IsNullOrWhiteSpace(directory))
+            {
+                string[] projects;
+                try
+                {
+                    projects = Directory.GetFiles(directory, "*.csproj", SearchOption.TopDirectoryOnly);
+                }
+                catch (Exception)
+                {
+                    return null;
+                }
+
+                if (projects.Length > 0)
+                {
+                    return projects[0];
+                }
+
+                DirectoryInfo parent = Directory.GetParent(directory);
+                if (parent == null)
+                {
+                    break;
+                }
+
+                directory = parent.FullName;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Подготавливает зависимости NuGet-пакетов проекта к loose-открытию XAML
+        /// (<see cref="NuGetActivityPaletteLoader.EnsureDependencies"/>). Без этого внешние
+        /// активности вида <c>clr-namespace:...;assembly=...</c> не находятся штатным
+        /// CLR-резолвером <see cref="LooseActivityXamlSchemaContext"/>, и конструктор падает
+        /// с <c>XamlObjectWriterException</c> («нельзя создать неизвестный тип»).
+        /// Не бросает: подготовка зависимостей — сервисная, её сбой не отменяет открытие XAML.
+        /// </summary>
+        internal static void EnsureDependenciesForXaml(string sourceFile)
+        {
+            string projectFile = FindProjectFile(sourceFile);
+            if (string.IsNullOrWhiteSpace(projectFile))
+            {
+                return;
+            }
+
+            try
+            {
+                NuGetActivityPaletteLoader.EnsureDependencies(projectFile);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "LooseXamlProjectService.EnsureDependenciesForXaml: " + ex.Message);
+            }
+        }
+
         internal static IEnumerable<string> EnumerateXamlFiles(Project project)
         {
             var files = new List<string>();
