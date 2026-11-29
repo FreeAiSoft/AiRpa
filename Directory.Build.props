@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- Единая версия пакетов AgentToolkit / AgentToolkit.Wpf во всём решении.
+         Floating 1.* = наивысшая версия ветки 1.x; при публикации 1.24+ подхватится автоматически.
+         Значение можно переопределить из командной строки: -p:AgentToolkitVersion=1.23.0.111 -->
+    <AgentToolkitVersion Condition="'$(AgentToolkitVersion)' == ''">1.*</AgentToolkitVersion>
+  </PropertyGroup>
+</Project>

@@ -212,6 +212,14 @@ namespace RPA.Chat.Services
             return Task.CompletedTask;
         }
 
+        public Task RestoreCheckpointAsync(string commitHash, CancellationToken ct = default)
+        {
+            // Студия — легаси-реализация IChatHost и не владеет CheckpointController из ChatHostBase,
+            // поэтому восстановление чекпоинта тулкита здесь не заведено; безопасный no-op с логом.
+            ChatLog.Warn("Checkpoint restore requested but not wired in the legacy studio host: " + (commitHash ?? ""));
+            return Task.CompletedTask;
+        }
+
         public bool IsAgentRunning => _chatCts != null;
 
         // ------------------------------------------------------------------
