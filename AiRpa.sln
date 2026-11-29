@@ -83,6 +83,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		dev-docs\Locals_Scope_Correctness_Plan.md = dev-docs\Locals_Scope_Correctness_Plan.md
 		dev-docs\LooseCodeTypeResolution_Plan.md = dev-docs\LooseCodeTypeResolution_Plan.md
 		dev-docs\LooseWorkflowRun_Plan.md = dev-docs\LooseWorkflowRun_Plan.md
+		nuget.config = nuget.config
 		SolutionOrganizationRules.md = SolutionOrganizationRules.md
 		StartupPerformance_Fix_Plan.md = StartupPerformance_Fix_Plan.md
 		StartupPerformance_Test_Coverage_Plan.md = StartupPerformance_Test_Coverage_Plan.md
