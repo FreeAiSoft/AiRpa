@@ -2,7 +2,7 @@
   "profiles": {
     "BuildExternalActivity": {
       "commandName": "Project",
-      "commandLineArgs": "--out C:\\Users\\Maxxx\\Desktop\\AI-RPA\\nuget_local"
+      "commandLineArgs": "--out ..\\..\\nuget_local"
     }
   }
 }
