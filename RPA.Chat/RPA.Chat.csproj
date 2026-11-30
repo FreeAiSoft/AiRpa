@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="AgentToolkit" Version="1.24.1.5" />
+    <PackageReference Include="AgentToolkit" Version="$(AgentToolkitVersion)" />
     <PackageReference Include="AgentToolkit.Wpf" Version="$(AgentToolkitVersion)" />
     <!-- AgentToolkit.Wpf использует NAudio.WinMM (MicrophoneSettingsView.BuildDeviceItems),
          но не объявляет эту зависимость в своём nuspec. Явная ссылка гарантирует, что

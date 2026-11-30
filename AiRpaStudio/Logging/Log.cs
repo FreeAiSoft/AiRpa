@@ -25,7 +25,8 @@ namespace RPA.Logging
         /// </summary>
         internal static void Loading(string message, int logLevel = (int)RpaCommon.Enums.LogLevel.Trace)
         {
-            Write(message);
+            string level = ((RpaCommon.Enums.LogLevel)logLevel).ToString();
+            Write($"[{level}] {message}");
             ControlSink?.Invoke(logLevel, message);
         }
 

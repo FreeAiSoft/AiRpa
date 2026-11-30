@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using RPA.Core.Generation;
 using RPA.Helpers;
+using RPA.Logging;
 using RPA.NuGet.Models;
 using RPA.NuGet.Services;
 
@@ -63,6 +64,32 @@ namespace RPA.Core.Workflow
         /// <summary>Обработчик поиска пакетных сборок установлен в текущем домене.</summary>
         internal static bool IsResolverInstalled => _resolverSubscribeCount > 0;
 
+        private static void Trace(Action<string> trace, string message)
+        {
+            Emit(trace, (int)RpaCommon.Enums.LogLevel.Trace, message);
+        }
+
+        private static void Info(Action<string> trace, string message)
+        {
+            Emit(trace, (int)RpaCommon.Enums.LogLevel.Info, message);
+        }
+
+        private static void Warn(Action<string> trace, string message)
+        {
+            Emit(trace, (int)RpaCommon.Enums.LogLevel.Warn, message);
+        }
+
+        private static void Error(Action<string> trace, string message)
+        {
+            Emit(trace, (int)RpaCommon.Enums.LogLevel.Error, message);
+        }
+
+        private static void Emit(Action<string> trace, int level, string message)
+        {
+            trace?.Invoke(message);
+            RPA.Logging.Log.Loading(message, level);
+        }
+
         /// <summary>
         /// Ставит постоянный обработчик <c>AssemblyResolve</c>, который ищет сборки пакетов
         /// в их <c>lib</c>-каталогах. Подписка не снимается после сканирования: палитра и дизайнер
@@ -76,6 +103,10 @@ namespace RPA.Core.Workflow
                 _resolverSearchDirectories = (searchDirectories ?? Enumerable.Empty<string>()).ToList();
                 _resolverFallbackRoot = fallbackRoot;
 
+                Log.Loading(
+                    $"[Designer] резолвер зависимостей установлен: {_resolverSearchDirectories.Count} каталогов, fallback={fallbackRoot ?? "<нет>"}",
+                    (int)RpaCommon.Enums.LogLevel.Info);
+
                 if (_resolverSubscribeCount > 0)
                 {
                     return;
@@ -88,13 +119,17 @@ namespace RPA.Core.Workflow
 
         private static Assembly OnAssemblyResolve(object sender, ResolveEventArgs args)
         {
+            Log.Loading($"[Designer] запрос зависимости: «{args?.Name}»", (int)RpaCommon.Enums.LogLevel.Trace);
+
             try
             {
                 return ResolveAssembly(args?.Name, _resolverSearchDirectories, _resolverFallbackRoot);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Поиск сборки пакета не должен ронять привязку и палитру.
+                Log.Loading(
+                    $"[Designer] ошибка резолва зависимости «{args?.Name}»: {ErrorText.Of(ex)}",
+                    (int)RpaCommon.Enums.LogLevel.Error);
                 return null;
             }
         }
@@ -103,20 +138,27 @@ namespace RPA.Core.Workflow
         internal NuGetPaletteScanResult LoadFromProject(string projectPath)
         {
             if (string.IsNullOrWhiteSpace(projectPath) || !File.Exists(projectPath))
+            {
+                Log.Loading("[Palette] LoadFromProject: файл проекта не найден — палитра пакетов не обновляется.", (int)RpaCommon.Enums.LogLevel.Trace);
                 return Empty;
+            }
 
             NuGetProjectPackages project;
             try
             {
                 project = NuGetProjectConfig.Load(projectPath);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Log.Loading($"[Palette] не удалось прочитать пакеты проекта «{projectPath}»: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Error);
                 return Empty;
             }
 
             if (project == null)
+            {
+                Log.Loading("[Palette] LoadFromProject: пакеты проекта не прочитаны.", (int)RpaCommon.Enums.LogLevel.Trace);
                 return Empty;
+            }
 
             string projectDir = Path.GetDirectoryName(projectPath) ?? string.Empty;
             PackageLibraries libraries = BuildPackageLibraries(project, projectDir, null);
@@ -141,9 +183,9 @@ namespace RPA.Core.Workflow
                         {
                             _ = LoadWithoutDuplicating(dllPath);
                         }
-                        catch (Exception)
+                        catch (Exception ex)
                         {
-                            // A broken/unmanaged assembly in the package must not break the palette.
+                            Log.Loading($"[Palette] предзагрузка пропущена «{dllPath}»: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Error);
                         }
                     }
                 }
@@ -167,7 +209,10 @@ namespace RPA.Core.Workflow
         internal static Assembly ResolveAssembly(string fullName, List<string> searchDirectories, string fallbackRoot)
         {
             if (string.IsNullOrWhiteSpace(fullName))
+            {
+                Log.Loading("[Designer] резолв зависимости: пустой запрос — пропущен.", (int)RpaCommon.Enums.LogLevel.Trace);
                 return null;
+            }
 
             string simpleName = fullName.Split(',')[0];
 
@@ -175,25 +220,36 @@ namespace RPA.Core.Workflow
             // lib-папки пакета даёт InvalidCastException (LoadFrom-контекст против Default-контекста).
             Assembly loaded = FindLoaded(simpleName);
             if (loaded != null)
+            {
+                Log.Loading($"[Designer] зависимость «{simpleName}» уже загружена в домен ({loaded.FullName}).", (int)RpaCommon.Enums.LogLevel.Trace);
                 return loaded;
+            }
 
             // Хозяйские сборки студии из пакетов не подменяем (та же защита, что у RobotAssemblyResolver).
             if (IsHostOwnedAssemblyName(simpleName))
+            {
+                Log.Loading($"[Designer] зависимость «{simpleName}» — сборка хоста, из пакетов не подменяется.", (int)RpaCommon.Enums.LogLevel.Trace);
                 return null;
+            }
 
             // Fast path: dependency ships next to the package assemblies.
-            foreach (string directory in searchDirectories)
+            if (searchDirectories != null)
             {
-                string candidate = Path.Combine(directory, simpleName + ".dll");
-                if (File.Exists(candidate))
+                foreach (string directory in searchDirectories)
                 {
-                    try
+                    string candidate = Path.Combine(directory, simpleName + ".dll");
+                    if (File.Exists(candidate))
                     {
-                        return LoadWithoutDuplicating(candidate);
-                    }
-                    catch (Exception)
-                    {
-                        // Try the next candidate.
+                        try
+                        {
+                            Assembly assembly = LoadWithoutDuplicating(candidate);
+                            Log.Loading($"[Designer] зависимость «{simpleName}» загружена из «{candidate}».", (int)RpaCommon.Enums.LogLevel.Trace);
+                            return assembly;
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Loading($"[Designer] не удалось загрузить «{candidate}» для «{simpleName}»: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Error);
+                        }
                     }
                 }
             }
@@ -206,13 +262,21 @@ namespace RPA.Core.Workflow
                     string found = Directory.GetFiles(fallbackRoot, simpleName + ".dll", SearchOption.AllDirectories)
                         .FirstOrDefault();
                     if (found != null)
-                        return LoadWithoutDuplicating(found);
+                    {
+                        Assembly assembly = LoadWithoutDuplicating(found);
+                        Log.Loading($"[Designer] зависимость «{simpleName}» найдена в fallback и загружена из «{found}».", (int)RpaCommon.Enums.LogLevel.Trace);
+                        return assembly;
+                    }
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // Search can fail on permissions or locked files; keep the palette alive.
+                    Log.Loading($"[Designer] поиск «{simpleName}» в fallback «{fallbackRoot}» не удался: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Error);
                 }
             }
+
+            Log.Loading(
+                $"[Designer] зависимость «{simpleName}» не загружена: файл не найден в каталогах пакетов и fallback.",
+                (int)RpaCommon.Enums.LogLevel.Warn);
 
             return null;
         }
@@ -318,10 +382,10 @@ namespace RPA.Core.Workflow
 
         internal static void EnsureDependencies(string projectPath, Action<string> trace = null)
         {
-            trace?.Invoke($"[Designer] EnsureDependencies: {projectPath}");
+            Info(trace, $"[Designer] EnsureDependencies: {projectPath}");
             if (string.IsNullOrWhiteSpace(projectPath) || !File.Exists(projectPath))
             {
-                trace?.Invoke("[Designer] EnsureDependencies: файл проекта не найден — зависимости не подготавливаются");
+                Warn(trace, "[Designer] EnsureDependencies: файл проекта не найден — зависимости не подготавливаются");
                 return;
             }
 
@@ -332,12 +396,13 @@ namespace RPA.Core.Workflow
             }
             catch (Exception ex)
             {
-                trace?.Invoke($"[Designer] EnsureDependencies: не удалось прочитать пакеты проекта: {ErrorText.Of(ex)}");
+                Error(trace, $"[Designer] EnsureDependencies: не удалось прочитать пакеты проекта: {ErrorText.Of(ex)}");
                 return;
             }
 
             if (project == null)
             {
+                Warn(trace, "[Designer] EnsureDependencies: пакеты проекта не прочитаны — зависимости не подготавливаются");
                 return;
             }
 
@@ -345,7 +410,6 @@ namespace RPA.Core.Workflow
             PackageLibraries libraries = BuildPackageLibraries(project, projectDir, trace);
 
             InstallResolver(libraries.SearchDirectories, libraries.FallbackRoot);
-            trace?.Invoke($"[Designer] резолвер зависимостей установлен: {libraries.SearchDirectories.Count} каталогов, fallback={libraries.FallbackRoot}");
 
             foreach (PackageLib target in libraries.Targets)
             {
@@ -354,8 +418,9 @@ namespace RPA.Core.Workflow
                 {
                     dlls = Directory.GetFiles(target.LibDirectory, "*.dll", SearchOption.TopDirectoryOnly);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
+                    Warn(trace, $"[Designer] каталог lib пакета не прочитан «{target.LibDirectory}»: {ErrorText.Of(ex)}");
                     continue;
                 }
 
@@ -364,11 +429,11 @@ namespace RPA.Core.Workflow
                     try
                     {
                         _ = LoadWithoutDuplicating(dllPath);
-                        trace?.Invoke($"[Designer] предзагрузка: {Path.GetFileName(dllPath)} ({dllPath})");
+                        Trace(trace, $"[Designer] предзагрузка: {Path.GetFileName(dllPath)} ({dllPath})");
                     }
                     catch (Exception ex)
                     {
-                        trace?.Invoke($"[Designer] предзагрузка пропущена {Path.GetFileName(dllPath)}: {ErrorText.Of(ex)}");
+                        Error(trace, $"[Designer] предзагрузка пропущена {Path.GetFileName(dllPath)}: {ErrorText.Of(ex)}");
                     }
                 }
             }
@@ -406,7 +471,11 @@ namespace RPA.Core.Workflow
                 if (libDirectory != null)
                 {
                     targets.Add(new PackageLib { LibDirectory = libDirectory });
-                    trace?.Invoke($"[Designer] пакет {id} {version}: lib {libDirectory}");
+                    Trace(trace, $"[Designer] пакет {id} {version}: lib {libDirectory}");
+                }
+                else
+                {
+                    Warn(trace, $"[Designer] пакет {id} {version}: lib-каталог не найден (targetFramework={project.TargetFramework ?? "?"})");
                 }
 
                 if (!project.IsSdkStyle)
@@ -416,11 +485,12 @@ namespace RPA.Core.Workflow
                         string resolved = ResolveInstalledPackageVersion(fallbackRoot, dependency.Id, dependency.VersionRange);
                         if (!string.IsNullOrWhiteSpace(resolved))
                         {
+                            Trace(trace, $"[Designer] транзитивная зависимость {dependency.Id} ({dependency.VersionRange}) -> {resolved}");
                             AddPackage(dependency.Id, resolved);
                         }
                         else
                         {
-                            trace?.Invoke($"[Designer] транзитивная зависимость {dependency.Id} ({dependency.VersionRange}) не найдена в {fallbackRoot}");
+                            Warn(trace, $"[Designer] транзитивная зависимость {dependency.Id} ({dependency.VersionRange}) не найдена в {fallbackRoot}");
                         }
                     }
                 }
@@ -453,8 +523,9 @@ namespace RPA.Core.Workflow
             {
                 nuspecs = Directory.GetFiles(packageDir, "*.nuspec", SearchOption.TopDirectoryOnly);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Log.Loading($"[Designer] каталог пакета не прочитан «{packageDir}»: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Warn);
                 return result;
             }
 
@@ -464,9 +535,9 @@ namespace RPA.Core.Workflow
                 {
                     ReadNuspecDependencies(nuspec, targetFramework, result);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // Повреждённый nuspec не должен ломать подготовку зависимостей.
+                    Log.Loading($"[Designer] nuspec не прочитан «{nuspec}»: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Warn);
                 }
             }
 
@@ -709,7 +780,7 @@ namespace RPA.Core.Workflow
             }
             catch (Exception ex)
             {
-                // Сборка пакета не загрузила свои зависимости: палитра её пропускает, установка не падает.
+                Log.Loading($"[Palette] пропущена «{dllPath}»: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Warn);
                 NuGetLog.Warn("Palette scan skipped " + dllPath + ": " + ex.GetBaseException().Message);
                 return null;
             }

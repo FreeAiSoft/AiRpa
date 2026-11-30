@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using RPA.Helpers;
 using RPA.Logging;
 
 namespace RPA.Helpers
@@ -177,7 +178,7 @@ namespace RPA.Helpers
             }
             catch (Exception ex)
             {
-                Log.Write($"Зависимости робота: обработчик не смог загрузить сборку для запроса «{args?.Name}».", ex);
+                Log.Loading($"Зависимости робота: обработчик не смог загрузить сборку для запроса «{args?.Name}»: {ErrorText.Of(ex)}", (int)RpaCommon.Enums.LogLevel.Error);
                 return null;
             }
         }

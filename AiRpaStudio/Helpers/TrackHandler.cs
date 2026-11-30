@@ -219,7 +219,7 @@ namespace RPA.Helpers
             }
             catch (Exception ex)
             {
-                CustomWfDesigner.GetInstance().Log("[LocalsDiag] error: " + ex.Message);
+                CustomWfDesigner.GetInstance().Log("[LocalsDiag] error: " + ErrorText.Of(ex));
             }
         }
 

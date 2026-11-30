@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using RPA.Entities;
+using RPA.Helpers;
 using RPA.ProjectModel;
 
 namespace RPA.Core.Workflow
@@ -106,6 +107,9 @@ namespace RPA.Core.Workflow
             string projectFile = FindProjectFile(sourceFile);
             if (string.IsNullOrWhiteSpace(projectFile))
             {
+                RPA.Logging.Log.Loading(
+                    $"[Designer] проект для «{sourceFile}» не найден — зависимости не подготавливаются.",
+                    (int)RpaCommon.Enums.LogLevel.Trace);
                 return;
             }
 
@@ -115,8 +119,9 @@ namespace RPA.Core.Workflow
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    "LooseXamlProjectService.EnsureDependenciesForXaml: " + ex.Message);
+                RPA.Logging.Log.Loading(
+                    $"LooseXamlProjectService.EnsureDependenciesForXaml: {ErrorText.Of(ex)}",
+                    (int)RpaCommon.Enums.LogLevel.Error);
             }
         }
 

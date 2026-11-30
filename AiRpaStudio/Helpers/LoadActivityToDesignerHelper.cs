@@ -195,11 +195,11 @@ namespace RPA.Helpers
             {
                 try
                 {
-                    NuGetActivityPaletteLoader.EnsureDependencies(projectFilePath, Trace);
+                    NuGetActivityPaletteLoader.EnsureDependencies(projectFilePath);
                 }
                 catch (Exception ex)
                 {
-                    Trace($"[Designer] подготовка зависимостей не удалась: {ErrorText.Of(ex)}");
+                    Error($"[Designer] подготовка зависимостей не удалась: {ErrorText.Of(ex)}");
                 }
             }).ContinueWith(_ =>
             {
@@ -224,7 +224,7 @@ namespace RPA.Helpers
                     }
                     catch (Exception ex)
                     {
-                        Trace($"[Designer] загрузка XAML не удалась «{sourceFile}»: {ErrorText.Of(ex)}");
+                        Error($"[Designer] загрузка XAML не удалась «{sourceFile}»: {ErrorText.Of(ex)}");
                         DesignerErrorReporter.Report(DesignerErrorCapture.Capture(sourceFile, ex));
                     }
                     finally
@@ -252,6 +252,10 @@ namespace RPA.Helpers
             RPA.Logging.Log.Loading(message, (int)RpaCommon.Enums.LogLevel.Trace);
         }
 
+        private static void Error(string message)
+        {
+            RPA.Logging.Log.Loading(message, (int)RpaCommon.Enums.LogLevel.Error);
+        }
         private static string FindProjectFilePath()
         {
             RPA.Entities.Project project = CustomWfDesigner.GetInstance().Project;
