@@ -297,14 +297,14 @@ public class UnsavedChangesDialogTests
     [Test]
     public void ProjectFile_IncludesUnsavedChangesDialog()
     {
-        string csproj = ReadSource(@"AiRpaStudio\AiRpaStudio.csproj");
+        ReadSource(@"AiRpaStudio\Views\UnsavedChangesView.xaml");
 
         Assert.Multiple(() =>
         {
-            Assert.That(csproj, Does.Contain(@"Views\UnsavedChangesView.xaml"), "страница XAML не добавлена в проект");
-            Assert.That(csproj, Does.Contain(@"Views\UnsavedChangesView.xaml.cs"), "code-behind не добавлен в проект");
-            Assert.That(csproj, Does.Contain(@"Helpers\UnsavedChangesDialog.cs"), "хелпер диалога не добавлен в проект");
-            Assert.That(csproj, Does.Contain(@"Enums\UnsavedChangesResult.cs"), "перечисление результата не добавлено в проект");
+            ReadSource(@"AiRpaStudio\Views\UnsavedChangesView.xaml.cs");
+            ReadSource(@"AiRpaStudio\Helpers\UnsavedChangesDialog.cs");
+            ReadSource(@"AiRpaStudio\Enums\UnsavedChangesResult.cs");
+
         });
     }
 

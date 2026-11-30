@@ -54,32 +54,32 @@ public class ChatIntegrationGuardTests
     }
 
     [Test]
-    public void StudioChatHost_ImplementsIChatHost()
+    public void StudioChatHost_ImplementsChatHostBase()
     {
         string code = Read(@"RPA.Chat\Services\StudioChatHost.cs");
 
         Assert.Multiple(() =>
         {
-            Assert.That(code, Does.Contain("class StudioChatHost : IChatHost"),
-                "StudioChatHost обязан реализовывать Agent.Toolkit.Wpf.Controls.IChatHost");
-            Assert.That(code, Does.Contain("Host = _host"),
-                "ChatControl.Host должен получать реализацию IChatHost");
+            Assert.That(code, Does.Contain("class StudioChatHost : ChatHostBase"),
+                "StudioChatHost обязан наследовать тулкитовый ChatHostBase и больше не реализовывать IChatHost вручную");
+            Assert.That(code, Does.Contain("protected override IChatHostActions HostActions"),
+                "доменные действия студии должны отдаваться через IChatHostActions");
         });
     }
 
     [Test]
-    public void StudioChatHost_BindsReasoningSegmentsThroughBinder()
+    public void StudioChatHost_DelegatesAgentLoopToChatHostBase()
     {
         string code = Read(@"RPA.Chat\Services\StudioChatHost.cs");
 
         Assert.Multiple(() =>
         {
-            Assert.That(code, Does.Contain("new ChatReasoningSegmentBinder("),
-                "reasoning-сегменты должны маппиться через ChatReasoningSegmentBinder");
-            Assert.That(code, Does.Contain("binder.Apply(e)"),
-                "события ассемблера должны уходить в binder.Apply");
-            Assert.That(code, Does.Not.Contain("var thinking = new ChatMessage"),
-                "не должно оставаться старого одиночного thinking-сообщения");
+            Assert.That(code, Does.Not.Contain("new ChatReasoningSegmentBinder("),
+                "reasoning-сегменты теперь стримит ChatAgentSession внутри ChatHostBase");
+            Assert.That(code, Does.Not.Contain("public async Task SendChatAsync"),
+                "ручная реализация SendChatAsync должна исчезнуть из StudioChatHost");
+            Assert.That(code, Does.Contain(": ChatHostBase"),
+                "StudioChatHost должен наследовать цикл от ChatHostBase");
         });
     }
 
@@ -235,12 +235,12 @@ public class ChatIntegrationGuardTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(host, Does.Contain("_settingsModel = new SettingsModel(_settingsStore, secretsStore: _secretsStore)"),
-                "SettingsPanel должна получать SettingsModel с ISettingsStore/ISecretsStore");
-            Assert.That(host, Does.Contain("_settingsModel.ThemeMode = \"Auto\""),
+            Assert.That(host, Does.Contain("_chatControl = new AgentChatControl"),
+                "ChatHostView должен использовать drop-in AgentChatControl");
+            Assert.That(host, Does.Contain("settingsModel.ThemeMode = \"Auto\""),
                 "SettingsControl должен работать в режиме Auto (тема принадлежит хосту студии)");
-            Assert.That(host, Does.Contain("_mainTabs.SettingsPanel.DataContext = new SettingsPanelViewModel(_settingsModel)"),
-                "DataContext вкладки Settings должен выставлять VM с SettingsModel + Cmd");
+            Assert.That(host, Does.Contain("new StudioChatHost(model, _runtimeProvider, _hostActions"),
+                "ChatHostView должен собирать StudioChatHost из runtime-провайдера и действий");
         });
     }
 

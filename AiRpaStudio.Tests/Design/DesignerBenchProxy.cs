@@ -2327,7 +2327,7 @@ public sealed class DesignerBenchProxy : MarshalByRefObject
                 report.OpenInDesigner = editing.IsOpenInDesigner(openPath);
 
                 var factory = new RPA.Chat.Services.AgentTools.AgentToolFactory(
-                    new Agent.Core.Services.StubAiProvider(),
+                    Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
                     () => System.IO.Path.GetDirectoryName(openPath),
                     RPA.Chat.Services.NullStudioDocumentService.Instance,
                     new SilentWorkflowXamlBuildFeedback(),

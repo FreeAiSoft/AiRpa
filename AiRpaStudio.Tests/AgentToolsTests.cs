@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
@@ -283,90 +282,8 @@ namespace AiRpaStudio.Tests
     }
 
     [TestFixture]
-    public class ChatHistoryTests
-    {
-        private static string Completion(string content)
-        {
-            var payload = new Dictionary<string, object>
-            {
-                ["choices"] = new[]
-                {
-                    new Dictionary<string, object>
-                    {
-                        ["message"] = new Dictionary<string, object> { ["content"] = content }
-                    }
-                }
-            };
-            return Newtonsoft.Json.JsonConvert.SerializeObject(payload);
-        }
-
-        [Test]
-        public async Task ChatAsync_WithHistory_SendsSystemAndAllMessages()
-        {
-            var handler = new FakeHttpHandler { Responder = req => Completion("ok") };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
-
-            var messages = new List<ChatMessageData>
-            {
-                new ChatMessageData { Role = "user", Content = "hi" },
-                new ChatMessageData { Role = "assistant", Content = "hello" },
-                new ChatMessageData { Role = "tool", Content = "result" }
-            };
-
-            await provider.ChatAsync(messages, "SYSPROMPT");
-
-            var body = JObject.Parse(handler.LastBody);
-            var sent = body["messages"] as JArray;
-            Assert.That(sent, Is.Not.Null);
-            Assert.That(sent.Count, Is.EqualTo(4));
-
-            Assert.That(sent[0]["role"].Value<string>(), Is.EqualTo("system"));
-            Assert.That(sent[0]["content"].Value<string>(), Is.EqualTo("SYSPROMPT"));
-            Assert.That(sent[1]["role"].Value<string>(), Is.EqualTo("user"));
-            Assert.That(sent[2]["role"].Value<string>(), Is.EqualTo("assistant"));
-            Assert.That(sent[3]["role"].Value<string>(), Is.EqualTo("user"));
-        }
-
-        [Test]
-        public async Task ChatAsync_ToolMessageWithoutToolCallId_IsDowngradedToUser()
-        {
-            var handler = new FakeHttpHandler { Responder = req => Completion("ok") };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
-
-            var messages = new List<ChatMessageData>
-            {
-                new ChatMessageData { Role = "user", Content = "hi" },
-                new ChatMessageData { Role = "assistant", Content = "call" },
-                new ChatMessageData { Role = "tool", Content = "result" }
-            };
-
-            await provider.ChatAsync(messages, "SYS");
-
-            var body = JObject.Parse(handler.LastBody);
-            var sent = (JArray)body["messages"];
-            Assert.That(sent[3]["role"].Value<string>(), Is.EqualTo("user"));
-            Assert.That(sent[3]["tool_call_id"], Is.Null);
-        }
-    }
-
-    [TestFixture]
     public class AgentRunnerTests
     {
-        private static string Completion(string content)
-        {
-            var payload = new Dictionary<string, object>
-            {
-                ["choices"] = new[]
-                {
-                    new Dictionary<string, object>
-                    {
-                        ["message"] = new Dictionary<string, object> { ["content"] = content }
-                    }
-                }
-            };
-            return Newtonsoft.Json.JsonConvert.SerializeObject(payload);
-        }
-
         [Test]
         public async Task RunAsync_ToolCallThenFinal_ExecutesToolAndReturnsFinal()
         {
@@ -378,12 +295,9 @@ namespace AiRpaStudio.Tests
                 return Task.FromResult("tool-result");
             }));
 
-            var responses = new Queue<string>();
-            responses.Enqueue(Completion("{\"action\":\"tool_call\",\"tool\":\"my_tool\",\"arguments\":{}}"));
-            responses.Enqueue(Completion("{\"action\":\"final\",\"text\":\"готово\"}"));
-
-            var handler = new FakeHttpHandler { Responder = req => responses.Dequeue() };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
+            var provider = new FakeAiProvider(
+                new ChatResponse { Answer = "{\"action\":\"tool_call\",\"tool\":\"my_tool\",\"arguments\":{}}" },
+                new ChatResponse { Answer = "{\"action\":\"final\",\"text\":\"готово\"}" });
 
             var runner = new AgentRunner(provider, registry, mode => "SYSTEM", maxIterations: 4);
             var result = await runner.RunAsync("go", AgentMode.Act, CancellationToken.None);
@@ -400,12 +314,9 @@ namespace AiRpaStudio.Tests
             registry.Register(new AgentTool("tool_a", "a", "{}", mutates: false, (a, c) => { calls.Add("a"); return Task.FromResult("ra"); }));
             registry.Register(new AgentTool("tool_b", "b", "{}", mutates: false, (a, c) => { calls.Add("b"); return Task.FromResult("rb"); }));
 
-            var responses = new Queue<string>();
-            responses.Enqueue(Completion("[{\"action\":\"tool_call\",\"tool\":\"tool_a\",\"arguments\":{}},{\"action\":\"tool_call\",\"tool\":\"tool_b\",\"arguments\":{}}]"));
-            responses.Enqueue(Completion("{\"action\":\"final\",\"text\":\"done\"}"));
-
-            var handler = new FakeHttpHandler { Responder = req => responses.Dequeue() };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
+            var provider = new FakeAiProvider(
+                new ChatResponse { Answer = "[{\"action\":\"tool_call\",\"tool\":\"tool_a\",\"arguments\":{}},{\"action\":\"tool_call\",\"tool\":\"tool_b\",\"arguments\":{}}]" },
+                new ChatResponse { Answer = "{\"action\":\"final\",\"text\":\"done\"}" });
 
             var runner = new AgentRunner(provider, registry, mode => "SYSTEM", maxIterations: 4);
             var result = await runner.RunAsync("go", AgentMode.Act, CancellationToken.None);
@@ -425,12 +336,9 @@ namespace AiRpaStudio.Tests
                 return Task.FromResult("should-not-run");
             }));
 
-            var responses = new Queue<string>();
-            responses.Enqueue(Completion("{\"action\":\"tool_call\",\"tool\":\"write_file\",\"arguments\":{}}"));
-            responses.Enqueue(Completion("{\"action\":\"final\",\"text\":\"done\"}"));
-
-            var handler = new FakeHttpHandler { Responder = req => responses.Dequeue() };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
+            var provider = new FakeAiProvider(
+                new ChatResponse { Answer = "{\"action\":\"tool_call\",\"tool\":\"write_file\",\"arguments\":{}}" },
+                new ChatResponse { Answer = "{\"action\":\"final\",\"text\":\"done\"}" });
 
             var runner = new AgentRunner(provider, registry, mode => "SYSTEM", maxIterations: 4);
             var result = await runner.RunAsync("go", AgentMode.Plan, CancellationToken.None);
@@ -450,12 +358,9 @@ namespace AiRpaStudio.Tests
                 return Task.FromResult("should-not-run");
             }, permission: AgentPermissions.ExecuteCommand));
 
-            var responses = new Queue<string>();
-            responses.Enqueue(Completion("{\"action\":\"tool_call\",\"tool\":\"run_command\",\"arguments\":{}}"));
-            responses.Enqueue(Completion("{\"action\":\"final\",\"text\":\"done\"}"));
-
-            var handler = new FakeHttpHandler { Responder = req => responses.Dequeue() };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
+            var provider = new FakeAiProvider(
+                new ChatResponse { Answer = "{\"action\":\"tool_call\",\"tool\":\"run_command\",\"arguments\":{}}" },
+                new ChatResponse { Answer = "{\"action\":\"final\",\"text\":\"done\"}" });
 
             var runner = new AgentRunner(provider, registry, mode => "SYSTEM", maxIterations: 4, allowedPermissions: AgentPermissions.ReadFiles | AgentPermissions.EditFiles);
             var result = await runner.RunAsync("go", AgentMode.Act, CancellationToken.None);
@@ -472,17 +377,14 @@ namespace AiRpaStudio.Tests
                 (a, c) => Task.FromResult("The summary result"),
                 completesRun: true));
 
-            var responses = new Queue<string>();
-            responses.Enqueue(Completion("{\"action\":\"tool_call\",\"tool\":\"submit_and_exit\",\"arguments\":{\"summary\":\"The summary result\",\"verified\":true}}"));
-
-            var handler = new FakeHttpHandler { Responder = req => responses.Dequeue() };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
+            var provider = new FakeAiProvider(
+                new ChatResponse { Answer = "{\"action\":\"tool_call\",\"tool\":\"submit_and_exit\",\"arguments\":{\"summary\":\"The summary result\",\"verified\":true}}" });
 
             var runner = new AgentRunner(provider, registry, mode => "SYSTEM", maxIterations: 4);
             var result = await runner.RunAsync("go", AgentMode.Act, CancellationToken.None);
 
             Assert.That(result.FinalText, Is.EqualTo("The summary result"));
-            Assert.That(responses.Count, Is.Zero, "the run should stop after a completesRun tool without another model call");
+            Assert.That(provider.CallCount, Is.EqualTo(1), "the run should stop after a completesRun tool without another model call");
         }
 
         [Test]
@@ -490,12 +392,9 @@ namespace AiRpaStudio.Tests
         {
             var registry = new AgentToolRegistry();
 
-            var responses = new Queue<string>();
-            responses.Enqueue(Completion("<｜DSML｜ invoke name=\"tool_call\">\n</｜DSML｜ invoke>"));
-            responses.Enqueue(Completion("{\"action\":\"final\",\"text\":\"готово\"}"));
-
-            var handler = new FakeHttpHandler { Responder = req => responses.Dequeue() };
-            var provider = new OpenAiCompatibleProvider(new OpenAiOptions { ApiKey = "sk-test" }, new HttpClient(handler));
+            var provider = new FakeAiProvider(
+                new ChatResponse { Answer = "<｜DSML｜ invoke name=\"tool_call\">\n</｜DSML｜ invoke>" },
+                new ChatResponse { Answer = "{\"action\":\"final\",\"text\":\"готово\"}" });
 
             var runner = new AgentRunner(provider, registry, mode => "SYSTEM", maxIterations: 4);
             var result = await runner.RunAsync("go", AgentMode.Plan, CancellationToken.None);

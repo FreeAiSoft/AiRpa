@@ -297,7 +297,7 @@ public class ActivityCreateToolTests
     private static AgentToolFactory CreateFactory(IReadOnlyList<BuildError> buildErrors = null)
     {
         return new AgentToolFactory(
-            new StubAiProvider(),
+            Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
             () => Path.GetTempPath(),
             NullStudioDocumentService.Instance,
             new FakeBuildFeedbackService(buildErrors),

@@ -157,9 +157,9 @@ public class ProjectTreeCodeEditorMenuTests
     [Test]
     public void ProjectFile_IncludesMenuRulesSource()
     {
-        string csproj = ReadSource(@"AiRpaStudio\AiRpaStudio.csproj");
+        ReadSource(@"AiRpaStudio\Helpers\ProjectTreeMenuRules.cs");
 
-        Assert.That(csproj, Does.Contain(@"Helpers\ProjectTreeMenuRules.cs"));
+
     }
 
     [Test]

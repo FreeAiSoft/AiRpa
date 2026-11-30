@@ -428,13 +428,13 @@ public class ErrorWindowTests
     [Test]
     public void ProjectFile_IncludesErrorWindow()
     {
-        string csproj = ReadSource(@"AiRpaStudio\AiRpaStudio.csproj");
+        ReadSource(@"AiRpaStudio\Views\ErrorView.xaml");
 
         Assert.Multiple(() =>
         {
-            Assert.That(csproj, Does.Contain(@"Views\ErrorView.xaml"), "страница XAML не добавлена в проект");
-            Assert.That(csproj, Does.Contain(@"Views\ErrorView.xaml.cs"), "code-behind не добавлен в проект");
-            Assert.That(csproj, Does.Contain(@"Helpers\ErrorDialog.cs"), "хелпер показа ошибок не добавлен в проект");
+            ReadSource(@"AiRpaStudio\Views\ErrorView.xaml.cs");
+            ReadSource(@"AiRpaStudio\Helpers\ErrorDialog.cs");
+
         });
     }
 

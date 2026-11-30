@@ -520,7 +520,7 @@ namespace AiRpaStudio.Tests.Workflow
         private static AgentToolFactory CreateFactory(IWorkflowOutlineService outline)
         {
             return new AgentToolFactory(
-                new StubAiProvider(),
+                Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
                 () => Path.GetTempPath(),
                 NullStudioDocumentService.Instance,
                 new FakeBuildFeedbackService(),

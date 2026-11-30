@@ -117,14 +117,14 @@ public class CloseProjectChangesDialogTests
     [Test]
     public void ProjectFile_IncludesDialog()
     {
-        string csproj = ReadSource(@"AiRpaStudio\AiRpaStudio.csproj");
+        ReadSource(@"AiRpaStudio\Views\CloseProjectChangesView.xaml");
 
         Assert.Multiple(() =>
         {
-            Assert.That(csproj, Does.Contain(@"Views\CloseProjectChangesView.xaml"));
-            Assert.That(csproj, Does.Contain(@"Views\CloseProjectChangesView.xaml.cs"));
-            Assert.That(csproj, Does.Contain(@"Helpers\CloseProjectChangesDialog.cs"));
-            Assert.That(csproj, Does.Contain(@"Enums\CloseProjectChangesResult.cs"));
+            ReadSource(@"AiRpaStudio\Views\CloseProjectChangesView.xaml.cs");
+            ReadSource(@"AiRpaStudio\Helpers\CloseProjectChangesDialog.cs");
+            ReadSource(@"AiRpaStudio\Enums\CloseProjectChangesResult.cs");
+
         });
     }
 

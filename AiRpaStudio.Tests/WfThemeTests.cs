@@ -784,13 +784,13 @@ public class WfThemeTests
     [Test]
     public void ProjectFile_CompilesHelpers()
     {
-        string csproj = ReadSource(Path.Combine("AiRpaStudio", "AiRpaStudio.csproj"));
+        ReadSource(@"AiRpaStudio\Helpers\WfThemeStyles.cs");
 
         Assert.Multiple(() =>
         {
-            Assert.That(csproj, Does.Contain("Helpers\\WfThemeStyles.cs"));
-            Assert.That(csproj, Does.Contain("Helpers\\WfVisualTreeThemer.cs"));
-            Assert.That(csproj, Does.Contain("Helpers\\PropertyWindowStyleHelper.cs"));
+            ReadSource(@"AiRpaStudio\Helpers\WfVisualTreeThemer.cs");
+            ReadSource(@"AiRpaStudio\Helpers\PropertyWindowStyleHelper.cs");
+
         });
     }
 

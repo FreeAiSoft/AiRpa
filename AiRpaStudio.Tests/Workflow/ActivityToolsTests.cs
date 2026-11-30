@@ -216,7 +216,7 @@ namespace AiRpaStudio.Tests.Workflow
         private static AgentToolFactory CreateFactory(IActivityCatalog catalog)
         {
             return new AgentToolFactory(
-                new StubAiProvider(),
+                Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
                 () => System.IO.Path.GetTempPath(),
                 NullStudioDocumentService.Instance,
                 new FakeBuildFeedbackService(),

@@ -1,38 +1,31 @@
 using System;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
-using Agent.Core.Contracts;
 using Agent.Core.Models;
 using Agent.Toolkit.Wpf.Controls;
-using Agent.Toolkit.Wpf.Markdown;
-using Agent.Models;
 using RPA.Shared.Models;
 using RPA.Chat.Services;
-using RPA.Chat.ViewModels;
 
 namespace RPA.Chat.Views
 {
     /// <summary>
-    /// Тонкая обёртка над <see cref="AgentTabControl"/>: собирает связку
-    /// <c>ChatModel + StudioChatHost + ChatControl</c> и подключает UI-слоты (ввод текста,
-    /// документация, вопросы, автоскролл). Студия кладёт в док именно этот контрол.
+    /// Тонкий адаптер над <see cref="AgentChatControl"/>: drop-in контрол тулкита собирает вкладки
+    /// Chat/Settings, модели и хранилища, а студия кладёт в док именно этот контрол. Внешний API
+    /// (<see cref="Theme"/>, <see cref="IsDarkTheme"/>, <see cref="ThemeApplying"/>,
+    /// <see cref="ThemeChanged"/>, <see cref="SendPromptAsync"/>) сохранён для совместимости с
+    /// привязками MainView и стражами темы.
     /// </summary>
     public partial class ChatHostView : UserControl, INotifyPropertyChanged
     {
-        private readonly AgentTabControl _mainTabs;
-        private readonly ChatControl _chatControl;
-        private readonly StudioChatHost _host;
-        private readonly ChatModel _model;
+        private readonly AgentChatControl _chatControl;
         private readonly ChatSettingsStore _settingsStore;
         private readonly ChatSecretsStore _secretsStore;
-        private Agent.Core.Services.SettingsData _settings;
-        private readonly SettingsModel _settingsModel;
+        private StudioChatHost _host;
+        private StudioRuntimeProvider _runtimeProvider;
+        private StudioChatHostActions _hostActions;
 
         public ChatHostView()
         {
@@ -40,68 +33,50 @@ namespace RPA.Chat.Views
 
             _settingsStore = new ChatSettingsStore();
             _secretsStore = new ChatSecretsStore();
-            _settings = _settingsStore.Load();
 
-            // Студия владеет темой (режим Auto): SettingsControl не должен переключать её сам.
-            _settings.ThemeMode = "Auto";
+            _chatControl = new AgentChatControl
+            {
+                AppDataDirectory = ChatPaths.DataDirectory,
+                // AgentChatControl не имеет шва ISecretsStore, поэтому разделение ключа вынесено
+                // в StudioSettingsStore (Load подставляет секрет, Save выносит его обратно).
+                SettingsStore = new StudioSettingsStore(_settingsStore, _secretsStore),
+                HistoryStore = new ChatHistoryStore(),
+                UiStateStore = new UiStateStore(),
+                Logger = ChatLogLogger.Instance
+            };
 
-            // API-ключ живёт в secrets store; на случай старого файла настроек ключ мигрирует
-            // из chat_settings.json при первом чтении (SettingsModel.Load делает то же самое).
-            var apiKey = _secretsStore.LoadApiKey();
-            if (!string.IsNullOrEmpty(apiKey))
-                _settings.ApiKey = apiKey;
+            _chatControl.Run();
 
-            _model = new ChatModel(new ChatHistoryStore(), new UiStateStore(), chatSink: new HostPromptSink(this), logger: ChatLogLogger.Instance);
-            _host = new StudioChatHost(_model, _settings, _settingsStore);
+            var settingsModel = _chatControl.SettingsModel;
+            // Тема принадлежит студии (режим Auto): SettingsControl не должен переключать её сам.
+            settingsModel.ThemeMode = "Auto";
 
-            _mainTabs = new AgentTabControl();
+            var model = _chatControl.Model;
 
-            // Вкладка «Chat» — тот же ChatControl, что и раньше, но теперь внутри AgentTabControl.
-            _chatControl = _mainTabs.ChatPanel;
-            _chatControl.Margin = new Thickness(5, 0, 5, 5);
-            _chatControl.DataContext = _model;
-            _chatControl.Host = _host;
-            _chatControl.Settings = _settings;
-            _chatControl.SettingsPersistence = _settingsStore;
+            _runtimeProvider = new StudioRuntimeProvider(
+                () => settingsModel.ToSettingsData(),
+                model);
 
-            // Голосовой ввод (IMicrophoneRecorder / ISpeechToTextService) поставляет внешний проект;
-            // в RPA.Chat этот контракт не реализуется (см. решение S3 плана интеграции).
-            // _chatControl.AttachServices(/* внешний mic */, /* внешний stt */);
+            _hostActions = new StudioChatHostActions(
+                () => ChatEnvironment.SolutionPathProvider?.Invoke() ?? string.Empty,
+                text => _chatControl.ChatPanel.AppendChat(text),
+                text => _chatControl.ChatPanel.AppendExtensionError(text),
+                prompt => SendPromptAsync(prompt));
 
-            // Вкладка «Settings» — минимальная VM (SettingsModel + Cmd).
-            _settingsModel = new SettingsModel(_settingsStore, secretsStore: _secretsStore);
-            _settingsModel.Run();
-            _settingsModel.ThemeMode = "Auto";
-            _settingsModel.SettingsSaved += OnSettingsSaved;
-            _mainTabs.SettingsPanel.DataContext = new SettingsPanelViewModel(_settingsModel);
-            WireApiKeyBox();
+            _host = new StudioChatHost(model, _runtimeProvider, _hostActions, ChatLogLogger.Instance);
 
-            _host.InputWriter = text => _chatControl.SetInputText(text);
-            _host.DocsRenderer = RenderDocs;
+            _chatControl.ChatPanel.Host = _host;
+            _chatControl.ChatPanel.HostActions = _hostActions;
+            settingsModel.SettingsSaved += OnSettingsSaved;
 
-            _chatControl.MessagesList.QuestionAnswered += OnQuestionAnswered;
-            _chatControl.MessagesList.QuestionSkipped += OnQuestionSkipped;
-            _model.Messages.CollectionChanged += OnMessagesCollectionChanged;
+            Root.Children.Add(_chatControl);
 
-            Root.Children.Add(_mainTabs);
-
-            _model.Run();
             RestoreUiState();
-        }
-
-        private void WireApiKeyBox()
-        {
-            var box = _mainTabs.SettingsPanel.ApiKeyBox;
-            if (box == null)
-                return;
-
-            box.Password = _settingsModel.ApiKey ?? string.Empty;
-            box.PasswordChanged += (s, e) => _settingsModel.ApiKey = box.Password;
         }
 
         public StudioChatHost Host => _host;
 
-        public ChatControl ChatControl => _chatControl;
+        public ChatControl ChatControl => _chatControl?.ChatPanel;
 
         /// <summary>
         /// Тема продукта (единственный источник истины — канонические настройки
@@ -109,21 +84,20 @@ namespace RPA.Chat.Views
         /// </summary>
         public StudioTheme Theme
         {
-            get => StudioThemes.Parse(_settings?.BaseTheme, StudioTheme.Dark);
+            get => StudioThemes.Parse(_chatControl?.SettingsModel?.BaseTheme, StudioTheme.Dark);
             set
             {
-                if (_settings == null || Theme == value)
+                var settingsModel = _chatControl?.SettingsModel;
+                if (settingsModel == null || Theme == value)
                     return;
 
-                _settings.BaseTheme = value.ToName();
-
                 // Сначала хост студии пересобирает палитру Studio.* и транслирует её в Theme.*
-                // (AgentThemeManager.Apply); ChatControl читает Theme.* через DynamicResource и
-                // перекрашивается сам, без ChatStudioBridge.
+                // (AgentThemeManager.Apply); встроенные контролы читают Theme.* через DynamicResource.
                 ThemeApplying?.Invoke(value);
+                settingsModel.BaseTheme = value.ToName();
+                settingsModel.SaveSettingsCommand();
                 OnPropertyChanged(nameof(Theme));
                 OnPropertyChanged(nameof(IsDarkTheme));
-                _settingsStore.Save(_settings);
                 ThemeChanged?.Invoke();
             }
         }
@@ -147,83 +121,46 @@ namespace RPA.Chat.Views
             if (string.IsNullOrWhiteSpace(prompt))
                 return;
 
-            _chatControl.EnsureChatReadyToReceive();
+            _chatControl.ChatPanel.EnsureChatReadyToReceive();
             await _host.SendChatAsync(prompt, Array.Empty<ChatAttachment>());
-        }
-
-        private void RenderDocs(string title, string markdown)
-        {
-            _chatControl.DocsTitleTextControl.Text = string.IsNullOrWhiteSpace(title) ? "Documentation" : title;
-            _chatControl.DocsContentControl.Content = MarkdownRenderer.Render(markdown);
-            MarkdownRenderer.RelativeLinkNavigator = _host.NavigateDocs;
-        }
-
-        private void OnQuestionAnswered(object sender, ChatMessage message)
-        {
-            _host.AnswerQuestion(message);
-        }
-
-        private void OnQuestionSkipped(object sender, ChatMessage message)
-        {
-            _host.SkipQuestion(message);
-        }
-
-        private void OnMessagesCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
-        {
-            // Сообщения хост пишет прямо в ChatModel; автоскролл ChatControl срабатывает только
-            // при его собственном Append, поэтому доскролливаем после добавления.
-            Dispatcher.BeginInvoke(new Action(() => _chatControl.MessagesList.ScrollToEnd()),
-                DispatcherPriority.Loaded);
-        }
-
-        private void RestoreUiState()
-        {
-            _chatControl.RestoringUiState = true;
-            try
-            {
-                var state = _model.LoadUiState();
-                _model.RestoreMode(state.AgentMode);
-
-                if (state.ChatViewMode == ChatViewMode.History)
-                {
-                    _chatControl.ShowHistoryView();
-                }
-                else
-                {
-                    var toOpen = _model.ResolveConversationToOpen(state.LastConversationId);
-                    if (toOpen != null)
-                        _model.OpenConversation(toOpen.Id, markDirty: false);
-                    else
-                        _model.StartNewChat(markDirty: false);
-
-                    _chatControl.ShowConversationView();
-                }
-            }
-            finally
-            {
-                _chatControl.RestoringUiState = false;
-            }
         }
 
         private void OnSettingsSaved(object sender, EventArgs e)
         {
-            _settings = _settingsModel.ToSettingsData();
-            _chatControl.Settings = _settings;
-            _host.ApplySettings(_settings);
+            // После сохранения настроек пересобираем раннер, чтобы новый провайдер/протокол/права
+            // применились на следующем ходе агента.
+            _host.RebuildRuntime();
         }
 
-        private sealed class HostPromptSink : IChatPromptSink
+        private void RestoreUiState()
         {
-            private readonly ChatHostView _owner;
+            var chat = _chatControl.ChatPanel;
+            var model = _chatControl.Model;
 
-            public HostPromptSink(ChatHostView owner)
+            chat.RestoringUiState = true;
+            try
             {
-                _owner = owner;
+                var state = model.LoadUiState();
+                model.RestoreMode(state.AgentMode);
+
+                if (state.ChatViewMode == ChatViewMode.History)
+                {
+                    chat.ShowHistoryView();
+                }
+                else
+                {
+                    var toOpen = model.ResolveConversationToOpen(state.LastConversationId);
+                    if (toOpen != null)
+                        model.OpenConversation(toOpen.Id, markDirty: false);
+                    else
+                        model.StartNewChat(markDirty: false);
+
+                    chat.ShowConversationView();
+                }
             }
-
-            public Task SendPromptAsync(string prompt, CancellationToken cancellationToken)
+            finally
             {
-                return _owner._host.SendChatAsync(prompt, Array.Empty<ChatAttachment>());
+                chat.RestoringUiState = false;
             }
         }
 

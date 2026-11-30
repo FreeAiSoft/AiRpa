@@ -23,7 +23,7 @@ namespace RPA.Chat.Tests
         private static AgentToolFactory CreateFactory(bool enableSubagents = false, System.Func<string> getDocsDirectory = null)
         {
             return new AgentToolFactory(
-                new StubAiProvider(),
+                Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
                 () => System.IO.Path.GetTempPath(),
                 NullStudioDocumentService.Instance,
                 new FakeBuildFeedbackService(),
@@ -64,7 +64,7 @@ namespace RPA.Chat.Tests
         public void CreateRegistry_ImportsMcpToolsWithWayAndPermission()
         {
             var factory = new AgentToolFactory(
-                new StubAiProvider(),
+                Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
                 () => System.IO.Path.GetTempPath(),
                 NullStudioDocumentService.Instance,
                 new FakeBuildFeedbackService(),
@@ -202,7 +202,7 @@ namespace RPA.Chat.Tests
                 documents.Buffers[path] = "buffer content";
 
                 var factory = new AgentToolFactory(
-                    new StubAiProvider(),
+                    Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
                     () => dir,
                     documents,
                     new FakeBuildFeedbackService(),

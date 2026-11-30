@@ -86,7 +86,7 @@ public class WorkflowEditorXamlTests
     private AgentToolFactory CreateFactory()
     {
         return new AgentToolFactory(
-            new StubAiProvider(),
+            Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
             () => _root,
             NullStudioDocumentService.Instance,
             new FakeBuildFeedbackService(),

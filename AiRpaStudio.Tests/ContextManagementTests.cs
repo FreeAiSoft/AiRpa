@@ -29,6 +29,7 @@ namespace AiRpaStudio.Tests
         private readonly Queue<object> _responses; // ChatResponse or Exception
         public int CallCount { get; private set; }
         public List<IReadOnlyList<ChatMessageData>> Calls { get; } = new List<IReadOnlyList<ChatMessageData>>();
+        public string LastSystem { get; private set; }
 
         public FakeAiProvider(params object[] responses)
         {
@@ -38,6 +39,7 @@ namespace AiRpaStudio.Tests
         public Task<ChatResponse> ChatAsync(IReadOnlyList<ChatMessageData> messages, string systemPrompt, CancellationToken cancellationToken = default)
         {
             CallCount++;
+            LastSystem = systemPrompt;
             Calls.Add(messages);
             var next = _responses.Count > 0
                 ? _responses.Dequeue()

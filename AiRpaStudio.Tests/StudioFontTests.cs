@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -165,10 +165,10 @@ public class StudioFontTests
     [Test]
     public void ProjectFile_CompilesStudioFonts()
     {
-        string csproj = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "AiRpaStudio", "AiRpaStudio.csproj"));
+        // SDK-style: файлы под папкой проекта включаются glob-ом по умолчанию.
 
-        Assert.That(csproj, Does.Contain("Helpers\\StudioFonts.cs"));
-        Assert.That(csproj, Does.Contain("Resources\\Roboto\\Roboto-Regular.ttf"), "начертания Roboto остаются встроенными");
+        Assert.That(File.Exists(Path.Combine(FindRepositoryRoot(), "AiRpaStudio", "Helpers", "StudioFonts.cs")), Is.True);
+        Assert.That(File.Exists(Path.Combine(FindRepositoryRoot(), "AiRpaStudio", "Resources", "Roboto", "Roboto-Regular.ttf")), Is.True, "начертания Roboto остаются встроенными");
     }
 
     [Test]

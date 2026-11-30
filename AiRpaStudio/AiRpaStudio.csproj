@@ -1,818 +1,234 @@
-<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.props" Condition="Exists('..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.props')" />
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{F9E9AE3C-2D3B-4013-BFE8-37C9B351DE31}</ProjectGuid>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <OutputType>WinExe</OutputType>
+    <LangVersion>8.0</LangVersion>
+    <Nullable>disable</Nullable>
     <RootNamespace>RPA</RootNamespace>
     <AssemblyName>AiRpaStudio</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
-    <WarningLevel>4</WarningLevel>
+    <ApplicationIcon>RPA-icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
-    <LangVersion>8.0</LangVersion>
-    <NuGetPackageImportStamp>
-    </NuGetPackageImportStamp>
-    <TargetFrameworkProfile />
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <WarningLevel>4</WarningLevel>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
     <PlatformTarget>x64</PlatformTarget>
-    <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
     <OutputPath>bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
     <WarningLevel>0</WarningLevel>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|AnyCPU'">
     <PlatformTarget>AnyCPU</PlatformTarget>
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
     <OutputPath>bin\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
-  <PropertyGroup>
-    <ApplicationIcon>RPA-icon.ico</ApplicationIcon>
-  </PropertyGroup>
-  <PropertyGroup>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-  </PropertyGroup>
+
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
-    <DebugSymbols>true</DebugSymbols>
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
     <OutputPath>bin\x64\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <DebugType>full</DebugType>
-    <PlatformTarget>x64</PlatformTarget>
-    <LangVersion>8.0</LangVersion>
-    <ErrorReport>prompt</ErrorReport>
     <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
+
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
     <OutputPath>bin\x64\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
-    <Optimize>true</Optimize>
-    <DebugType>pdbonly</DebugType>
-    <PlatformTarget>x64</PlatformTarget>
-    <LangVersion>8.0</LangVersion>
-    <ErrorReport>prompt</ErrorReport>
     <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
+
   <ItemGroup>
-    <Reference Include="Agent.Core, Version=1.24.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\AgentToolkit.1.24.0.1\lib\netstandard2.0\Agent.Core.dll</HintPath>
-    </Reference>
-    <Reference Include="Agent.Models, Version=1.24.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\AgentToolkit.1.24.0.1\lib\netstandard2.0\Agent.Models.dll</HintPath>
-    </Reference>
-    <Reference Include="Agent.Mvvm, Version=1.24.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\AgentToolkit.1.24.0.1\lib\netstandard2.0\Agent.Mvvm.dll</HintPath>
-    </Reference>
-    <Reference Include="Agent.Toolkit.Wpf, Version=1.24.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\AgentToolkit.Wpf.1.24.0.1\lib\net472\Agent.Toolkit.Wpf.dll</HintPath>
-    </Reference>
-    <Reference Include="BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938, processorArchitecture=MSIL">
-      <HintPath>..\packages\BouncyCastle.Cryptography.2.6.2\lib\net461\BouncyCastle.Cryptography.dll</HintPath>
-    </Reference>
-    <Reference Include="DiffPlex, Version=1.9.0.0, Culture=neutral, PublicKeyToken=1d35e91d1bd7bc0f, processorArchitecture=MSIL">
-      <HintPath>..\packages\DiffPlex.1.9.0\lib\net45\DiffPlex.dll</HintPath>
-    </Reference>
-    <Reference Include="DocumentFormat.OpenXml, Version=3.0.2.0, Culture=neutral, PublicKeyToken=8fb06cb64d019a17, processorArchitecture=MSIL">
-      <HintPath>..\packages\DocumentFormat.OpenXml.3.0.2\lib\net46\DocumentFormat.OpenXml.dll</HintPath>
-    </Reference>
-    <Reference Include="DocumentFormat.OpenXml.Framework, Version=3.0.2.0, Culture=neutral, PublicKeyToken=8fb06cb64d019a17, processorArchitecture=MSIL">
-      <HintPath>..\packages\DocumentFormat.OpenXml.Framework.3.0.2\lib\net46\DocumentFormat.OpenXml.Framework.dll</HintPath>
-    </Reference>
-    <Reference Include="Enums.NET, Version=5.0.0.0, Culture=neutral, PublicKeyToken=7ea1c1650d506225, processorArchitecture=MSIL">
-      <HintPath>..\packages\Enums.NET.5.0.0\lib\net461\Enums.NET.dll</HintPath>
-    </Reference>
-    <Reference Include="ExtendedNumerics.BigDecimal, Version=2025.1001.2.129, Culture=neutral, PublicKeyToken=65f1315a45ad8949, processorArchitecture=MSIL">
-      <HintPath>..\packages\ExtendedNumerics.BigDecimal.2025.1001.2.129\lib\net48\ExtendedNumerics.BigDecimal.dll</HintPath>
-    </Reference>
-    <Reference Include="Humanizer, Version=2.14.0.0, Culture=neutral, PublicKeyToken=979442b78dfc278e, processorArchitecture=MSIL">
-      <HintPath>..\packages\Humanizer.Core.2.14.1\lib\netstandard2.0\Humanizer.dll</HintPath>
-    </Reference>
-    <Reference Include="ICSharpCode.SharpZipLib, Version=1.4.2.13, Culture=neutral, PublicKeyToken=1b03e6acf1164f73, processorArchitecture=MSIL">
-      <HintPath>..\packages\SharpZipLib.1.4.2\lib\netstandard2.0\ICSharpCode.SharpZipLib.dll</HintPath>
-    </Reference>
-    <Reference Include="Markdig, Version=1.4.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Markdig.1.4.2\lib\net462\Markdig.dll</HintPath>
-    </Reference>
-    <Reference Include="Material.Icons, Version=3.0.2.0, Culture=neutral, PublicKeyToken=34ed5903a64b4509, processorArchitecture=MSIL">
-      <HintPath>..\packages\Material.Icons.3.0.2\lib\netstandard2.0\Material.Icons.dll</HintPath>
-    </Reference>
-    <Reference Include="Material.Icons.WPF, Version=3.0.2.0, Culture=neutral, PublicKeyToken=34ed5903a64b4509, processorArchitecture=MSIL">
-      <HintPath>..\packages\Material.Icons.WPF.3.0.2\lib\net461\Material.Icons.WPF.dll</HintPath>
-    </Reference>
-    <Reference Include="MaterialDesignColors, Version=5.4.0.0, Culture=neutral, PublicKeyToken=df2a72020bd7962a, processorArchitecture=MSIL">
-      <HintPath>..\packages\MaterialDesignColors.5.4.0\lib\net462\MaterialDesignColors.dll</HintPath>
-    </Reference>
-    <Reference Include="MaterialDesignThemes.Wpf, Version=5.4.0.0, Culture=neutral, PublicKeyToken=df2a72020bd7962a, processorArchitecture=MSIL">
-      <HintPath>..\packages\MaterialDesignThemes.5.4.0\lib\net462\MaterialDesignThemes.Wpf.dll</HintPath>
-    </Reference>
-    <Reference Include="MathNet.Numerics, Version=5.0.0.0, Culture=neutral, PublicKeyToken=cd8b63ad3d691a37, processorArchitecture=MSIL">
-      <HintPath>..\packages\MathNet.Numerics.Signed.5.0.0\lib\net48\MathNet.Numerics.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Bcl.AsyncInterfaces.8.0.0\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.Common.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.AnalyzerUtilities, Version=3.3.2.30504, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.AnalyzerUtilities.3.3.0\lib\netstandard2.0\Microsoft.CodeAnalysis.AnalyzerUtilities.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.CSharp, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.CSharp.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.CSharp.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.CSharp.Features, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.CSharp.Features.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.CSharp.Features.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.CSharp.Scripting, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.CSharp.Scripting.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.CSharp.Scripting.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.CSharp.Workspaces, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.CSharp.Workspaces.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.CSharp.Workspaces.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.Elfie, Version=1.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.Elfie.1.0.0\lib\net45\Microsoft.CodeAnalysis.Elfie.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.Features, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.Features.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.Features.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.Scripting, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.Scripting.Common.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.Scripting.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.VisualBasic, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.VisualBasic.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.VisualBasic.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.CodeAnalysis.Workspaces, Version=3.6.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.CodeAnalysis.Workspaces.Common.3.6.0\lib\netstandard2.0\Microsoft.CodeAnalysis.Workspaces.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.DiaSymReader, Version=1.4.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.DiaSymReader.1.4.0\lib\net20\Microsoft.DiaSymReader.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Extensions.DependencyInjection, Version=8.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Extensions.DependencyInjection.8.0.0\lib\net462\Microsoft.Extensions.DependencyInjection.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Extensions.DependencyInjection.Abstractions, Version=8.0.0.2, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Extensions.DependencyInjection.Abstractions.8.0.2\lib\net462\Microsoft.Extensions.DependencyInjection.Abstractions.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Extensions.Logging, Version=8.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Extensions.Logging.8.0.0\lib\net462\Microsoft.Extensions.Logging.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Extensions.Logging.Abstractions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Extensions.Logging.Abstractions.8.0.0\lib\net462\Microsoft.Extensions.Logging.Abstractions.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Extensions.Options, Version=8.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Extensions.Options.8.0.0\lib\net462\Microsoft.Extensions.Options.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Extensions.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Extensions.Primitives.8.0.0\lib\net462\Microsoft.Extensions.Primitives.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.IO.RecyclableMemoryStream, Version=3.0.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.IO.RecyclableMemoryStream.3.0.1\lib\netstandard2.0\Microsoft.IO.RecyclableMemoryStream.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Web.WebView2.Core, Version=1.0.4258.31, Culture=neutral, PublicKeyToken=2a8ab48044d2601e, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Web.WebView2.1.0.4258.31\lib\net462\Microsoft.Web.WebView2.Core.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Web.WebView2.WinForms, Version=1.0.4258.31, Culture=neutral, PublicKeyToken=2a8ab48044d2601e, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Web.WebView2.1.0.4258.31\lib\net462\Microsoft.Web.WebView2.WinForms.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Web.WebView2.Wpf, Version=1.0.4258.31, Culture=neutral, PublicKeyToken=2a8ab48044d2601e, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Web.WebView2.1.0.4258.31\lib\net462\Microsoft.Web.WebView2.Wpf.dll</HintPath>
-    </Reference>
-    <Reference Include="Microsoft.Xaml.Behaviors, Version=1.1.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Xaml.Behaviors.Wpf.1.1.142\lib\net462\Microsoft.Xaml.Behaviors.dll</HintPath>
-    </Reference>
-    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
-      <HintPath>..\packages\Newtonsoft.Json.13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="NLog, Version=6.0.0.0, Culture=neutral, PublicKeyToken=5120e14c03d0593c, processorArchitecture=MSIL">
-      <HintPath>..\packages\NLog.6.1.0\lib\net46\NLog.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI.Core, Version=2.7.6.0, Culture=neutral, PublicKeyToken=0df73ec7942b34e1, processorArchitecture=MSIL">
-      <HintPath>..\packages\NPOI.2.7.6\lib\net472\NPOI.Core.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI.OOXML, Version=2.7.6.0, Culture=neutral, PublicKeyToken=0df73ec7942b34e1, processorArchitecture=MSIL">
-      <HintPath>..\packages\NPOI.2.7.6\lib\net472\NPOI.OOXML.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI.OpenXml4Net, Version=2.7.6.0, Culture=neutral, PublicKeyToken=0df73ec7942b34e1, processorArchitecture=MSIL">
-      <HintPath>..\packages\NPOI.2.7.6\lib\net472\NPOI.OpenXml4Net.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI.OpenXmlFormats, Version=2.7.6.0, Culture=neutral, PublicKeyToken=0df73ec7942b34e1, processorArchitecture=MSIL">
-      <HintPath>..\packages\NPOI.2.7.6\lib\net472\NPOI.OpenXmlFormats.dll</HintPath>
-    </Reference>
-    <Reference Include="NSax, Version=1.0.2.0, Culture=neutral, PublicKeyToken=0b3d9671cbd3c8d0, processorArchitecture=MSIL">
-      <HintPath>..\packages\NSax.1.0.2\lib\net472\NSax.dll</HintPath>
-    </Reference>
-    <Reference Include="RoslynPad.Editor.Windows, Version=1.2.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\RoslynPad.Editor.Windows.1.2.0\lib\net48\RoslynPad.Editor.Windows.dll</HintPath>
-    </Reference>
-    <Reference Include="RoslynPad.Roslyn, Version=3.6.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\RoslynPad.Roslyn.3.6.0\lib\netstandard2.0\RoslynPad.Roslyn.dll</HintPath>
-    </Reference>
-    <Reference Include="RoslynPad.Roslyn.Windows, Version=3.6.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\RoslynPad.Roslyn.Windows.3.6.0\lib\net48\RoslynPad.Roslyn.Windows.dll</HintPath>
-    </Reference>
-    <Reference Include="SixLabors.Fonts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=d998eea7b14cab13, processorArchitecture=MSIL">
-      <HintPath>..\packages\SixLabors.Fonts.1.0.1\lib\netstandard2.0\SixLabors.Fonts.dll</HintPath>
-    </Reference>
-    <Reference Include="SixLabors.ImageSharp, Version=2.0.0.0, Culture=neutral, PublicKeyToken=d998eea7b14cab13, processorArchitecture=MSIL">
-      <HintPath>..\packages\SixLabors.ImageSharp.2.1.11\lib\net472\SixLabors.ImageSharp.dll</HintPath>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="System.Activities">
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.Activities.Core.Presentation">
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.Activities.Presentation">
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.Buffers, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.ClientModel, Version=1.3.0.0, Culture=neutral, PublicKeyToken=92742159e12e44c8, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.ClientModel.1.3.0\lib\netstandard2.0\System.ClientModel.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Collections.Immutable, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Collections.Immutable.8.0.0\lib\net462\System.Collections.Immutable.dll</HintPath>
-    </Reference>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="AgentToolkit" Version="$(AgentToolkitVersion)" />
+    <PackageReference Include="AgentToolkit.Wpf" Version="$(AgentToolkitVersion)" />
+    <!-- AgentToolkit.Wpf использует NAudio.WinMM (MicrophoneSettingsView.BuildDeviceItems),
+         но не объявляет эту зависимость в своём nuspec. Явная ссылка гарантирует, что
+         NAudio.WinMM.dll и NAudio.Core.dll попадают в выходную папку и не падает FileNotFoundException. -->
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <PackageReference Include="AvalonEdit" Version="6.2.0.78" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
+    <PackageReference Include="DiffPlex" Version="1.9.0" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.0.2" />
+    <PackageReference Include="DocumentFormat.OpenXml.Framework" Version="3.0.2" />
+    <PackageReference Include="Enums.NET" Version="5.0.0" />
+    <PackageReference Include="ExtendedNumerics.BigDecimal" Version="2025.1001.2.129" />
+    <PackageReference Include="Humanizer.Core" Version="2.14.1" />
+    <PackageReference Include="Markdig" Version="1.4.2" />
+    <PackageReference Include="Material.Icons" Version="3.0.2" />
+    <PackageReference Include="Material.Icons.WPF" Version="3.0.2" />
+    <PackageReference Include="MaterialDesignColors" Version="5.4.0" />
+    <PackageReference Include="MaterialDesignThemes" Version="5.4.0" />
+    <PackageReference Include="MathNet.Numerics.Signed" Version="5.0.0" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.3">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.AnalyzerUtilities" Version="3.3.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Elfie" Version="1.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Features" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Scripting.Common" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
+    <PackageReference Include="Microsoft.DiaSymReader" Version="1.4.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Primitives" Version="8.0.0" />
+    <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
+    <PackageReference Include="Microsoft.NETCore.Platforms" Version="2.0.0-preview2-25405-01" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.142" />
+    <PackageReference Include="NETStandard.Library" Version="2.0.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="NLog" Version="6.1.0" />
+    <PackageReference Include="NPOI" Version="2.7.6" />
+    <PackageReference Include="NSax" Version="1.0.2" />
+    <PackageReference Include="RoslynPad.Editor.Windows" Version="1.2.0" />
+    <PackageReference Include="RoslynPad.Roslyn" Version="3.6.0" />
+    <PackageReference Include="RoslynPad.Roslyn.Windows" Version="3.6.0" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
+    <PackageReference Include="SixLabors.Fonts" Version="1.0.1" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.11" />
+    <PackageReference Include="System.Buffers" Version="4.6.1" />
+    <PackageReference Include="System.ClientModel" Version="1.3.0" />
+    <PackageReference Include="System.Collections.Immutable" Version="8.0.0" />
+    <PackageReference Include="System.Composition" Version="6.0.0" />
+    <PackageReference Include="System.Composition.AttributedModel" Version="6.0.0" />
+    <PackageReference Include="System.Composition.Convention" Version="6.0.0" />
+    <PackageReference Include="System.Composition.Hosting" Version="6.0.0" />
+    <PackageReference Include="System.Composition.Runtime" Version="6.0.0" />
+    <PackageReference Include="System.Composition.TypedParts" Version="6.0.0" />
+    <PackageReference Include="System.Data.DataSetExtensions" Version="4.5.0" />
+    <PackageReference Include="System.Diagnostics.DiagnosticSource" Version="8.0.1" />
+    <PackageReference Include="System.IO.Pipelines" Version="6.0.3" />
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="System.Memory.Data" Version="8.0.1" />
+    <PackageReference Include="System.Numerics.Vectors" Version="4.6.1" />
+    <PackageReference Include="System.Reactive" Version="4.3.1" />
+    <PackageReference Include="System.Reactive.Linq" Version="4.3.1" />
+    <PackageReference Include="System.Reflection.Metadata" Version="8.0.0" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="8.0.0" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.2" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="6.0.0" />
+    <PackageReference Include="System.Text.Encodings.Web" Version="8.0.0" />
+    <PackageReference Include="System.Text.Json" Version="8.0.6" />
+    <PackageReference Include="System.Threading.Tasks.Extensions" Version="4.5.4" />
+    <PackageReference Include="System.ValueTuple" Version="4.5.0" />
+    <PackageReference Include="ZString" Version="2.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AvalonDock.Themes.Metro\AvalonDock.Themes.Metro.csproj" />
+    <ProjectReference Include="..\AvalonDock\AvalonDock.csproj" />
+    <ProjectReference Include="..\AvalonEdit\ICSharpCode.AvalonEdit\ICSharpCode.AvalonEdit.csproj" />
+    <ProjectReference Include="..\LogControlLibrary\LogControlLibrary.csproj" />
+    <ProjectReference Include="..\RpaCommon\RpaCommon.csproj" />
+    <ProjectReference Include="..\RPA.Chat\RPA.Chat.csproj" />
+    <ProjectReference Include="..\RPA.NuGet\RPA.NuGet.csproj" />
+    <ProjectReference Include="..\Rpa.Workflow.Runtime\Rpa.Workflow.Runtime.csproj" />
+    <ProjectReference Include="..\RPA.Shared\RPA.Shared.csproj" />
+    <ProjectReference Include="..\Activities.Flow\Activities.Flow.csproj" />
+    <ProjectReference Include="..\ActivityLibraryBase\ActivityLibraryBase.csproj" />
+    <ProjectReference Include="..\ActivitiesTracker\ActivitiesTracker.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Framework assemblies not covered by the net48 SDK defaults, UseWPF or UseWindowsForms. -->
+    <Reference Include="System.Activities" />
+    <Reference Include="System.Activities.Core.Presentation" />
+    <Reference Include="System.Activities.Presentation" />
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
-    <Reference Include="System.Composition.AttributedModel, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Composition.AttributedModel.6.0.0\lib\net461\System.Composition.AttributedModel.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Composition.Convention, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Composition.Convention.6.0.0\lib\net461\System.Composition.Convention.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Composition.Hosting, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Composition.Hosting.6.0.0\lib\net461\System.Composition.Hosting.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Composition.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Composition.Runtime.6.0.0\lib\net461\System.Composition.Runtime.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Composition.TypedParts, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Composition.TypedParts.6.0.0\lib\net461\System.Composition.TypedParts.dll</HintPath>
-    </Reference>
     <Reference Include="System.Configuration" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Diagnostics.DiagnosticSource, Version=8.0.0.1, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Diagnostics.DiagnosticSource.8.0.1\lib\net462\System.Diagnostics.DiagnosticSource.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.IO.Pipelines, Version=6.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.IO.Pipelines.6.0.3\lib\net461\System.IO.Pipelines.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Memory, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.Memory.Data, Version=8.0.0.1, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Memory.Data.8.0.1\lib\net462\System.Memory.Data.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Numerics" />
-    <Reference Include="System.Numerics.Vectors, Version=4.1.6.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.Reactive, Version=4.3.0.0, Culture=neutral, PublicKeyToken=94bc3704cddfc263, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Reactive.4.3.1\lib\net46\System.Reactive.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Reactive.Linq, Version=3.0.3000.0, Culture=neutral, PublicKeyToken=94bc3704cddfc263, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Reactive.Linq.4.3.1\lib\net46\System.Reactive.Linq.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Reflection.Metadata, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Reflection.Metadata.8.0.0\lib\net462\System.Reflection.Metadata.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Reflection.MetadataLoadContext, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Reflection.MetadataLoadContext.8.0.0\lib\net462\System.Reflection.MetadataLoadContext.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Runtime.CompilerServices.Unsafe, Version=6.0.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.Security" />
-    <Reference Include="System.Security.Cryptography.Xml, Version=8.0.0.2, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Security.Cryptography.Xml.8.0.2\lib\net462\System.Security.Cryptography.Xml.dll</HintPath>
-    </Reference>
-    <Reference Include="System.ServiceModel" />
-    <Reference Include="System.ServiceModel.Activities">
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.Text.Encoding.CodePages, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Text.Encoding.CodePages.6.0.0\lib\net461\System.Text.Encoding.CodePages.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Text.Encodings.Web, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Text.Encodings.Web.8.0.0\lib\net462\System.Text.Encodings.Web.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Text.Json, Version=8.0.0.6, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Text.Json.8.0.6\lib\net462\System.Text.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Threading.Tasks.Extensions, Version=4.2.0.1, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Threading.Tasks.Extensions.4.5.4\lib\net461\System.Threading.Tasks.Extensions.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="System.ValueTuple, Version=4.0.3.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.ValueTuple.4.5.0\lib\net47\System.ValueTuple.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Web" />
-    <Reference Include="System.Web.Extensions" />
-    <Reference Include="System.Windows" />
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="System.Workflow.ComponentModel" />
-    <Reference Include="System.Xml" />
-    <Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="System.Net.Http" />
-    <Reference Include="System.Xaml">
-      <RequiredTargetFramework>4.0</RequiredTargetFramework>
-    </Reference>
-    <Reference Include="WindowsBase" />
-    <Reference Include="PresentationCore" />
-    <Reference Include="PresentationFramework" />
-    <Reference Include="ZString, Version=2.6.0.0, Culture=neutral, PublicKeyToken=df4c250b14d82627, processorArchitecture=MSIL">
-      <HintPath>..\packages\ZString.2.6.0\lib\netstandard2.0\ZString.dll</HintPath>
-    </Reference>
+    <Reference Include="System.Security" />
+    <Reference Include="System.ServiceModel" />
+    <Reference Include="System.ServiceModel.Activities" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Workflow.ComponentModel" />
+    <Reference Include="Microsoft.CSharp" />
   </ItemGroup>
+
+  <!-- SDK-style auto-globbing would compile loose/template/test files. Exclude them explicitly. -->
   <ItemGroup>
-    <ApplicationDefinition Include="App.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </ApplicationDefinition>
-    <Compile Include="Consts.cs" />
-    <Compile Include="Controls\ProjectManagerControl.xaml.cs">
-      <DependentUpon>ProjectManagerControl.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Controls\TextBoxFocusBehavior.cs" />
-    <Compile Include="Controls\LocalsControl.xaml.cs">
-      <DependentUpon>LocalsControl.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Controls\LocalsNodeTemplateSelector.cs" />
-    <Compile Include="Controls\ToolboxPanel.xaml.cs">
-      <DependentUpon>ToolboxPanel.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Controls\SearchableComboBox.xaml.cs">
-      <DependentUpon>SearchableComboBox.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Controls\StudioTitleBar.xaml.cs">
-      <DependentUpon>StudioTitleBar.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Controls\CodeEditorView.xaml.cs">
-      <DependentUpon>CodeEditorView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Helpers\CodeLanguageProvider.cs" />
-    <Compile Include="Models\CodeDocument.cs" />
-    <Compile Include="Models\LocalsModel.cs" />
-    <Compile Include="Converters\DocumentTitleConverter.cs" />
-    <Compile Include="Converters\FileExtensionConverter.cs" />
-    <Compile Include="Converters\InverseBooleanToVisibilityConverter.cs" />
-    <Compile Include="Converters\MultiConverter.cs" />
-    <Compile Include="Converters\TypeVisibilityCheck.cs" />
-    <Compile Include="Converters\WorkflowStateToIsEnabledConverter.cs" />
-    <Compile Include="Core\ActivityRunner.cs" />
-    <Compile Include="Core\RunTargetResolver.cs" />
-    <Compile Include="Core\DebugValidationErrorService.cs" />
-    <!-- Р“РµРЅРµСЂР°С†РёСЏ РІР°Р»РёРґРЅРѕРіРѕ XAML (СЌС‚Р°Рї 2 РєРѕРЅРІРµР№РµСЂР°): РєР°РЅРѕРЅРёР·Р°С†РёСЏ РјРѕРґРµР»Рё,
-         СЃРµСЂРёР°Р»РёР·Р°С†РёСЏ WF Рё РіРµР№С‚ РІР°Р»РёРґР°С†РёРё вЂ” РѕРґРёРЅ РєРѕРЅРІРµР№РµСЂ РґР»СЏ РІСЃРµС… РёРЅСЃС‚СЂСѓРјРµРЅС‚РѕРІ. -->
-    <Compile Include="Core\Generation\WorkflowCanonicalizationOptions.cs" />
-    <Compile Include="Core\Generation\WorkflowCanonicalizer.cs" />
-    <Compile Include="Core\Generation\WorkflowXamlSerializer.cs" />
-    <Compile Include="Core\Generation\StudioWorkflowXamlGate.cs" />
-    <Compile Include="Core\Generation\WorkflowValidationGate.cs" />
-    <Compile Include="Core\Generation\WorkflowBuildService.cs" />
-    <Compile Include="Core\Generation\DesignerUiThread.cs" />
-    <Compile Include="Core\Generation\DesignerTab.cs" />
-    <Compile Include="Core\Generation\DesignerOpenService.cs" />
-    <Compile Include="Core\Generation\StudioWorkflowDesignerHost.cs" />
-    <Compile Include="Core\Generation\ActivityPaletteFactory.cs" />
-    <Compile Include="Core\Generation\ActivityPaletteRegistry.cs" />
-    <Compile Include="Core\Generation\PaletteDiskCache.cs" />
-    <Compile Include="Core\Workflow\StudioActivityCatalog.cs" />
-    <Compile Include="Core\Workflow\XamlTypeFacade.cs" />
-    <Compile Include="Core\Workflow\XamlTypeFacadeBuilder.cs" />
-    <Compile Include="Core\Workflow\WorkflowTypeRegistry.cs" />
-    <Compile Include="Core\Workflow\ProjectCodeTypeCatalog.cs" />
-    <Compile Include="Core\Workflow\LooseActivityXamlSchemaContext.cs" />
-    <Compile Include="Core\Workflow\LooseXamlDocumentPersistenceService.cs" />
-    <Compile Include="Core\Workflow\LooseXamlRoundTripSerializer.cs" />
-    <Compile Include="Core\Workflow\XamlNamespaceHelper.cs" />
-    <Compile Include="Core\Workflow\LooseXamlProjectService.cs" />
-    <Compile Include="Core\Workflow\LooseXamlDesignerLoader.cs" />
-    <Compile Include="Core\Workflow\NuGetActivityPaletteLoader.cs" />
-    <Compile Include="Core\Workflow\StudioActivityPaletteNotifier.cs" />
-    <Compile Include="Core\Workflow\StudioWorkflowEditSession.cs" />
-    <Compile Include="Core\Workflow\StudioWorkflowEditingService.cs" />
-    <Compile Include="Core\Workflow\StudioWorkflowOutlineService.cs" />
-    <Compile Include="Core\Workflow\StudioWorkflowRunService.cs" />
-    <Compile Include="Core\Workflow\WorkflowExpressionSyntax.cs" />
-    <Compile Include="Core\Generation\DesignerModelSession.cs" />
-    <Compile Include="Core\Generation\PaletteWorkflowService.cs" />
-    <Compile Include="Core\Generation\WorkflowModelReader.cs" />
-    <Compile Include="Core\Generation\RoslynSandbox.cs" />
-    <Compile Include="Core\Generation\XamlExpressionPolicy.cs" />
-    <Compile Include="Core\Generation\CodeFirstWorkflowService.cs" />
-    <Compile Include="Core\Generation\GenerationTarget.cs" />
-    <Compile Include="Core\Generation\WorkflowJsonSchema.cs" />
-    <Compile Include="Core\Generation\WorkflowJsonValidator.cs" />
-    <Compile Include="Core\Generation\WorkflowJsonTranslator.cs" />
-    <Compile Include="Core\Generation\JsonWorkflowService.cs" />
-    <!-- РљРѕРЅС‚СЂР°РєС‚ РґР»СЏ Р°РіРµРЅС‚Р° (СЌС‚Р°Рї 7 РєРѕРЅРІРµР№РµСЂР°): РїСЂР°РІРёР»Р°, РІС‹Р±РѕСЂ РёРЅСЃС‚СЂСѓРјРµРЅС‚Р°,
-         few-shot РїСЂРёРјРµСЂС‹ Рё РїСЂР°РІРёР»Рѕ СЃР°РјРѕРєРѕСЂСЂРµРєС†РёРё РІ РѕРґРЅРѕРј РјРµСЃС‚Рµ вЂ” РёС… РѕС‚РґР°С‘С‚ xaml.describe_contract. -->
-    <Compile Include="Core\Generation\WorkflowAgentContract.cs" />
-    <Compile Include="CSharpExpressionEditor\DesignerValidator.cs" />
-    <Compile Include="Core\Services\DesignerContextMenuState.cs" />
-    <Compile Include="Core\Services\DesignerVariableContextMenuPolicy.cs" />
-    <Compile Include="Core\Services\DesignerVariableContextMenuService.cs" />
-    <Compile Include="Core\Services\StudioCacheReset.cs" />
-    <Compile Include="Core\Services\BreakpointStore.cs" />
-    <Compile Include="CSharpExpressionEditor\CSharpExpressionHelper.cs" />
-    <Compile Include="CSharpExpressionEditor\DocumentViewModel.cs" />
-    <Compile Include="CSharpExpressionEditor\ExpressionHelper.cs" />
-    <Compile Include="CSharpExpressionEditor\ExpressionSelection.cs" />
-    <Compile Include="CSharpExpressionEditor\ExpressionValidationContext.cs" />
-    <Compile Include="CSharpExpressionEditor\LineToHeightConverter.cs" />
-    <Compile Include="CSharpExpressionEditor\ParserContext.cs" />
-    <Compile Include="CSharpExpressionEditor\RoslynExpressionEditor.xaml.cs">
-      <DependentUpon>RoslynExpressionEditor.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="CSharpExpressionEditor\RoslynExpressionEditorInstance2.cs" />
-    <Compile Include="CSharpExpressionEditor\RoslynExpressionEditorService.cs" />
-    <Compile Include="CSharpExpressionEditor\RoslynExpressionValidator.cs" />
-    <Compile Include="CSharpExpressionEditor\VariableCompletionData.cs" />
-    <Compile Include="CSharpExpressionEditor\VariableInfo.cs" />
-    <Compile Include="CSharpExpressionEditor\XamlUtilities.cs" />
-    <Compile Include="Entities\Project.cs" />
-    <Compile Include="Locals\LocalsNode.cs" />
-    <Compile Include="Locals\LocalsNodeKind.cs" />
-    <Compile Include="Locals\ValueInspector.cs" />
-    <Compile Include="EntryPoint.cs" />
-    <Compile Include="Enums\FSNodeType.cs" />
-    <Compile Include="Enums\ProjectType.cs" />
-    <Compile Include="Enums\ProjectFormat.cs" />
-    <Compile Include="Enums\UnsavedChangesResult.cs" />
-    <Compile Include="Enums\CloseProjectChangesResult.cs" />
-    <Compile Include="Core\Project\ProjectMapper.cs" />
-    <Compile Include="Core\Project\ProjectConversionService.cs" />
-    <Compile Include="Core\Project\ProjectModelTypes.cs" />
-    <Compile Include="Core\Project\ProjectLoader.cs" />
-    <Compile Include="Enums\WorkflowState.cs" />
-    <Compile Include="Helpers\AssembliesHelper.cs" />
-    <Compile Include="Helpers\XamlHelper.cs" />
-    <!-- РЎСЂРµРґР° rehosted-РґРёР·Р°Р№РЅРµСЂР° WF: РѕРґРЅР° РЅР° СЃС‚СѓРґРёСЋ Рё С‚РµСЃС‚РѕРІС‹Р№ СЃС‚РµРЅРґ. -->
-    <Compile Include="Helpers\WfDesignerEnvironment.cs" />
-    <Compile Include="Helpers\ProjectPathResolver.cs" />
-    <Compile Include="Helpers\ProjectTreeMenuRules.cs" />
-    <Compile Include="Logging\Log.cs" />
-    <Compile Include="Logging\SourceLocationMappingDiagnostics.cs" />
-    <Compile Include="Logging\StartupTimer.cs" />
-    <Compile Include="Core\WorkflowDesignerEx.cs" />
-    <Compile Include="Core\ExpressionValidationTiming.cs" />
-    <Compile Include="Core\ValidationSchedule.cs" />
-    <Compile Include="Core\ValidationIconState.cs" />
-    <Compile Include="Core\Validation\DesignerValidationScope.cs" />
-    <Compile Include="Core\Validation\ModelItemScopeNode.cs" />
-    <Compile Include="Core\Validation\ExpressionEnvironment.cs" />
-    <Compile Include="Core\Validation\ActivityExpressionCheck.cs" />
-    <Compile Include="Core\Validation\ExpressionErrorEvaluator.cs" />
-    <Compile Include="Core\Validation\RoslynExpressionCompiler.cs" />
-    <Compile Include="Core\Validation\DesignerValidationPass.cs" />
-    <Compile Include="Core\Validation\DesignerValidationMetrics.cs" />
-    <Compile Include="Core\Validation\ExpressionFieldVerdicts.cs" />
-    <Compile Include="Core\WorkflowSessionState.cs" />
-    <Compile Include="Core\NuGetSourceSelectionStore.cs" />
-    <Compile Include="Core\NuGetPaths.cs" />
-    <Compile Include="Core\NuGetProjectSourcesStore.cs" />
-    <Compile Include="Core\RecentProjectsStore.cs" />
-    <Compile Include="Core\ProjectSessionStore.cs" />
-    <Compile Include="Core\ProjectUnsavedBuffersStore.cs" />
-    <!-- РџР°РЅРµР»СЊ РґРѕРєСѓРјРµРЅС‚РѕРІ: Р°РєС‚РёРІР°С†РёСЏ СЃРѕСЃРµРґРЅРµР№ РІРєР»Р°РґРєРё РїСЂРё Р·Р°РєСЂС‹С‚РёРё (РєР°Рє РІ Visual Studio). -->
-    <Compile Include="Core\DocumentTabPolicy.cs" />
-    <Compile Include="Core\DocumentSavePolicy.cs" />
-    <Compile Include="Core\UnsavedDocumentBufferStore.cs" />
-    <Compile Include="Core\DocumentTabsCloseCoordinator.cs" />
-    <Compile Include="Extensions\SourceLocationExtensions.cs" />
-    <Compile Include="Extensions\StringExtensions.cs" />
-    <Compile Include="Extensions\TrackingEventArgsExtensions.cs" />
-    <Compile Include="Helpers\CommandService.cs" />
-    <Compile Include="Helpers\ConsoleWriter.cs" />
-    <Compile Include="Helpers\ConsoleWriterEventArgs.cs" />
-    <Compile Include="Helpers\CustomCommands.cs" />
-    <Compile Include="Helpers\DebuggerMappingsHelper.cs" />
-    <Compile Include="Helpers\DebugSymbolInjector.cs" />
-    <Compile Include="Helpers\RuntimeSourceLocationMap.cs" />
-    <Compile Include="Helpers\DocGroupHelper.cs" />
-    <Compile Include="Helpers\FSNodeComparer.cs" />
-    <Compile Include="Helpers\IOHelper.cs" />
-    <Compile Include="Helpers\LoadActivityToDesignerHelper.cs" />
-    <Compile Include="Helpers\LocalizeHelper.cs" />
-    <Compile Include="Helpers\ErrorDialog.cs" />
-    <Compile Include="Helpers\UnsavedChangesDialog.cs" />
-    <Compile Include="Helpers\CloseProjectChangesDialog.cs" />
-    <Compile Include="Helpers\ObjectHelper.cs" />
-    <Compile Include="Helpers\PropertyWindowStyleHelper.cs" />
-    <Compile Include="Helpers\TrackHandler.cs" />
-    <Compile Include="Helpers\WFToolboxHelper.cs" />
-    <Compile Include="Helpers\WfVisualTreeThemer.cs" />
-    <Compile Include="Helpers\WfColorResourcesOverride.cs" />
-    <Compile Include="Helpers\WfThemeStyles.cs" />
-    <Compile Include="Helpers\WfDesignerTheme.cs" />
-    <Compile Include="Helpers\WfDataGridTheme.cs" />
-    <Compile Include="Helpers\WfContextMenuTheme.cs" />
-    <Compile Include="Helpers\WfActivityTheme.cs" />
-    <Compile Include="Helpers\MaterialThemePalette.cs" />
-    <Compile Include="Helpers\StudioPalette.cs" />
-    <Compile Include="Helpers\WindowCorner.cs" />
-    <Compile Include="Helpers\WfDialogWindowTheme.cs" />
-    <Compile Include="Helpers\AssemblyBindingUnifier.cs" />
-    <Compile Include="Helpers\RobotAssemblyResolver.cs" />
-    <Compile Include="Helpers\StudioBrushes.cs" />
-    <Compile Include="Helpers\StudioFonts.cs" />
-    <Compile Include="Helpers\StudioEditorPalette.cs" />
-    <Compile Include="Helpers\StudioEditorTheme.cs" />
-    <Compile Include="Helpers\DockingThemeBrushes.cs" />
-    <Compile Include="Logging\LogItem.cs" />
-    <Compile Include="Mcp\HttpMcpServerHost.cs" />
-    <Compile Include="Mcp\IMcpServer.cs" />
-    <Compile Include="Mcp\IMcpTool.cs" />
-    <Compile Include="Mcp\McpCommandHelper.cs" />
-    <Compile Include="Mcp\McpModels.cs" />
-    <Compile Include="Mcp\RpaMcpServer.cs" />
-    <Compile Include="Mcp\StudioWorkflowMcpBridge.cs" />
-    <Compile Include="Mcp\StdioMcpServerHost.cs" />
-    <Compile Include="Mcp\McpToolRegistry.cs" />
-    <Compile Include="Mcp\Tools\AddActivityTool.cs" />
-    <Compile Include="Mcp\Tools\CreateWorkflowTool.cs" />
-    <Compile Include="Mcp\Tools\CreateWorkflowFromCodeTool.cs" />
-    <Compile Include="Mcp\Tools\CreateWorkflowFromJsonTool.cs" />
-    <Compile Include="Mcp\Tools\DescribeWorkflowContractTool.cs" />
-    <Compile Include="Mcp\Tools\GetWorkflowTool.cs" />
-    <Compile Include="Mcp\Tools\PaletteToolBase.cs" />
-    <Compile Include="Mcp\Tools\SetArgumentTool.cs" />
-    <Compile Include="Mcp\Tools\AddVariableTool.cs" />
-    <Compile Include="Mcp\Tools\DeleteActivityTool.cs" />
-    <Compile Include="Mcp\Tools\MoveActivityTool.cs" />
-    <Compile Include="Mcp\Tools\RedoTool.cs" />
-    <Compile Include="Mcp\Tools\RemoveVariableTool.cs" />
-    <Compile Include="Mcp\Tools\UndoTool.cs" />
-    <Compile Include="Mcp\Tools\WorkflowEditToolBase.cs" />
-    <Compile Include="Mcp\Tools\WrapActivityTool.cs" />
-    <Compile Include="Models\ActivityCreator.cs" />
-    <Compile Include="Core\CustomWfDesigner.cs" />
-    <Compile Include="Core\DesignerErrorCapture.cs" />
-    <Compile Include="CSharpExpressionEditor\QueryCompletionData.cs" />
-    <Compile Include="Models\AppSettings.cs" />
-    <Compile Include="Entities\FSNode.cs" />
-    <Compile Include="Models\Main.cs" />
-    <Compile Include="Models\McpIntegration.cs" />
-    <Compile Include="Models\ProjectCreator.cs" />
-    <Compile Include="Models\ProjectManager.cs" />
-    <Compile Include="Resources\Main.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>Main.resx</DependentUpon>
-    </Compile>
-    <Compile Include="Services.cs" />
-    <Compile Include="Services\MvvmFactory.cs" />
-    <Compile Include="VbExpressionEditor\VbExpressionEditorInstance.cs" />
-    <Compile Include="VbExpressionEditor\VbExpressionEditorService.cs" />
-    <Compile Include="ViewModels\ActivityCreatorViewModel.cs" />
-    <Compile Include="ViewModels\MainViewModel.cs" />
-    <Compile Include="ViewModels\ProjectCreatorViewModel.cs" />
-    <Compile Include="Views\ActivityCreatorView.xaml.cs">
-      <DependentUpon>ActivityCreatorView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\ErrorView.xaml.cs">
-      <DependentUpon>ErrorView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\DesignerErrorBanner.xaml.cs">
-      <DependentUpon>DesignerErrorBanner.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\UnsavedChangesView.xaml.cs">
-      <DependentUpon>UnsavedChangesView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\CloseProjectChangesView.xaml.cs">
-      <DependentUpon>CloseProjectChangesView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\StartScriptView.xaml.cs">
-      <DependentUpon>StartScriptView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\LocalsProviderModeView.xaml.cs">
-      <DependentUpon>LocalsProviderModeView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\MainView.xaml.cs">
-      <DependentUpon>MainView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="App.xaml.cs">
-      <DependentUpon>App.xaml</DependentUpon>
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="Views\ProjectCreatorView.xaml.cs">
-      <DependentUpon>ProjectCreatorView.xaml</DependentUpon>
-    </Compile>
-    <XamlAppDef Include="Main.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </XamlAppDef>
-    <Page Include="Controls\ProjectManagerControl.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Controls\ToolboxPanel.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Controls\SearchableComboBox.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Controls\CodeEditorView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Controls\LocalsControl.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Controls\StudioTitleBar.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="CSharpExpressionEditor\RoslynExpressionEditor.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Resources\ButtonStyles.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Themes\StudioTheme.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Themes\StudioScrollBar.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\ActivityCreatorView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\ErrorView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\DesignerErrorBanner.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\CloseProjectChangesView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\UnsavedChangesView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\StartScriptView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\LocalsProviderModeView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\ProjectCreatorView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <XamlAppDef Include="Activity1.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </XamlAppDef>
-    <Page Include="Views\MainView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
+    <Compile Remove="TestProcess\**\*.cs" />
+    <Compile Remove="VSTemplates\**\*.cs" />
+
+    <Page Remove="Main.xaml" />
+    <Page Remove="Activity1.xaml" />
+    <Page Remove="TestProcess\**\*.xaml" />
+    <Page Remove="VSTemplates\**\*.xaml" />
+
+    <None Remove="TestProcess\**\*" />
+
+    <None Remove="RPA-icon.ico" />
+    <None Remove="Resources\Roboto\*.ttf" />
+    <None Remove="Resources\Noto\*.ttf" />
+    <None Remove="Resources\ExpressionEditor\*.png" />
+    <None Remove="Resources\Highlighting\Xaml.xshd" />
   </ItemGroup>
+
+  <!-- Loose XAML activity templates: shipped next to the assemblies, not compiled to BAML. -->
   <ItemGroup>
-    <Compile Include="Properties\AssemblyInfo.cs">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="Properties\Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
-    <Compile Include="Properties\Settings.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Settings.settings</DependentUpon>
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-    </Compile>
-    <EmbeddedResource Include="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\Main.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>Main.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\Main.ru-RU.resx">
-      <SubType>Designer</SubType>
-    </EmbeddedResource>
-    <None Include=".editorconfig" />
-    <None Include="app.manifest" />
-    <None Include="NLog.config">
+    <None Include="Main.xaml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Include="packages.config" />
-    <None Include="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    <None Include="Activity1.xaml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="VSTemplates\Activity\Activity.xaml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="VSTemplates\ActivityLibrary2010\Activity1.xaml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="VSTemplates\ActivityLibrary2010\AssemblyInfo.cs">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="VSTemplates\ActivityLibrary2010\ActivityLibrary.csproj">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+
   </ItemGroup>
-  <ItemGroup>
-    <None Include="App.config" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\AvalonDock.Themes.Metro\AvalonDock.Themes.Metro.csproj">
-      <Project>{695b08d6-50a2-4184-9d2c-4b10cdc5f347}</Project>
-      <Name>AvalonDock.Themes.Metro</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\AvalonDock\AvalonDock.csproj">
-      <Project>{0949a8e6-fdf8-4ef7-a10b-ad478c1c6442}</Project>
-      <Name>AvalonDock</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\AvalonEdit\ICSharpCode.AvalonEdit\ICSharpCode.AvalonEdit.csproj">
-      <Project>{5ff052ef-ca43-f4eb-6e5e-1112181266a4}</Project>
-      <Name>ICSharpCode.AvalonEdit</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\LogControlLibrary\LogControlLibrary.csproj">
-      <Project>{980a6090-179d-4285-9bce-4d35cde32c03}</Project>
-      <Name>LogControlLibrary</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\RpaCommon\RpaCommon.csproj">
-      <Project>{b2b92cb0-0614-4bbb-889a-886310c4f70f}</Project>
-      <Name>RpaCommon</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\RPA.Chat\RPA.Chat.csproj">
-      <Project>{102402ad-575c-480d-a1d8-9ee05c8b4b82}</Project>
-      <Name>RPA.Chat</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\RPA.NuGet\RPA.NuGet.csproj">
-      <Project>{b6a2c9e4-1d5f-4e7a-9c3b-8f2d6a1e4b7c}</Project>
-      <Name>RPA.NuGet</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\Rpa.Workflow.Runtime\Rpa.Workflow.Runtime.csproj">
-      <Project>{3C2A6F41-9D77-4C1E-8F52-6B0D4A7E1C93}</Project>
-      <Name>Rpa.Workflow.Runtime</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\RPA.Shared\RPA.Shared.csproj">
-      <Name>RPA.Shared</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\Activities.Flow\Activities.Flow.csproj">
-      <Project>{cf949441-8403-47a7-8c7d-aec36aeebf29}</Project>
-      <Name>Activities.Flow</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\ActivityLibraryBase\ActivityLibraryBase.csproj">
-      <Project>{b406de8e-8cf4-42f3-a234-f7b64b496eb0}</Project>
-      <Name>ActivityLibraryBase</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\ActivitiesTracker\ActivitiesTracker.csproj">
-      <Project>{fecbfaf5-2b02-464d-a9b0-ea1c7b692fab}</Project>
-      <Name>ActivitiesTracker</Name>
-    </ProjectReference>
-    <!-- OR-02: РґРІРёР¶РѕРє РїСЂРѕРіРѕРЅР° Рё С„РѕСЂРјР°С‚ РѕС€РёР±РєРё РїРµСЂРµРµС…Р°Р»Рё РІ РѕР±С‰РёР№ headless-СЂР°РЅС‚Р°Р№Рј (net472):
-         СЃС‚СѓРґРёСЏ Рё RpaRunner.exe РїСЂРѕРіРѕРЅСЏСЋС‚ СЂРѕР±РѕС‚Р° РѕРґРЅРёРј Рё С‚РµРј Р¶Рµ РєРѕРґРѕРј. -->
-  </ItemGroup>
-  <ItemGroup>
-    <Analyzer Include="..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\analyzers\dotnet\cs\Microsoft.CodeAnalysis.Analyzers.dll" />
-    <Analyzer Include="..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\analyzers\dotnet\cs\Microsoft.CodeAnalysis.Analyzers.dll" />
-    <Analyzer Include="..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\analyzers\dotnet\cs\Microsoft.CodeAnalysis.CSharp.Analyzers.dll" />
-    <Analyzer Include="..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\analyzers\dotnet\cs\Microsoft.CodeAnalysis.CSharp.Analyzers.dll" />
-  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="RPA-icon.ico" />
+    <Resource Include="Resources\Roboto\*.ttf" />
+    <Resource Include="Resources\Noto\*.ttf" />
   </ItemGroup>
+
   <ItemGroup>
-    <EmbeddedResource Include="Resources\ExpressionEditor\Event.png" />
-    <EmbeddedResource Include="Resources\ExpressionEditor\Field.png" />
-    <EmbeddedResource Include="Resources\ExpressionEditor\Method.png" />
-    <EmbeddedResource Include="Resources\ExpressionEditor\Property.png" />
+    <EmbeddedResource Include="Resources\ExpressionEditor\*.png" />
     <EmbeddedResource Include="Resources\Highlighting\Xaml.xshd" />
     <!-- Шаблон XAML-активности Visual Studio, зашитый в сборку: ActivityCreator читает его как
          embedded resource, а не из рабочего каталога процесса. Источник — VSTemplates\Activity\Activity.xaml. -->
@@ -820,119 +236,31 @@
       <LogicalName>RPA.VSTemplates.Activity.Activity.xaml</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!-- Templates and user documentation shipped next to the assemblies. -->
   <ItemGroup>
-    <Compile Include="VsTemplate\VsTemplateModels.cs" />
-    <Compile Include="VsTemplate\VsTemplateInstantiationRequest.cs" />
-    <Compile Include="VsTemplate\VsTemplateInstantiationResult.cs" />
-    <Compile Include="VsTemplate\VsTemplateParser.cs" />
-    <Compile Include="VsTemplate\VsTemplateParameterResolver.cs" />
-    <Compile Include="VsTemplate\VsTemplateConditionEvaluator.cs" />
-    <Compile Include="VsTemplate\TemplateTextProcessor.cs" />
-    <Compile Include="VsTemplate\VsTemplateInstantiator.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="Resources\Roboto\RobotoCondensed-Regular.ttf" />
-    <Resource Include="Resources\Roboto\RobotoCondensed-LightItalic.ttf" />
-    <Resource Include="Resources\Roboto\RobotoCondensed-Light.ttf" />
-    <Resource Include="Resources\Roboto\RobotoCondensed-Italic.ttf" />
-    <Resource Include="Resources\Roboto\RobotoCondensed-BoldItalic.ttf" />
-    <Resource Include="Resources\Roboto\RobotoCondensed-Bold.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-ThinItalic.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-Thin.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-Regular.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-MediumItalic.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-Medium.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-LightItalic.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-Light.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-Italic.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-BoldItalic.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-Bold.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-BlackItalic.ttf" />
-    <Resource Include="Resources\Roboto\Roboto-Black.ttf" />
-    <Resource Include="Resources\Noto\NotoSans-Regular.ttf" />
-    <Resource Include="Resources\Noto\NotoSans-Italic.ttf" />
-    <Resource Include="Resources\Noto\NotoSans-BoldItalic.ttf" />
-    <Resource Include="Resources\Noto\NotoSans-Bold.ttf" />
-    <None Include="VSTemplates\Activity\*">
+    <None Update="VSTemplates\Activity\**\*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Include="VSTemplates\ActivityLibrary2010\*">
+    <None Update="VSTemplates\ActivityLibrary2010\**\*">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="NLog.config">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Docs\ru\*.md">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Docs\en\*.md">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-  <ItemGroup>
-    <!-- Built-in user documentation (RU/EN) shipped next to the assemblies and consumed
-         by the Plan/Help chat modes via Agent.Core.Services.HelpDocumentation. Only the
-         user-facing subset is shipped; the repo's developer docs (dev-docs\*.md) stay out. -->
-    <None Include="Docs\ru\*.md">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="Docs\en\*.md">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <!-- Dev-документы в корне Docs: только исходники (не копируются в output и не попадают в HelpDocumentation). -->
-    <None Include="Docs\Workflow_Agent_Contract.md" />
-    <None Include="Docs\Designer_Variable_ContextMenu_Principles.md" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="VsProject\VsProjectOpener.cs" />
-    <Compile Include="Models\VsTemplateProjectCreator.cs" />
-    <Compile Include="ViewModels\VsTemplateProjectCreatorViewModel.cs" />
-    <Compile Include="Views\VsTemplateProjectCreatorView.xaml.cs">
-      <DependentUpon>VsTemplateProjectCreatorView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="VsProject\VsProjectModels.cs" />
-    <Compile Include="VsProject\VsSolutionParser.cs" />
-    <Compile Include="VsProject\VsProjectParser.cs" />
-    <Compile Include="VsProject\VsProjectLoader.cs" />
-    <Compile Include="VsProject\VsProjectBuilder.cs" />
-    <Compile Include="VsProject\VsProjectWriter.cs" />
-    <Compile Include="VsProject\ActivityCompatibilityContract.cs" />
-    <Compile Include="VsProject\ActivityCompatibilityReport.cs" />
-    <Compile Include="VsProject\ActivityCompatibilityChecker.cs" />
-    <Compile Include="VsProject\ActivityCompatibilityFixer.cs" />
-    <Compile Include="Models\VsProjectOpen.cs" />
-    <Compile Include="ViewModels\VsProjectOpenViewModel.cs" />
-    <Compile Include="Views\VsProjectOpenView.xaml.cs">
-      <DependentUpon>VsProjectOpenView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\ProjectCompatibilityView.xaml.cs">
-      <DependentUpon>ProjectCompatibilityView.xaml</DependentUpon>
-    </Compile>
-  </ItemGroup>
-  <ItemGroup>
-    <Page Include="Views\VsTemplateProjectCreatorView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\VsProjectOpenView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\ProjectCompatibilityView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
-    <PropertyGroup>
-      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
-    </PropertyGroup>
-    <Error Condition="!Exists('..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets'))" />
-    <Error Condition="!Exists('..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.props'))" />
-    <Error Condition="!Exists('..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.targets'))" />
-    <Error Condition="!Exists('..\packages\MaterialDesignThemes.5.4.0\build\MaterialDesignThemes.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\MaterialDesignThemes.5.4.0\build\MaterialDesignThemes.targets'))" />
-    <Error Condition="!Exists('..\packages\Microsoft.Web.WebView2.1.0.4258.31\build\Microsoft.Web.WebView2.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Web.WebView2.1.0.4258.31\build\Microsoft.Web.WebView2.targets'))" />
-  </Target>
-  <Import Project="..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets" Condition="Exists('..\packages\NETStandard.Library.2.0.3\build\netstandard2.0\NETStandard.Library.targets')" />
-  <Import Project="..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.targets" Condition="Exists('..\packages\Microsoft.CodeAnalysis.Analyzers.3.3.3\build\Microsoft.CodeAnalysis.Analyzers.targets')" />
-  <Import Project="..\packages\MaterialDesignThemes.5.4.0\build\MaterialDesignThemes.targets" Condition="Exists('..\packages\MaterialDesignThemes.5.4.0\build\MaterialDesignThemes.targets')" />
+
   <!-- WebView2 (MermaidDiagramControl): the native loader must sit next to the studio executable
        for .NET Framework P/Invoke to find it. RPA.Chat copies it into its own output during its
        build; copy it here so the chat can render mermaid diagrams. -->
   <Target Name="CopyWebView2Loader" AfterTargets="Build">
     <Copy SourceFiles="..\RPA.Chat\bin\$(Configuration)\net48\WebView2Loader.dll" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="Exists('..\RPA.Chat\bin\$(Configuration)\net48\WebView2Loader.dll')" />
   </Target>
-  <Import Project="..\packages\Microsoft.Web.WebView2.1.0.4258.31\build\Microsoft.Web.WebView2.targets" Condition="Exists('..\packages\Microsoft.Web.WebView2.1.0.4258.31\build\Microsoft.Web.WebView2.targets')" />
+
 </Project>

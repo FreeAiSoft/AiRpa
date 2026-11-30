@@ -51,8 +51,9 @@ public class ThemeAcceptanceTests
 
     /// <summary>
     /// Разрешённые зашитые цвета: кнопка закрытия — системная семантика (docs\Vs2026_Theme_Plan.md §1 п.2).
-    /// Значения словарей темы чата не проверяются: RPA.Chat не может ссылаться на RPA.Helpers,
-    /// согласованность с палитрой стережёт ChatThemeBridgeTests.
+    /// Цвета тулкитового чата (`Theme.*` в AgentToolkit.Wpf) здесь не проверяются: их ведёт
+    /// AgentThemeManager, а изоляцию и порядок применения стерегут ChatToolkitThemeIsolationTests,
+    /// ThemeApiGuardTests и ChatIntegrationGuardTests.
     /// </summary>
     private static readonly Dictionary<string, string[]> AllowedHex = new()
     {
@@ -346,8 +347,8 @@ public class ThemeAcceptanceTests
 
         Assert.That(code, Does.Contain("ReapplyWorkflowControlThemes"), "должен существовать повторный прогон WF-хелперов");
 
-        // Порядок задан явно: студия пересобирает Studio.* в ThemeApplying раньше, чем ChatPanel
-        // применит свой словарь и перекроет кисти мостом, иначе чат отстаёт на один переключатель.
+        // Порядок задан явно: студия пересобирает Studio.* в ThemeApplying раньше, чем
+        // AgentThemeManager.Apply пересоберёт Theme.* тулкита, иначе чат отстаёт на один переключатель.
         Assert.That(code, Does.Contain("chatPanel.ThemeApplying = ApplyStudioAndToolkitTheme"),
             "MainView должен подписать ThemeApplying на AppSettings.ApplyTheme");
 

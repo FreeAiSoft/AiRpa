@@ -6,18 +6,15 @@ using System.Xml.Linq;
 namespace AiRpaStudio.Tests;
 
 /// <summary>
-/// Плоский стиль студии (VS2026): все скроллы приложения — 10px, без стрелок, бегунок со скруглением;
-/// выпадающие списки не наследуют фиксированные размеры неявного стиля <c>ToggleButton</c> из
-/// MaterialDesign и растягиваются по ширине столбца, как текстовые поля.
+/// Плоский стиль студии (VS2026): все скроллы приложения — 10px, без стрелок, бегунок со скруглением.
+/// Локальные стили чата (скроллы, комбобоксы, вкладки) переехали в AgentToolkit.Wpf и здесь не стерегутся.
 /// <para>
 /// Инварианты:
 /// <list type="bullet">
 /// <item>словарь <c>AiRpaStudio\Themes\StudioScrollBar.xaml</c> объявляет неявный <c>ScrollBar</c> шириной 10
 /// (горизонтальный — высотой 10) и красится только кистями <c>Studio.*</c>;</item>
 /// <item>в <c>App.xaml</c> словарь подключён последним — иначе неявный стиль MaterialDesign выигрывает по порядку;</item>
-/// <item>локальные стили <c>RPA.Chat</c> (у чата своя палитра, он не ссылается на <c>RPA.Helpers</c>) тоже 10px;</item>
-/// <item>внутренний <c>ToggleButton</c> шаблона <c>OutlinedComboBoxStyle</c> задаёт <c>Style</c> явно: иначе на него
-/// ложится неявный стиль MaterialDesign (переключатель 34x18) и «коробка» списка сжимается по горизонтали.</item>
+/// <item>неявный стиль реально сжимает <c>ScrollBar</c> в визуальном дереве до 10px.</item>
 /// </list>
 /// </para>
 /// </summary>
@@ -153,140 +150,10 @@ public class StudioScrollBarTests
     {
         string project = Read(@"AiRpaStudio\AiRpaStudio.csproj");
 
-        Assert.That(project, Does.Contain(@"<Page Include=""Themes\StudioScrollBar.xaml"">"),
-            "проект не SDK-style: без Page словарь не попадёт в BAML");
-        Assert.That(project, Does.Contain("MSBuild:Compile"));
+        Assert.That(project, Does.Contain("<UseWPF>true</UseWPF>"), "проект должен быть SDK-style с WPF, иначе XAML не скомпилируется в BAML");
+        Assert.That(project, Does.Not.Contain("<EnableDefaultPageItems>false</EnableDefaultPageItems>"), "глобинг Page по умолчанию должен оставаться включённым");
+        Assert.That(File.Exists(Path.Combine(FindRepositoryRoot(), ScrollBarDictionary)), Is.True, "словарь скроллов должен лежать в проекте");
     }
-
-    // ---------------------------------------------------------------- чат: локальные стили тоже 10px
-
-    [TestCase(@"RPA.Chat\Views\ChatPanel.xaml", "ThinScrollBarStyle")]
-    [TestCase(@"RPA.Chat\Controls\ChatMessagesControl.xaml", null)]
-    [TestCase(@"RPA.Chat\Controls\PinnedChatMessageControl.xaml", null)]
-    public void ChatScrollBars_AreTenPixelsWide(string file, string styleKey)
-    {
-        XElement style = styleKey == null
-            ? ImplicitStyle(file, "ScrollBar")
-            : KeyedStyle(file, styleKey, "ScrollBar");
-
-        Assert.That(style, Is.Not.Null, $"{file}: не найден стиль скролла");
-        Assert.Multiple(() =>
-        {
-            Assert.That(SetterValue(style, "Width"), Is.EqualTo(10d), $"{file}: ширина скролла 10");
-            Assert.That(SetterValue(style, "MinWidth"), Is.EqualTo(10d), $"{file}: MinWidth 10");
-            Assert.That(SetterValue(style, "MaxWidth"), Is.EqualTo(10d), $"{file}: MaxWidth 10");
-        });
-
-        string thumb = style.Document.ToString();
-        Assert.That(thumb, Does.Not.Contain("CornerRadius=\"2.5\""),
-            $"{file}: скругление бегунка считается от ширины 10 — 5, а не 2.5");
-    }
-
-    [Test]
-    public void ChatPanel_ScrollBarKeepsHorizontalOrientationSupport()
-    {
-        XElement style = KeyedStyle(@"RPA.Chat\Views\ChatPanel.xaml", "ThinScrollBarStyle", "ScrollBar");
-        XElement template = TemplateOf(style);
-        XElement track = template.Descendants(P + "Track").FirstOrDefault();
-
-        Assert.That(track, Is.Not.Null);
-        Assert.That(track.Attribute("Orientation")?.Value, Is.EqualTo("{TemplateBinding Orientation}"),
-            "жёсткая Vertical не даёт отрисовать горизонтальный скролл");
-        Assert.That(TemplateTrigger(template, "Orientation", "Horizontal"), Is.Not.Null,
-            "для горизонтального скролла нужен триггер с высотой 10");
-    }
-
-    // ---------------------------------------------------------------- комбобоксы настроек агента
-
-    [Test]
-    public void OutlinedComboBox_InnerToggleButtonHasExplicitStyle()
-    {
-        XElement style = KeyedStyle(@"RPA.Chat\Views\ChatPanel.xaml", "OutlinedComboBoxStyle", "ComboBox");
-        XElement template = TemplateOf(style);
-
-        Assert.That((string)template.Attribute("TargetType"), Is.EqualTo("ComboBox"));
-
-        XElement toggle = template.Descendants(P + "ToggleButton").FirstOrDefault();
-
-        Assert.That(toggle, Is.Not.Null, "шаблон списка обязан содержать внутренний ToggleButton");
-        Assert.That(toggle.Attribute("Style"), Is.Not.Null,
-            "без явного Style на ToggleButton ложится неявный стиль MaterialDesign (переключатель 34x18) " +
-            "и «коробка» списка сжимается по горизонтали, хотя сам ComboBox растянут");
-        Assert.That(toggle.Attribute("Width"), Is.Null, "фиксированная ширина возвращает дефект");
-        Assert.That(toggle.Attribute("Height"), Is.Null, "фиксированная высота возвращает дефект");
-    }
-
-    [Test]
-    public void OutlinedComboBox_ToggleButtonStyleStretchesToColumn()
-    {
-        XElement style = KeyedStyle(@"RPA.Chat\Views\ChatPanel.xaml", "ComboBoxToggleButtonStyle", "ToggleButton");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(SetterValue(style, "Width"), Is.Null.Or.EqualTo("Auto"), "ширину задаёт столбец");
-            Assert.That(SetterValue(style, "MinWidth"), Is.Null.Or.EqualTo("Auto").Or.EqualTo(0d),
-                "MinWidth=\"Auto\" недопустим (NaN в LengthConverter → падение Style.Seal), поэтому 0");
-            Assert.That(SetterValue(style, "HorizontalAlignment"), Is.EqualTo("Stretch"));
-            Assert.That(SetterValue(style, "VerticalAlignment"), Is.EqualTo("Stretch"));
-            Assert.That(SetterValue(style, "Focusable"), Is.EqualTo("False"),
-                "фокус остаётся у ComboBox");
-        });
-
-        XElement template = TemplateOf(style);
-
-        Assert.That(template, Is.Not.Null, "у стиля обязан быть свой шаблон: рамка + стрелка списка");
-        Assert.That(template.Descendants(P + "Path").Any(), Is.True, "стрелка списка рисуется шаблоном");
-    }
-
-    [Test]
-    public void OutlinedComboBox_StyleIsUsedByEveryAgentSettingsCombo()
-    {
-        string xaml = Read(@"RPA.Chat\Views\ChatPanel.xaml");
-        int combos = System.Text.RegularExpressions.Regex.Matches(xaml, "<ComboBox Style=\"\\{StaticResource OutlinedComboBoxStyle\\}\"")
-            .Count;
-
-        Assert.That(combos, Is.GreaterThanOrEqualTo(3),
-            "окно настроек агента (API/General/Sound) — все списки идут через OutlinedComboBoxStyle");
-    }
-
-    [Test]
-    public void ReasoningExpanderHeader_HasExplicitToggleButtonStyle()
-    {
-        // Тот же дефект: HeaderSite наследует неявный стиль MaterialDesign и не растягивается по ширине.
-        XElement style = KeyedStyle(@"RPA.Chat\Controls\ChatMessagesControl.xaml", "ReasoningExpanderStyle", "Expander");
-        XElement header = TemplateOf(style).Descendants(P + "ToggleButton")
-            .FirstOrDefault(e => (string)e.Attribute(X + "Name") == "HeaderSite");
-
-        Assert.That(header, Is.Not.Null);
-        Assert.That(header.Attribute("Style"), Is.Not.Null,
-            "HeaderSite обязан ссылаться на явный стиль, иначе заголовок «Reasoning» сжимается");
-    }
-
-    // ---------------------------------------------------------------- переключатель вкладок чата
-
-    [Test]
-    public void MainTabItem_HoverTriggerTargetsHeaderOnly()
-    {
-        XElement style = KeyedStyle(@"RPA.Chat\Views\ChatPanel.xaml", "MainTabItemStyle", "TabItem");
-        XElement hover = TemplateTrigger(TemplateOf(style), "IsMouseOver", "True");
-
-        Assert.That(hover, Is.Not.Null, "у вкладки чата должен быть hover-триггер подсветки заголовка");
-        Assert.That((string)hover.Attribute("SourceName"), Is.EqualTo("Bd"),
-            "hover вкладки обязан срабатывать только на шапке (SourceName=\"Bd\"): иначе наведение " +
-            "на любой контрол внутри содержимого вкладки подсвечивает сам переключатель таба");
-    }
-
-    [Test]
-    public void SettingsNavItem_HoverTriggerTargetsHeaderOnly()
-    {
-        XElement style = KeyedStyle(@"RPA.Chat\Views\ChatPanel.xaml", "SettingsNavItemStyle", "ListBoxItem");
-        XElement hover = TemplateTrigger(TemplateOf(style), "IsMouseOver", "True");
-
-        Assert.That(hover, Is.Not.Null, "у пункта навигации настроек должен быть hover-триггер подсветки шапки");
-        Assert.That((string)hover.Attribute("SourceName"), Is.EqualTo("Bd"),
-            "hover пункта навигации обязан срабатывать только на шапке (SourceName=\"Bd\"), а не на всём содержимом");
-    }
-
 
     [Test]
     public void ImplicitScrollBarStyle_ShrinksRealScrollViewerToTenPixels()

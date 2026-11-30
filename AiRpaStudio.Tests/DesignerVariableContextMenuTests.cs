@@ -602,14 +602,14 @@ public class DesignerVariableContextMenuTests
     [Test]
     public void ProjectFile_CompilesSourcesAndShipsDocument()
     {
-        string project = ReadSource(Path.Combine("AiRpaStudio", "AiRpaStudio.csproj"));
+        ReadSource(@"AiRpaStudio\Core\Services\DesignerVariableContextMenuPolicy.cs");
 
         Assert.Multiple(() =>
         {
-            Assert.That(project, Does.Contain("Core\\Services\\DesignerVariableContextMenuPolicy.cs"));
-            Assert.That(project, Does.Contain("Core\\Services\\DesignerContextMenuState.cs"));
-            Assert.That(project, Does.Contain("Core\\Services\\DesignerVariableContextMenuService.cs"));
-            Assert.That(project, Does.Contain("Docs\\Designer_Variable_ContextMenu_Principles.md"));
+            ReadSource(@"AiRpaStudio\Core\Services\DesignerContextMenuState.cs");
+            ReadSource(@"AiRpaStudio\Core\Services\DesignerVariableContextMenuService.cs");
+            ReadSource(@"AiRpaStudio\Docs\Designer_Variable_ContextMenu_Principles.md");
+
         });
     }
 

@@ -137,12 +137,12 @@ public class VsProjectContextMenuTests
     [Test]
     public void ProjectFile_IncludesNewSources()
     {
-        string csproj = ReadSource(@"AiRpaStudio\AiRpaStudio.csproj");
+        ReadSource(@"AiRpaStudio\Helpers\ProjectPathResolver.cs");
 
         Assert.Multiple(() =>
         {
-            Assert.That(csproj, Does.Contain(@"Helpers\ProjectPathResolver.cs"));
-            Assert.That(csproj, Does.Contain(@"VsProject\VsProjectWriter.cs"));
+            ReadSource(@"AiRpaStudio\VsProject\VsProjectWriter.cs");
+
         });
     }
 

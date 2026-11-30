@@ -315,7 +315,7 @@ namespace AiRpaStudio.Tests
         private static AgentToolRegistry CreateRegistry()
         {
             var factory = new AgentToolFactory(
-                new StubAiProvider(),
+                Agent.Core.Services.AiProviderFactory.Create(new Agent.Core.Services.SettingsData()),
                 () => Path.GetTempPath(),
                 NullStudioDocumentService.Instance,
                 new FakeBuildFeedbackService(),

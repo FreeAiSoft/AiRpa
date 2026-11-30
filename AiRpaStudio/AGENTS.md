@@ -391,22 +391,19 @@
     Trace фона не получают вовсе — ни в покое, ни под курсором. Стражи — `LogAndChatThemeTests.
     LogViewer_FilterIconsUseSemanticLevelKeys`, `..._AreClassicSemanticsAndOpaque`, `..._DoNotDependOnTheme`,
     `LogViewer_TraceIconAndLettersUseStudioForeground`, `LogViewer_TraceRowsHaveNoBackgroundAtAll`.
-  * Чат (`RPA.Chat`): все цвета — только в `Themes\ChatTheme.Dark.xaml` / `ChatTheme.Light.xaml`
-    (ни одного `<SolidColorBrush>` в контролах, иначе переключение темы не доходит до элемента).
-    В студии словарь на лету перекрывает мост `RPA.Chat\Themes\ChatStudioBridge.cs`: таблица
-    «ключ чата → ключ `Studio.*`» + `Apply(ResourceDictionary, ResourceDictionary)` (зовётся из
-    `ChatPanel.ApplyTheme`), без ресурсов студии мост ничего не меняет. Поверхностные акценты
-    нейтральны (`Dark.Accent`/`Dark.Primary`/`Dark.ControlPressed` → `Selected`/`Foreground`);
-    режимы Plan/Act/Help — голубой/зелёный/красный в `ChatViewModel`: активная кнопка залита акцентом с белым текстом, неактивные прозрачные (при наведении — мягкая серая подсветка) (`SegmentedToggle`), рамка поля ввода красится в цвет режима.
-    Тесты: `AiRpaStudio.Tests\ChatThemeBridgeTests.cs`, `LogAndChatThemeTests.cs`.
-  * Порядок смены темы (обязателен, иначе чат отстаёт на один переключатель): `ChatViewModel.IsDarkTheme`
-    сначала вызывает хук `ThemeApplying` (на него подписана студия в `MainView.InitializeControls`:
-    `Services.AppSettings.ApplyTheme`), который пересобирает палитру `Studio.*`, и только затем событие
-    `ThemeChanged` → `ChatPanel.ApplyTheme` перекрывает словарь чата мостом. Повторный `ApplyTheme` в
-    `MainView.OnChatThemeChanged` не нужен — он красил бы студию дважды за клик. Если палитра `Studio.*`
-    изменилась уже после создания контрола (сохранённая светлая тема на старте), вызывается
-    `ChatPanel.ReapplyTheme()`. Стражи: `ThemeAcceptanceTests.MainView_AppliesPaletteBeforeTheChatSwapsItsDictionary`,
-    `ChatThemeBridgeTests.ThemeApplying_RunsBeforeThemeChanged_SoThePaletteIsFresh`.
+  * Чат (`RPA.Chat`): контрол чата — тулкитовый `AgentChatControl` (AgentToolkit.Wpf), вложенный через
+    тонкий адаптер `RPA.Chat\Views\ChatHostView.xaml(.cs)`; цвета читаются по ключам `Theme.*`, которые
+    ведёт `AgentThemeManager` (режим `Auto`). Собственные `ChatTheme.Dark.xaml`/`ChatTheme.Light.xaml` и
+    мост `ChatStudioBridge` удалены, а от неявных стилей MaterialDesign тулкит изолирует
+    `RPA.Chat\Themes\AgentToolkitIsolation.xaml` (стражи — `ChatToolkitThemeIsolationTests`).
+  * Порядок смены темы (обязателен, иначе чат отстаёт на один переключатель): тумблер в заголовке
+    привязан к `ChatHostView.IsDarkTheme`; сеттер темы сначала вызывает хук `ThemeApplying` (на него
+    подписана студия в `MainView.InitializeControls`: `ApplyStudioAndToolkitTheme`), который
+    пересобирает палитру `Studio.*` и затем `AgentThemeManager.Apply` пересобирает ключи `Theme.*`, и
+    лишь потом сохраняет `BaseTheme` и поднимает `ThemeChanged`. Повторный `AppSettings.ApplyTheme` в
+    `MainView.OnChatThemeChanged` не нужен — он красил бы студию дважды за клик; там остаётся
+    `ReapplyWorkflowControlThemes()`. Стражи: `ThemeAcceptanceTests.MainView_AppliesPaletteBeforeTheChatSwapsItsDictionary`,
+    `ThemeApiGuardTests.MainView_PassesEnumThemeToStudio`.
 
 - Заголовок окон: все окна студии рисуют его сами — `Controls\StudioTitleBar.xaml` (высота 32,
   `Studio.TitleBarBackground`/`TitleBarForeground`, кнопки «свернуть»/«закрыть» 46×32 на `MaterialIcon`
