@@ -111,6 +111,7 @@ namespace RPA.NuGet.ViewModels
             CancelSourceEditCommand = new RelayCommand(_ => CancelSourceEdit());
             OpenConfigFileCommand = new RelayCommand(_ => OpenNuGetConfig());
             ImportSourceCommand = new RelayCommand(_ => ImportSelectedExternalSource(), _ => SelectedExternalSource != null);
+            ImportAllSourcesCommand = new RelayCommand(_ => ImportAllExternalSources(), _ => ExternalSources.Count > 0 && !_isEditingSource);
             ExportProjectSourcesToConfigCommand = new RelayCommand(_ => ExportProjectSourcesToConfig());
             CreateNuGetConfigCommand = new RelayCommand(_ => CreateNuGetConfig());
             RefreshCommand = new AsyncRelayCommand(_ => RefreshAsync(), _ => HasProject && !IsBusy);
@@ -232,6 +233,9 @@ namespace RPA.NuGet.ViewModels
 
         /// <summary>Импортировать выбранный внешний источник (NuGet.Config машины/решения) в источники проекта.</summary>
         public RelayCommand ImportSourceCommand { get; }
+
+        /// <summary>Импортировать все внешние источники (NuGet.Config машины/решения) в источники проекта.</summary>
+        public RelayCommand ImportAllSourcesCommand { get; }
 
         /// <summary>Явно экспортировать источники проекта в NuGet.Config.</summary>
         public RelayCommand ExportProjectSourcesToConfigCommand { get; }
@@ -535,6 +539,7 @@ namespace RPA.NuGet.ViewModels
                     return;
 
                 AddSourceCommand.RaiseCanExecuteChanged();
+                ImportAllSourcesCommand.RaiseCanExecuteChanged();
                 EditSourceCommand.RaiseCanExecuteChanged();
                 RemoveSourceCommand.RaiseCanExecuteChanged();
             }
@@ -1310,6 +1315,9 @@ namespace RPA.NuGet.ViewModels
                 Sources.Add(source);
 
             if (Sources.Count == 0)
+                AddConfigFallbackSources();
+
+            if (Sources.Count == 0)
             {
                 StatusText = "All package sources are disabled: enable at least one in Package sources.";
                 _selectedSource = null;
@@ -1327,6 +1335,31 @@ namespace RPA.NuGet.ViewModels
 
             SelectedSource = preferred ?? Sources.FirstOrDefault();
             UpdateSourceMappingNotice();
+        }
+
+        /// <summary>Добавляет в список эффективные источники из цепочки NuGet.Config (только чтение).</summary>
+        private void AddConfigFallbackSources()
+        {
+            foreach (NuGetSourceDefinition source in ReadConfigFallbackSources())
+                Sources.Add(source);
+        }
+
+        /// <summary>
+        /// Эффективные источники из цепочки <c>NuGet.Config</c> для временного фолбэка. Читаются
+        /// только на чтение (как <c>nuget restore</c>); жёсткого URL nuget.org здесь нет.
+        /// </summary>
+        private IEnumerable<NuGetSourceDefinition> ReadConfigFallbackSources()
+        {
+            try
+            {
+                return _sourcesService.Load(GetProjectFolder())
+                    .Where(source => source != null && source.IsEnabled && !string.IsNullOrWhiteSpace(source.Url));
+            }
+            catch (Exception ex)
+            {
+                NuGetLog.Warn("NuGet.Config sources fallback failed: " + ex.Message);
+                return Enumerable.Empty<NuGetSourceDefinition>();
+            }
         }
 
         /// <summary>Перечитывает источники после правки конфигурации и восстанавливает выбор.</summary>
@@ -1551,6 +1584,7 @@ namespace RPA.NuGet.ViewModels
             }
 
             SelectedExternalSource = ExternalSources.FirstOrDefault();
+            ImportAllSourcesCommand.RaiseCanExecuteChanged();
         }
 
         private void ImportSelectedExternalSource()
@@ -1578,6 +1612,43 @@ namespace RPA.NuGet.ViewModels
             item.PropertyChanged += SourceItem_PropertyChanged;
             SourceItems.Add(item);
             SelectedSourceItem = item;
+            SourceEditError = null;
+            PersistSources();
+        }
+
+        /// <summary>Массовый импорт всех внешних источников (NuGet.Config) в источники проекта.</summary>
+        private void ImportAllExternalSources()
+        {
+            int added = 0;
+            foreach (NuGetSourceDefinition external in ExternalSources.ToList())
+            {
+                if (external == null || string.IsNullOrWhiteSpace(external.Url))
+                    continue;
+
+                if (SourceItems.Any(item =>
+                        string.Equals(item.Name, external.Name, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(item.Source, external.Url, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                var item = new NuGetSourceItemViewModel(new NuGetSourceDefinition
+                {
+                    Name = external.Name,
+                    Url = external.Url,
+                    IsEnabled = true
+                });
+                item.PropertyChanged += SourceItem_PropertyChanged;
+                SourceItems.Add(item);
+                added++;
+            }
+
+            if (added == 0)
+            {
+                SourceEditError = null;
+                StatusText = "No new sources to import.";
+                return;
+            }
+
+            SelectedSourceItem = SourceItems.LastOrDefault();
             SourceEditError = null;
             PersistSources();
         }

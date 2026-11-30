@@ -61,6 +61,11 @@
 - Внешние источники из `NuGet.Config` (машина/пользователь/решение) читаются **только на чтение**
   (`NuGetSourcesService.LoadMachineAndUserSources`/`LoadSolutionSources`) и показываются в оверлее
   отдельной секцией; их можно импортировать копией в источники проекта (`ImportSourceCommand`).
+- Когда в per-project хранилище нет включённых источников, выпадающий список «Package source»
+  временно показывает эффективные источники из цепочки `NuGet.Config` (solution → user → machine),
+  читая их через `NuGetSourcesService.Load` — **без записи в хранилище и без создания/правки
+  `NuGet.Config`**. Оверлей дополнительно предлагает «Add all to project» (`ImportAllSourcesCommand`)
+  для явного массового импорта. Страж — `NuGetSourcesConfigTests.LoadProject_WithoutProjectSources_FallsBackToConfigSources`.
 - Канонические места конфигов NuGet: машинные — `%ProgramFiles(x86)%\NuGet\Config\*.config` и
   `%ProgramFiles%\NuGet\Config\*.config`; пользовательский — `%AppData%\NuGet\NuGet.Config` (или
   `NUGET_CONFIG_FILE`, если задан); уровня решения — `NuGet.Config`/`nuget.config` в папке решения

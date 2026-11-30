@@ -914,12 +914,18 @@
                     </ListBox.ItemContainerStyle>
                 </ListBox>
 
-                <Button Grid.Row="8"
-                        Margin="0,6,0,0"
-                        HorizontalAlignment="Right"
-                        Content="Add to project"
-                        Style="{StaticResource NuGet.RowButtonStyle}"
-                        Command="{Binding ImportSourceCommand}" />
+                <StackPanel Grid.Row="8"
+                            Margin="0,6,0,0"
+                            HorizontalAlignment="Right"
+                            Orientation="Horizontal">
+                    <Button Content="Add all to project"
+                            Style="{StaticResource NuGet.RowButtonStyle}"
+                            Command="{Binding ImportAllSourcesCommand}" />
+                    <Button Content="Add to project"
+                            Margin="10,0,0,0"
+                            Style="{StaticResource NuGet.RowButtonStyle}"
+                            Command="{Binding ImportSourceCommand}" />
+                </StackPanel>
             </Grid>
         </Border>
 

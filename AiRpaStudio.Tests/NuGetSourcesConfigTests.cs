@@ -340,6 +340,132 @@ public class NuGetSourcesConfigTests
 
 
 
+    [Test]
+    public void LoadProject_WithoutProjectSources_FallsBackToConfigSources()
+    {
+        string directory = CreateTempDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "NuGet.Config"),
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><configuration><packageSources><clear />"
+                + "<add key=\"corp\" value=\"https://corp.example.org/v3/index.json\" />"
+                + "</packageSources></configuration>");
+
+            var model = new NuGetPanelViewModel();
+            InMemoryStore store = LoadProject(model, directory);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(model.Sources.Select(source => source.Name), Does.Contain("corp"),
+                    "при пустом per-project хранилище выпадающий список берёт источники из NuGet.Config");
+                Assert.That(model.SelectedSource, Is.Not.Null);
+                Assert.That(model.SelectedSource.Url, Is.EqualTo("https://corp.example.org/v3/index.json"),
+                    "фолбэк-источник выбирается автоматически");
+                Assert.That(model.SourceItems, Is.Empty,
+                    "фолбэк не попадает в редактируемый per-project список");
+                Assert.That(store.Items, Is.Empty,
+                    "фолбэк не персистится в per-project хранилище");
+                Assert.That(Directory.GetFiles(directory).Length, Is.EqualTo(2),
+                    "фолбэк не создаёт файлов: только Demo.csproj и NuGet.Config");
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
+    public void LoadProject_WithoutAnySources_ShowsEmptyState()
+    {
+        string directory = CreateTempDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "NuGet.Config"),
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><configuration><packageSources><clear />"
+                + "</packageSources></configuration>");
+
+            var model = new NuGetPanelViewModel();
+            LoadProject(model, directory);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(model.Sources, Is.Empty,
+                    "пустой NuGet.Config без источников не даёт строк в выпадающем списке");
+                Assert.That(model.SelectedSource, Is.Null);
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
+    public void ImportAll_AddsExternalSourcesToProject()
+    {
+        string directory = CreateTempDirectory();
+        try
+        {
+            var model = new NuGetPanelViewModel();
+            InMemoryStore store = LoadProject(model, directory);
+
+            model.ExternalSources.Add(new NuGetSourceDefinition { Name = "corp", Url = "https://corp.example.org/v3/index.json", IsEnabled = true });
+            model.ExternalSources.Add(new NuGetSourceDefinition { Name = "local", Url = "C:\\feed", IsEnabled = true });
+
+            model.ImportAllSourcesCommand.Execute(null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(model.SourceItems.Select(item => item.Name),
+                    Is.EquivalentTo(new[] { "corp", "local" }),
+                    "все внешние источники импортированы в источники проекта");
+                Assert.That(store.Items.Select(item => item.Name),
+                    Is.EquivalentTo(new[] { "corp", "local" }),
+                    "массовый импорт персистится через хук SaveProjectSources");
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
+    public void ImportAll_SkipsExistingSources()
+    {
+        string directory = CreateTempDirectory();
+        try
+        {
+            var corp = new NuGetSourceDefinition { Name = "corp", Url = "https://corp.example.org/v3/index.json", IsEnabled = true };
+            var model = new NuGetPanelViewModel();
+            InMemoryStore store = LoadProject(model, directory, new[] { corp });
+
+            // Оверлей заполняет SourceItems текущими источниками проекта — как в реальном UI.
+            model.OpenSourcesCommand.Execute(null);
+            model.ExternalSources.Clear();
+            model.ExternalSources.Add(corp);
+            model.ExternalSources.Add(new NuGetSourceDefinition { Name = "local", Url = "C:\\feed", IsEnabled = true });
+
+            model.ImportAllSourcesCommand.Execute(null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(model.SourceItems.Select(item => item.Name),
+                    Is.EquivalentTo(new[] { "corp", "local" }));
+                Assert.That(store.Items.Select(item => item.Name),
+                    Is.EquivalentTo(new[] { "corp", "local" }));
+                Assert.That(store.Items.Count(item => item.Name == "corp"), Is.EqualTo(1),
+                    "существующий источник не дублируется при массовом импорте");
+            });
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+
     private static InMemoryStore LoadProject(NuGetPanelViewModel model, string directory, IEnumerable<NuGetSourceDefinition> sources = null)
     {
         string project = Path.Combine(directory, "Demo.csproj");
