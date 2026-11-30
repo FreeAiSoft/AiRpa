@@ -639,9 +639,13 @@ namespace RPA.Views
                         {
                             args.Content = LogViewerControl;
                         }
-                        else if (contentId == "Chat")
+                        else if (contentId == "Chat" || contentId == "AIChat")
                         {
                             args.Content = chatPanel;
+                            // Легаси-раскладки сохраняли панель чата под ContentId="AIChat".
+                            // Нормализуем к текущему "Chat", чтобы ActivateChatPanel() находил её
+                            // по актуальному идентификатору (иначе панель остаётся пустой).
+                            args.Model.ContentId = "Chat";
                         }
                         else if (contentId == "Locals" || args.Model.Title == (FindResource("lang_main_locals") as string))
                         {
