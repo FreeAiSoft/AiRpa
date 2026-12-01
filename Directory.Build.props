@@ -1,8 +1,9 @@
 <Project>
   <PropertyGroup>
     <!-- Единая версия пакетов AgentToolkit / AgentToolkit.Wpf во всём решении.
-         Floating 1.* = наивысшая версия ветки 1.x; при публикации 1.24+ подхватится автоматически.
+         Версия зафиксирована: floating 1.* заставляет NuGet запрашивать список версий у всех
+         источников (включая недоступный nuget.org), а source-mapping такие metadata-запросы не фильтрует.
          Значение можно переопределить из командной строки: -p:AgentToolkitVersion=1.23.0.111 -->
-    <AgentToolkitVersion Condition="'$(AgentToolkitVersion)' == ''">1.*</AgentToolkitVersion>
+    <AgentToolkitVersion Condition="'$(AgentToolkitVersion)' == ''">1.24.1.20</AgentToolkitVersion>
   </PropertyGroup>
 </Project>
