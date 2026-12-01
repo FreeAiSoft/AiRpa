@@ -120,6 +120,57 @@
   <data name="lang_main_file" xml:space="preserve">
     <value>File</value>
   </data>
+  <data name="lang_main_new_process" xml:space="preserve">
+    <value>New process</value>
+  </data>
+  <data name="lang_main_load_project" xml:space="preserve">
+    <value>Load project</value>
+  </data>
+  <data name="lang_main_add_activity" xml:space="preserve">
+    <value>Add new activity to project</value>
+  </data>
+  <data name="lang_main_open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="lang_main_save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="lang_main_save_as" xml:space="preserve">
+    <value>Save As...</value>
+  </data>
+  <data name="lang_main_close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="lang_main_save_layout" xml:space="preserve">
+    <value>Save Layout</value>
+  </data>
+  <data name="lang_main_save_layout_tooltip" xml:space="preserve">
+    <value>Save Workspace Layout</value>
+  </data>
+  <data name="lang_main_reset_layout" xml:space="preserve">
+    <value>Reset Layout</value>
+  </data>
+  <data name="lang_main_reset_layout_tooltip" xml:space="preserve">
+    <value>Reset Workspace Layout</value>
+  </data>
+  <data name="lang_main_load_layout" xml:space="preserve">
+    <value>Load Layout</value>
+  </data>
+  <data name="lang_main_load_layout_tooltip" xml:space="preserve">
+    <value>Load Workspace Layout</value>
+  </data>
+  <data name="lang_main_reset_caches_tooltip" xml:space="preserve">
+    <value>Clear optimization caches</value>
+  </data>
+  <data name="lang_main_start_script_tooltip" xml:space="preserve">
+    <value>Choose the default start script</value>
+  </data>
+  <data name="lang_main_locals_provider_mode_tooltip" xml:space="preserve">
+    <value>Choose the Locals provider mode</value>
+  </data>
+  <data name="lang_main_nuget_manager" xml:space="preserve">
+    <value>NuGet Package Manager</value>
+  </data>
   <data name="lang_main_recent_projects" xml:space="preserve">
     <value>Recent projects</value>
   </data>

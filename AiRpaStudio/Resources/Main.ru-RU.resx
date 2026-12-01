@@ -120,6 +120,57 @@
   <data name="lang_main_file" xml:space="preserve">
     <value>Файл</value>
   </data>
+  <data name="lang_main_new_process" xml:space="preserve">
+    <value>Новый процесс</value>
+  </data>
+  <data name="lang_main_load_project" xml:space="preserve">
+    <value>Загрузить проект</value>
+  </data>
+  <data name="lang_main_add_activity" xml:space="preserve">
+    <value>Добавить активность в проект</value>
+  </data>
+  <data name="lang_main_open" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="lang_main_save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="lang_main_save_as" xml:space="preserve">
+    <value>Сохранить как…</value>
+  </data>
+  <data name="lang_main_close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="lang_main_save_layout" xml:space="preserve">
+    <value>Сохранить раскладку</value>
+  </data>
+  <data name="lang_main_save_layout_tooltip" xml:space="preserve">
+    <value>Сохранить раскладку рабочей области</value>
+  </data>
+  <data name="lang_main_reset_layout" xml:space="preserve">
+    <value>Сбросить раскладку</value>
+  </data>
+  <data name="lang_main_reset_layout_tooltip" xml:space="preserve">
+    <value>Сбросить раскладку рабочей области</value>
+  </data>
+  <data name="lang_main_load_layout" xml:space="preserve">
+    <value>Загрузить раскладку</value>
+  </data>
+  <data name="lang_main_load_layout_tooltip" xml:space="preserve">
+    <value>Загрузить раскладку рабочей области</value>
+  </data>
+  <data name="lang_main_reset_caches_tooltip" xml:space="preserve">
+    <value>Очистить кэши оптимизаций</value>
+  </data>
+  <data name="lang_main_start_script_tooltip" xml:space="preserve">
+    <value>Выбрать стартовый скрипт по умолчанию</value>
+  </data>
+  <data name="lang_main_locals_provider_mode_tooltip" xml:space="preserve">
+    <value>Выбрать режим локальных переменных</value>
+  </data>
+  <data name="lang_main_nuget_manager" xml:space="preserve">
+    <value>Менеджер пакетов NuGet</value>
+  </data>
   <data name="lang_main_recent_projects" xml:space="preserve">
     <value>Недавние проекты</value>
   </data>

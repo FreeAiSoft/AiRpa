@@ -550,7 +550,7 @@
               Background="{DynamicResource Studio.MenuBackground}">
             <MenuItem Header="{DynamicResource lang_main_file}"
                       Foreground="{DynamicResource Studio.MenuForeground}">
-                <MenuItem Header="New process"
+                <MenuItem Header="{DynamicResource lang_main_new_process}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdWorkflowNewProcess" />
                 <MenuItem Header="{DynamicResource lang_main_new_vs_template}"
@@ -559,7 +559,7 @@
                 <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdVsOpenProject" />
-                <MenuItem Header="Load project"
+                <MenuItem Header="{DynamicResource lang_main_load_project}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdTryLoadProject" />
                 <MenuItem Header="{DynamicResource lang_main_recent_projects}"
@@ -573,21 +573,21 @@
                         </Style>
                     </MenuItem.ItemContainerStyle>
                 </MenuItem>
-                <MenuItem Header="Add new activity to project"
+                <MenuItem Header="{DynamicResource lang_main_add_activity}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdAddNewActivityToProject" />
                 <Separator />
-                <MenuItem Header="Open"
+                <MenuItem Header="{DynamicResource lang_main_open}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdWorkflowOpen" />
-                <MenuItem Header="Save"
+                <MenuItem Header="{DynamicResource lang_main_save}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdWorkflowSave" />
-                <MenuItem Header="Save As..."
+                <MenuItem Header="{DynamicResource lang_main_save_as}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdWorkflowSaveAs" />
                 <Separator />
-                <MenuItem Header="Close"
+                <MenuItem Header="{DynamicResource lang_main_close}"
                           Command="{Binding ActiveDocument.CloseCommand}" />
                 <MenuItem Header="{DynamicResource lang_main_close_project}"
                           Command="{Binding Cmd}"
@@ -596,34 +596,34 @@
             <MenuItem Header="{DynamicResource lang_main_settings}"
                       Foreground="{DynamicResource Studio.MenuForeground}">
                 <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="Save Workspace Layout"
-                          Header="Save Layout"
+                          ToolTip="{DynamicResource lang_main_save_layout_tooltip}"
+                          Header="{DynamicResource lang_main_save_layout}"
                           Click="SaveWorkspaceLayoutToStringCommand_Click"/>
                 <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="Reset Workspace Layout"
-                          Header="Reset Layout"
+                          ToolTip="{DynamicResource lang_main_reset_layout_tooltip}"
+                          Header="{DynamicResource lang_main_reset_layout}"
                           Click="RestWorkspaceLayout_Click"/>
                 <MenuItem Command="{Binding ADLayout.LoadWorkspaceLayoutFromStringCommand}"
                           SnapsToDevicePixels="True"
-                          ToolTip="Load Workspace Layout"
-                          Header="Load Layout" />
+                          ToolTip="{DynamicResource lang_main_load_layout_tooltip}"
+                          Header="{DynamicResource lang_main_load_layout}" />
                 <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="Clear optimization caches"
+                          ToolTip="{DynamicResource lang_main_reset_caches_tooltip}"
                           Header="{DynamicResource lang_main_reset_caches}"
                           Click="ResetCachesMenuItem_Click" />
                 <Separator />
                 <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="Choose the default start script"
+                          ToolTip="{DynamicResource lang_main_start_script_tooltip}"
                           Header="{DynamicResource lang_main_start_script}"
                           Click="StartScriptMenuItem_Click" />
                 <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="Choose the Locals provider mode"
+                          ToolTip="{DynamicResource lang_main_locals_provider_mode_tooltip}"
                           Header="{DynamicResource lang_main_locals_provider_mode}"
                           Click="LocalsProviderModeMenuItem_Click" />
             </MenuItem>
-            <MenuItem Header="Tools"
+            <MenuItem Header="{DynamicResource lang_main_tools}"
                       Foreground="{DynamicResource Studio.MenuForeground}">
-                <MenuItem Header="NuGet Package Manager"
+                <MenuItem Header="{DynamicResource lang_main_nuget_manager}"
                           Click="NuGetPanelMenuItem_Click" />
                 <MenuItem Header="{DynamicResource lang_main_check_activity_compat}"
                           Click="CheckActivityCompatibilityMenuItem_Click" />
