@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Activities.Core.Presentation;
 using System.Activities.Presentation;
 using System.Activities.Presentation.Hosting;
@@ -57,7 +57,14 @@ namespace RPA.Helpers
                 throw new ArgumentNullException(nameof(designer));
             }
 
-            RegisterExpressionEditor();
+            // VB-проекты: C#-редактор выражений не регистрируется и не публикуется — ExpressionTextBox
+            // использует штатный inline-редактор (обычный TextBox без IntelliSense).
+            bool useCSharpEditor = !(designer is WorkflowDesignerEx ex && ex.IsVisualBasicWorkflow);
+
+            if (useCSharpEditor)
+            {
+                RegisterExpressionEditor();
+            }
 
             DesignerConfigurationService configuration = designer.Context.Services.GetService<DesignerConfigurationService>();
             if (configuration != null)
@@ -79,7 +86,10 @@ namespace RPA.Helpers
             // Явное обращение идемпотентно создаёт DebuggerService и публикует IDesignerDebugView.
             _ = designer.DebugManagerView;
 
-            designer.Context.Services.Publish<IExpressionEditorService>(new RoslynExpressionEditorService());
+            if (useCSharpEditor)
+            {
+                designer.Context.Services.Publish<IExpressionEditorService>(new RoslynExpressionEditorService());
+            }
             designer.Context.Services.Publish(validationErrorService ?? (IValidationErrorService)new DebugValidationErrorService());
         }
 

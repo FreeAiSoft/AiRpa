@@ -26,6 +26,7 @@ public class VsSolutionLayoutTests
     private const string MissingProjectGuid = "{AAAA0000-0000-0000-0000-000000000004}";
     private const string FolderGuid = "{AAAA0000-0000-0000-0000-000000000001}";
     private const string OutsideProjectGuid = "{AAAA0000-0000-0000-0000-000000000005}";
+    private const string VbProjectGuid = "{AAAA0000-0000-0000-0000-000000000006}";
 
     private const string SolutionText =
         "\r\n" +
@@ -42,6 +43,8 @@ public class VsSolutionLayoutTests
         "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Missing\", \"Gone\\Missing.csproj\", \"" + MissingProjectGuid + "\"\r\n" +
         "EndProject\r\n" +
         "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Outside\", \"..\\Outside\\Outside.csproj\", \"" + OutsideProjectGuid + "\"\r\n" +
+        "EndProject\r\n" +
+        "Project(\"{F184B08F-C81C-45F6-A57F-5ABD9991F28F}\") = \"VbLib\", \"VbLib\\VbLib.vbproj\", \"" + VbProjectGuid + "\"\r\n" +
         "EndProject\r\n" +
         "Global\r\n" +
         "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n" +
@@ -65,6 +68,14 @@ public class VsSolutionLayoutTests
         "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n" +
         "  <PropertyGroup>\r\n" +
         "    <AssemblyName>Lib</AssemblyName>\r\n" +
+        "    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>\r\n" +
+        "  </PropertyGroup>\r\n" +
+        "</Project>";
+
+    private const string VbLibraryProject =
+        "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n" +
+        "  <PropertyGroup>\r\n" +
+        "    <AssemblyName>VbLib</AssemblyName>\r\n" +
         "    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>\r\n" +
         "  </PropertyGroup>\r\n" +
         "</Project>";
@@ -136,6 +147,39 @@ public class VsSolutionLayoutTests
     }
 
     [Test]
+    public void Parse_VbProject_IsResolvedLikeCsproj()
+    {
+        using (SolutionFixture fixture = SolutionFixture.Create())
+        {
+            VsSolution solution = VsSolutionParser.Parse(fixture.SolutionPath);
+
+            VsSolutionProject vb = solution.Projects.Single(p => p.Name == "VbLib");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(VsSolutionParser.IsSupportedProjectFile(vb), Is.True);
+                Assert.That(vb.FileExists, Is.True);
+                Assert.That(vb.FullPath, Is.EqualTo(IOPath.Combine(fixture.Root, "VbLib", "VbLib.vbproj")));
+            });
+        }
+    }
+
+    [Test]
+    public void LoadSolution_IncludesVbProjectNode()
+    {
+        using (SolutionFixture fixture = SolutionFixture.Create())
+        {
+            FSNode root = VsProjectLoader.LoadSolution(fixture.SolutionPath, out List<string> warnings);
+
+            FSNode vb = root.Childs.SingleOrDefault(c => c.Name == "VbLib");
+            Assert.That(vb, Is.Not.Null, "VB-проект не должен отбрасываться из дерева решения");
+            Assert.That(vb.FSNodeType, Is.EqualTo(FSNodeType.VsProject));
+            Assert.That(vb.Project, Is.Not.Null);
+            Assert.That(vb.Project.Format, Is.EqualTo(ProjectFormat.VsProject));
+        }
+    }
+
+    [Test]
     public void LoadSolution_MirrorsFoldersAndKeepsMissingNode()
     {
         using (SolutionFixture fixture = SolutionFixture.Create())
@@ -175,6 +219,10 @@ public class VsSolutionLayoutTests
         var csprojProjects = solution.Projects.Where(p => VsSolutionParser.IsCsproj(p)).ToList();
         Assert.That(csprojProjects, Is.Not.Empty);
         Assert.That(csprojProjects.All(p => p.FullPath != null), Is.True);
+
+        var vbProjects = solution.Projects.Where(p => VsSolutionParser.IsSupportedProjectFile(p) && !VsSolutionParser.IsCsproj(p)).ToList();
+        Assert.That(vbProjects, Is.Not.Empty, "VB-проекты решения должны распознаваться как поддерживаемые");
+        Assert.That(vbProjects.All(p => p.FullPath != null), Is.True);
     }
 
     private static string FindRepositoryRoot()
@@ -219,6 +267,9 @@ public class VsSolutionLayoutTests
             File.WriteAllText(IOPath.Combine(fixture.Root, "src", "LibInFolder", "LibInFolder.csproj"), LibraryProject);
             File.WriteAllText(IOPath.Combine(fixture.Root, "RootLib", "RootLib.csproj"), LibraryProject);
             File.WriteAllText(IOPath.Combine(parentRoot, "Outside", "Outside.csproj"), LibraryProject);
+
+            Directory.CreateDirectory(IOPath.Combine(fixture.Root, "VbLib"));
+            File.WriteAllText(IOPath.Combine(fixture.Root, "VbLib", "VbLib.vbproj"), VbLibraryProject);
 
             return fixture;
         }

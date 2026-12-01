@@ -77,12 +77,12 @@ namespace RPA.ProjectModel
                 return LoadSolution(path);
             }
 
-            if (path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+            if (path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase))
             {
                 return LoadVsProject(path);
             }
 
-            result.Error = "Поддерживаются только папка с project.json, .csproj и .sln.";
+            result.Error = "Поддерживаются только папка с project.json, .csproj, .vbproj и .sln.";
             return result;
         }
 

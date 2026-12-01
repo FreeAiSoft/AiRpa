@@ -261,7 +261,7 @@ namespace RPA.Models
         internal static bool IsVsProjectPath(string path)
         {
             return !string.IsNullOrWhiteSpace(path) && (path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)
-                || path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase));
+                || path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase));
         }
 
         private void CreateHelloWorldProject()

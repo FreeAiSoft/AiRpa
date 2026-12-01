@@ -26,7 +26,7 @@ namespace RPA.Models
         {
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Filter = "Visual Studio files (*.sln;*.csproj)|*.sln;*.csproj|All files (*.*)|*.*"
+                Filter = "Visual Studio files (*.sln;*.csproj;*.vbproj)|*.sln;*.csproj;*.vbproj|All files (*.*)|*.*"
             };
 
             if (dialog.ShowDialog() == DialogResult.OK)

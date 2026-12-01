@@ -49,6 +49,22 @@ public class VsSolutionParserTests
     }
 
     [Test]
+    public void IsSupportedProjectFile_ReturnsTrueForCsprojAndVbproj()
+    {
+        var csproj = new VsSolutionProject { RelativePath = @"MyLib\MyLib.csproj" };
+        var vbproj = new VsSolutionProject { RelativePath = @"MyLib\MyLib.vbproj" };
+        var folder = new VsSolutionProject { RelativePath = "Solution Items" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(VsSolutionParser.IsSupportedProjectFile(csproj), Is.True);
+            Assert.That(VsSolutionParser.IsSupportedProjectFile(vbproj), Is.True);
+            Assert.That(VsSolutionParser.IsSupportedProjectFile(folder), Is.False);
+            Assert.That(VsSolutionParser.IsSupportedProjectFile(null), Is.False);
+        });
+    }
+
+    [Test]
     public void Parse_MissingFile_Throws()
     {
         Assert.Throws<FileNotFoundException>(() => VsSolutionParser.Parse(@"C:\no\such\file.sln"));

@@ -178,7 +178,7 @@ namespace RPA.VsProject
                     continue;
                 }
 
-                if (!IsCsproj(project))
+                if (!IsSupportedProjectFile(project))
                 {
                     continue;
                 }
@@ -208,8 +208,22 @@ namespace RPA.VsProject
         /// <summary>True if the project entry points to a C# project file.</summary>
         public static bool IsCsproj(VsSolutionProject project)
         {
-            return project != null && !string.IsNullOrWhiteSpace(project.RelativePath) && project.RelativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+            return HasProjectExtension(project, ".csproj");
         }
+        /// <summary>True if the project entry points to a supported project file (.csproj or .vbproj).</summary>
+        public static bool IsSupportedProjectFile(VsSolutionProject project)
+        {
+            return HasProjectExtension(project, ".csproj")
+                   || HasProjectExtension(project, ".vbproj");
+        }
+
+        private static bool HasProjectExtension(VsSolutionProject project, string extension)
+        {
+            return project != null
+                   && !string.IsNullOrWhiteSpace(project.RelativePath)
+                   && project.RelativePath.EndsWith(extension, StringComparison.OrdinalIgnoreCase);
+        }
+
 
         /// <summary>Human-readable toolchain for a solution generation ("17" → Visual Studio 2022, "18" → 2026).</summary>
         public static string DescribeToolchain(string visualStudioVersion)

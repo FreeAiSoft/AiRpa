@@ -167,9 +167,9 @@ namespace RPA.VsProject
                 };
             }
 
-            if (!VsSolutionParser.IsCsproj(project))
+            if (!VsSolutionParser.IsSupportedProjectFile(project))
             {
-                warnings.Add("пропущен не-C# проект решения: " + project.Name);
+                warnings.Add("пропущен неподдерживаемый проект решения: " + project.Name);
                 return null;
             }
 

@@ -12,6 +12,7 @@ public class MainProjectRestoreTests
     public void IsVsProjectPath_Project_ReturnsTrue()
     {
         Assert.That(RPA.Models.Main.IsVsProjectPath(@"C:\repos\Demo.csproj"), Is.True);
+        Assert.That(RPA.Models.Main.IsVsProjectPath(@"C:\repos\Demo.vbproj"), Is.True);
     }
 
     [Test]
@@ -34,5 +35,6 @@ public class MainProjectRestoreTests
     {
         Assert.That(RPA.Models.Main.IsVsProjectPath(@"C:\repos\Demo.SLN"), Is.True);
         Assert.That(RPA.Models.Main.IsVsProjectPath(@"C:\repos\Demo.CSPROJ"), Is.True);
+        Assert.That(RPA.Models.Main.IsVsProjectPath(@"C:\repos\Demo.VBPROJ"), Is.True);
     }
 }

@@ -1,10 +1,19 @@
-﻿<Activity x:Class="RPA_1.Main" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:ae="clr-namespace:Activities.ExternalActivitiyTest;assembly=Activities.ExternalActivitiyTest" xmlns:mca="clr-namespace:Microsoft.CSharp.Activities;assembly=System.Activities" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:RPA_1" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger" mc:Ignorable="sads">
+﻿<Activity mc:Ignorable="sap sap2010 sads" x:Class="RPA_1.Main"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:ae="clr-namespace:Activities.ExternalActivitiyTest;assembly=Activities.ExternalActivitiyTest"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:mca="clr-namespace:Microsoft.CSharp.Activities;assembly=System.Activities"
+ xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger"
+ xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib"
+ xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <x:Members>
     <x:Property Name="argument1" Type="InArgument(x:String)" />
     <x:Property Name="argument2" Type="InArgument(x:String)" />
   </x:Members>
   <sap2010:ExpressionActivityEditor.ExpressionActivityEditor>C#</sap2010:ExpressionActivityEditor.ExpressionActivityEditor>
-  
   <sap2010:WorkflowViewState.IdRef>RPA_1.Main_1</sap2010:WorkflowViewState.IdRef>
   <TextExpression.NamespacesForImplementation>
     <sco:Collection x:TypeArguments="x:String">
@@ -32,28 +41,12 @@
       <AssemblyReference>RPA-1</AssemblyReference>
     </sco:Collection>
   </TextExpression.ReferencesForImplementation>
-  <sap2010:WorkflowViewState.ViewStateManager>
-    <sap2010:ViewStateManager>
-      <sap2010:ViewStateData sap:VirtualizedContainerService.HintSize="242,62" Id="Assign_1" />
-      <sap2010:ViewStateData sap:VirtualizedContainerService.HintSize="242,22" Id="SubProcess1_1" />
-      <sap2010:ViewStateData sap:VirtualizedContainerService.HintSize="242,62" Id="WriteLine_1" />
-      <sap2010:ViewStateData sap:VirtualizedContainerService.HintSize="264,350" Id="Sequence_1">
-        <sap:WorkflowViewStateService.ViewState>
-          <scg:Dictionary x:TypeArguments="x:String, x:Object">
-            <x:Boolean x:Key="IsExpanded">True</x:Boolean>
-          </scg:Dictionary>
-        </sap:WorkflowViewStateService.ViewState>
-      </sap2010:ViewStateData>
-      <sap2010:ViewStateData sap:VirtualizedContainerService.HintSize="304,430" Id="RPA_1.Main_1" />
-    </sap2010:ViewStateManager>
-  </sap2010:WorkflowViewState.ViewStateManager>
   <Sequence sap2010:WorkflowViewState.IdRef="Sequence_1">
     <Sequence.Variables>
       <Variable x:TypeArguments="x:String" Name="output" />
       <Variable x:TypeArguments="x:String" Name="variable1" />
       <Variable x:TypeArguments="x:String" Name="variable2" />
     </Sequence.Variables>
-    
     <ae:TestLoadActivityAndRefs Left="{x:Null}" Result="{x:Null}" Right="{x:Null}" />
     <Assign sap2010:WorkflowViewState.IdRef="Assign_1">
       <Assign.To>
@@ -73,8 +66,8 @@
         </InArgument>
       </Assign.Value>
     </Assign>
-    <local:SubProcess1 sap2010:WorkflowViewState.IdRef="SubProcess1_1" />
-    <WriteLine sap2010:WorkflowViewState.IdRef="WriteLine_1" TextWriter="{x:Null}">
+    <local:SubProcess1 sap2010:WorkflowViewState.IdRef="SubProcess1_1" xmlns:local="clr-namespace:RPA_1" xmlns:sads="http://schemas.microsoft.com/netfx/2010/xaml/activities/debugger" />
+    <WriteLine sap2010:WorkflowViewState.IdRef="WriteLine_1">
       <InArgument x:TypeArguments="x:String">
         <mca:CSharpValue x:TypeArguments="x:String">
           <mca:CSharpValue.Result>
@@ -82,5 +75,21 @@
           </mca:CSharpValue.Result>output</mca:CSharpValue>
       </InArgument>
     </WriteLine>
-  <sads:DebugSymbol.Symbol>dy1DOlxVc2Vyc1xNYXh4eFxEZXNrdG9wXEFJLVJQQVxSUEEtMVxNYWluLnhhbWwIMgNVWQIBATkFOVYCARE6BUsOAgEITAVMSgIBB00FVBECAQJFC0hKAgENPQtARgIBCU8JUjwCAQM=</sads:DebugSymbol.Symbol></Sequence>
+    <sads:DebugSymbol.Symbol>dzJDOlxVc2Vyc1xNYXh4eFxzb3VyY2VccmVwb3NcQUktUlBBXFJQQS0xXE1haW4ueGFtbAcsA08OAgEBMgUyVgIBFzMFRA4CAQpGBU0RAgECPgtBSgIBETYLOUYCAQtICUs8AgED</sads:DebugSymbol.Symbol>
+  </Sequence>
+  <sap2010:WorkflowViewState.ViewStateManager>
+    <sap2010:ViewStateManager>
+      <sap2010:ViewStateData Id="Assign_1" sap:VirtualizedContainerService.HintSize="242,62" />
+      <sap2010:ViewStateData Id="SubProcess1_1" sap:VirtualizedContainerService.HintSize="242,22" />
+      <sap2010:ViewStateData Id="WriteLine_1" sap:VirtualizedContainerService.HintSize="242,62" />
+      <sap2010:ViewStateData Id="Sequence_1" sap:VirtualizedContainerService.HintSize="264,350">
+        <sap:WorkflowViewStateService.ViewState>
+          <scg:Dictionary x:TypeArguments="x:String, x:Object">
+            <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+          </scg:Dictionary>
+        </sap:WorkflowViewStateService.ViewState>
+      </sap2010:ViewStateData>
+      <sap2010:ViewStateData Id="RPA_1.Main_1" sap:VirtualizedContainerService.HintSize="304,430" />
+    </sap2010:ViewStateManager>
+  </sap2010:WorkflowViewState.ViewStateManager>
 </Activity>

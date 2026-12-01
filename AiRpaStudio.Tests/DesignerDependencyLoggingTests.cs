@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
 using NUnit.Framework;
 using RPA.Core.Workflow;
 using IOPath = System.IO.Path;
@@ -132,6 +134,94 @@ public class DesignerDependencyLoggingTests
             Assert.That(source, Does.Contain("ошибка резолва зависимости"),
                 "молчаливый catch в OnAssemblyResolve должен быть заменён логированием");
         });
+    }
+
+    [Test]
+    public void ResolveAssembly_MissingSatellite_LogsTraceNotWarning()
+    {
+        string directory = MakeTempDir();
+        var controlLog = new List<Tuple<int, string>>();
+
+        Action<int, string> previousSink = RPA.Logging.Log.ControlSink;
+        try
+        {
+            RPA.Logging.Log.ControlSink = (level, message) => controlLog.Add(Tuple.Create(level, message));
+
+            var resolved = NuGetActivityPaletteLoader.ResolveAssembly(
+                "Not.Installed.resources, Version=1.0.0.0, Culture=ru-RU, PublicKeyToken=null",
+                new List<string> { directory },
+                directory);
+
+            Assert.That(resolved, Is.Null, "ненайденный сателлит не должен резолвиться");
+            Assert.That(
+                controlLog.Any(e => e.Item2.Contains("Not.Installed.resources") && e.Item1 == (int)RpaCommon.Enums.LogLevel.Warn),
+                Is.False,
+                "ненайденный сателлит не должен логироваться уровнем Warn (это штатный фолбэк ресурсов)");
+            Assert.That(
+                controlLog.Any(e => e.Item2.Contains("Not.Installed.resources") && e.Item1 == (int)RpaCommon.Enums.LogLevel.Trace),
+                Is.True,
+                "ненайденный сателлит должен логироваться уровнем Trace");
+        }
+        finally
+        {
+            RPA.Logging.Log.ControlSink = previousSink;
+            TryDeleteDirectory(directory);
+        }
+    }
+
+    [Test]
+    public void ResolveAssembly_SatelliteNextToByteLoadedBase_IsResolved()
+    {
+        string directory = MakeTempDir();
+        var controlLog = new List<Tuple<int, string>>();
+
+        Action<int, string> previousSink = RPA.Logging.Log.ControlSink;
+        try
+        {
+            RPA.Logging.Log.ControlSink = (level, message) => controlLog.Add(Tuple.Create(level, message));
+
+            string baseDir = IOPath.Combine(directory, "bin", "Debug");
+            Directory.CreateDirectory(baseDir);
+
+            // Базовая сборка грузится из байтов, как LooseXamlProjectService.LoadAssemblyIntoDomain:
+            // у неё пустой Location, поэтому каталог сателлита берётся из RememberAssemblyDirectory.
+            string basePath = IOPath.Combine(baseDir, "Fake.Base.dll");
+            EmitAssembly("Fake.Base.dll", "Fake.Base");
+            File.Move("Fake.Base.dll", basePath);
+            Assembly.Load(File.ReadAllBytes(basePath));
+            NuGetActivityPaletteLoader.RememberAssemblyDirectory("Fake.Base", baseDir);
+
+            // Сателлит лежит рядом: bin\Debug\ru-RU\Fake.Base.resources.dll.
+            string satelliteDir = IOPath.Combine(baseDir, "ru-RU");
+            Directory.CreateDirectory(satelliteDir);
+            EmitAssembly("Fake.Base.resources.dll", "Fake.Base.resources");
+            File.Move("Fake.Base.resources.dll", IOPath.Combine(satelliteDir, "Fake.Base.resources.dll"));
+
+            var resolved = NuGetActivityPaletteLoader.ResolveAssembly(
+                "Fake.Base.resources, Version=1.0.0.0, Culture=ru-RU, PublicKeyToken=null",
+                new List<string>(),
+                directory);
+
+            Assert.That(resolved, Is.Not.Null, "сателлит должен загружаться из каталога базовой сборки");
+            Assert.That(resolved.GetName().Name, Is.EqualTo("Fake.Base.resources"));
+            Assert.That(
+                controlLog.Any(e => e.Item2.Contains("Fake.Base.resources") && e.Item1 == (int)RpaCommon.Enums.LogLevel.Warn),
+                Is.False,
+                "найденный сателлит не должен логироваться уровнем Warn");
+        }
+        finally
+        {
+            RPA.Logging.Log.ControlSink = previousSink;
+            TryDeleteDirectory(directory);
+        }
+    }
+
+    private static void EmitAssembly(string fileName, string assemblyName)
+    {
+        var name = new AssemblyName(assemblyName) { Version = new Version(1, 0, 0, 0) };
+        AssemblyBuilder builder = AppDomain.CurrentDomain.DefineDynamicAssembly(name, AssemblyBuilderAccess.Save);
+        builder.DefineDynamicModule(assemblyName, fileName);
+        builder.Save(fileName);
     }
 
     private static string WritePackagesConfigProject(string directory, bool withCommon)

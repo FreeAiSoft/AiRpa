@@ -15,6 +15,7 @@ using System.Windows.Controls.Primitives;
 using Newtonsoft.Json;
 using RPA.Core;
 using RPA.Core.Services;
+using RPA.Chat.Services.Workflow;
 using RPA.Core.Workflow;
 
 namespace RPA.Helpers
@@ -41,10 +42,13 @@ namespace RPA.Helpers
 
             if (workflowDesignerEx == null)
             {
-                workflowDesignerEx = CreateDesigner(sourceFile, looseTypeRegistry);
+                string projectFilePath = FindProjectFilePath();
+                bool isVisualBasic = IsVisualBasicWorkflow(projectFilePath, sourceFile, xamlText);
+
+                workflowDesignerEx = CreateDesigner(sourceFile, looseTypeRegistry, isVisualBasic);
                 AddDesignerToStudio(workflowDesignerEx);
 
-                string projectFilePath = FindProjectFilePath();
+
 
                 if (looseTypeRegistry != null && projectFilePath != null && HasPackagesConfig(projectFilePath))
                 {
@@ -90,9 +94,9 @@ namespace RPA.Helpers
             return workflowDesignerEx;
         }
 
-        private static WorkflowDesignerEx CreateDesigner(string sourceFile, WorkflowTypeRegistry looseTypeRegistry)
+        private static WorkflowDesignerEx CreateDesigner(string sourceFile, WorkflowTypeRegistry looseTypeRegistry, bool isVisualBasic)
         {
-            var workflowDesignerEx = new WorkflowDesignerEx();
+            var workflowDesignerEx = new WorkflowDesignerEx(isVisualBasic);
 
             // Среда дизайнера — одна на все пути открытия (студия, стенд конструктора, MCP):
             // DesignerConfigurationService (.NET Framework 4.5 + LoadingFromUntrustedSourceEnabled),
@@ -294,6 +298,28 @@ namespace RPA.Helpers
             string directory = Path.GetDirectoryName(projectFilePath);
             return !string.IsNullOrWhiteSpace(directory)
                    && File.Exists(Path.Combine(directory, "packages.config"));
+        }
+
+        /// <summary>
+        /// True, если документ относится к VB Workflow-проекту: файл проекта .vbproj или
+        /// выражения XAML записаны в Visual Basic-синтаксисе.
+        /// </summary>
+        private static bool IsVisualBasicWorkflow(string projectFilePath, string sourceFile, string xamlText)
+        {
+            if (!string.IsNullOrWhiteSpace(projectFilePath)
+                && projectFilePath.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (xamlText != null)
+            {
+                return WorkflowExpressionLanguageDetector.OfText(xamlText)
+                    == WorkflowExpressionLanguage.VisualBasic;
+            }
+
+            return WorkflowExpressionLanguageDetector.OfFile(sourceFile)
+                == WorkflowExpressionLanguage.VisualBasic;
         }
 
         /// <summary>

@@ -78,6 +78,38 @@ public class VsProjectLoaderTests
     }
 
     [Test]
+    public void LoadProject_ForVbproj_BuildsVsProjectNode()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "vs_load_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string vbproj = Path.Combine(root, "MyVbLib.vbproj");
+        File.WriteAllText(vbproj,
+            "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n" +
+            "  <PropertyGroup>\r\n" +
+            "    <AssemblyName>MyVbLib</AssemblyName>\r\n" +
+            "    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>\r\n" +
+            "  </PropertyGroup>\r\n" +
+            "  <ItemGroup>\r\n" +
+            "    <XamlAppDef Include=\"Activity1.xaml\" />\r\n" +
+            "  </ItemGroup>\r\n" +
+            "</Project>");
+        File.WriteAllText(Path.Combine(root, "Activity1.xaml"), "<Activity/>");
+        try
+        {
+            var node = VsProjectLoader.LoadProject(vbproj);
+
+            Assert.That(node.FSNodeType, Is.EqualTo(FSNodeType.VsProject));
+            Assert.That(node.Name, Is.EqualTo("MyVbLib"));
+            Assert.That(node.Childs.Any(c => c.FSNodeType == FSNodeType.File && c.Name == "Activity1.xaml"), Is.True);
+            Assert.That(node.Childs.Any(c => c.Name == "MyVbLib.vbproj"), Is.False);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
     public void LoadProject_AddsReferencesNodeWithDependencies()
     {
         string root = Path.Combine(Path.GetTempPath(), "vs_load_" + Guid.NewGuid().ToString("N"));

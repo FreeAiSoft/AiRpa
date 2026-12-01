@@ -13,6 +13,12 @@ namespace RPA.Core
 {
     public class WorkflowDesignerEx : WorkflowDesigner, INotifyPropertyChanged
     {
+        /// <summary>
+        /// Документ открыт из VB Workflow-проекта (.vbproj): C#-редактор выражений и фоновая
+        /// C#-валидация дизайнера для него отключаются, ExpressionTextBox остаётся обычным TextBox.
+        /// </summary>
+        internal bool IsVisualBasicWorkflow { get; }
+
         internal DesignerVariableContextMenuService DesignerVariableContextMenuService { get; private set; }
 
         private bool _isEdited;
@@ -82,12 +88,17 @@ namespace RPA.Core
         /// <summary>Отложенный <see cref="WorkflowDesigner.Flush"/> после правки модели уже запланирован.</summary>
         private bool _namespaceFlushScheduled;
 
-        public WorkflowDesignerEx()
+        public WorkflowDesignerEx(bool isVisualBasicWorkflow = false)
         {
+            IsVisualBasicWorkflow = isVisualBasicWorkflow;
+
             DesignerVariableContextMenuService = new DesignerVariableContextMenuService(this);
             ModelChanged += WorkflowDesignerEx_ModelChanged;
             Context.Services.Subscribe<ModelTreeManager>(OnModelTreeManagerAvailable);
-            _designerCustomValidationService = new DesignerValidator(this);
+            if (!isVisualBasicWorkflow)
+            {
+                _designerCustomValidationService = new DesignerValidator(this);
+            }
         }
 
         /// <summary>

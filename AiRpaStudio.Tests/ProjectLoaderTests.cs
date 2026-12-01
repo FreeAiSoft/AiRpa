@@ -27,6 +27,19 @@ public class ProjectLoaderTests
         "  </ItemGroup>\r\n" +
         "</Project>\r\n";
 
+    private const string LegacyVbproj =
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
+        "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n" +
+        "  <PropertyGroup>\r\n" +
+        "    <AssemblyName>MyVbLib</AssemblyName>\r\n" +
+        "    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>\r\n" +
+        "    <ProjectTypeGuids>{32f31d43-81cc-4c15-9de6-3fc5453562b6};{F184B08F-C81C-45F6-A57F-5ABD9991F28F}</ProjectTypeGuids>\r\n" +
+        "  </PropertyGroup>\r\n" +
+        "  <ItemGroup>\r\n" +
+        "    <XamlAppDef Include=\"Main.xaml\"><SubType>Designer</SubType></XamlAppDef>\r\n" +
+        "  </ItemGroup>\r\n" +
+        "</Project>\r\n";
+
     [Test]
     public void Load_NativeProjectDir_ReturnsNativeProjectAndTree()
     {
@@ -73,6 +86,51 @@ public class ProjectLoaderTests
     }
 
     [Test]
+    public void Load_Vbproj_ReturnsVsProjectWithLinkedRoot()
+    {
+        string dir = CreateTempDir();
+        string vbproj = Path.Combine(dir, "MyVbLib.vbproj");
+        File.WriteAllText(vbproj, LegacyVbproj);
+
+        var result = ProjectLoader.Load(vbproj);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Success, Is.True, result.Error);
+            Assert.That(result.Project, Is.Not.Null);
+            Assert.That(result.Project.Format, Is.EqualTo(ProjectFormat.VsProject));
+            Assert.That(result.Project.Name, Is.EqualTo("MyVbLib"));
+            Assert.That(result.Project.ProjectType, Is.EqualTo(ProjectType.Library));
+            Assert.That(result.Project.MainActivity, Is.EqualTo("Main.xaml"));
+            Assert.That(result.Root, Is.Not.Null);
+            Assert.That(result.Root.FSNodeType, Is.EqualTo(FSNodeType.VsProject));
+            Assert.That(result.Root.Project, Is.SameAs(result.Project));
+        });
+    }
+
+    [Test]
+    public void Load_Sln_WithVbProject_ReturnsSolutionWorkspace()
+    {
+        string dir = CreateTempDir();
+        string vbproj = Path.Combine(dir, "MyVbLib.vbproj");
+        File.WriteAllText(vbproj, LegacyVbproj);
+        string sln = Path.Combine(dir, "Sample.sln");
+        File.WriteAllText(sln, SolutionWithSingleVbProject("MyVbLib", "MyVbLib.vbproj", "{22222222-2222-2222-2222-222222222222}"));
+
+        var result = ProjectLoader.Load(sln);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Success, Is.True, result.Error);
+            Assert.That(result.Solution, Is.Not.Null);
+            Assert.That(result.Solution.Projects, Has.Count.EqualTo(1));
+            Assert.That(result.Solution.Projects[0].Name, Is.EqualTo("MyVbLib"));
+            Assert.That(result.Solution.Projects[0].Format, Is.EqualTo(ProjectFormat.VsProject));
+            Assert.That(result.Root.FSNodeType, Is.EqualTo(FSNodeType.Solution));
+        });
+    }
+
+    [Test]
     public void Load_Sln_ReturnsSolutionWorkspaceWithProjects()
     {
         string dir = CreateTempDir();
@@ -111,6 +169,25 @@ public class ProjectLoaderTests
                "VisualStudioVersion = 17.0.31903.59\r\n" +
                "MinimumVisualStudioVersion = 10.0.40219.1\r\n" +
                "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"" + projectName + "\", \"" + csprojRelativePath + "\", \"" + projectGuid + "\"\r\n" +
+               "EndProject\r\n" +
+               "Global\r\n" +
+               "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n" +
+               "\t\tDebug|Any CPU = Debug|Any CPU\r\n" +
+               "\tEndGlobalSection\r\n" +
+               "\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\r\n" +
+               "\t\t" + projectGuid + ".Debug|Any CPU.ActiveCfg = Debug|Any CPU\r\n" +
+               "\t\t" + projectGuid + ".Debug|Any CPU.Build.0 = Debug|Any CPU\r\n" +
+               "\tEndGlobalSection\r\n" +
+               "EndGlobal\r\n";
+    }
+
+    private static string SolutionWithSingleVbProject(string projectName, string vbprojRelativePath, string projectGuid)
+    {
+        return "Microsoft Visual Studio Solution File, Format Version 12.00\r\n" +
+               "# Visual Studio Version 17\r\n" +
+               "VisualStudioVersion = 17.0.31903.59\r\n" +
+               "MinimumVisualStudioVersion = 10.0.40219.1\r\n" +
+               "Project(\"{F184B08F-C81C-45F6-A57F-5ABD9991F28F}\") = \"" + projectName + "\", \"" + vbprojRelativePath + "\", \"" + projectGuid + "\"\r\n" +
                "EndProject\r\n" +
                "Global\r\n" +
                "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n" +

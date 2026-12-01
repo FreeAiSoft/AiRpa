@@ -119,7 +119,13 @@ namespace RPA.Core.Workflow
 
         private static Assembly OnAssemblyResolve(object sender, ResolveEventArgs args)
         {
-            Log.Loading($"[Designer] запрос зависимости: «{args?.Name}»", (int)RpaCommon.Enums.LogLevel.Trace);
+            // RPA — штатная хозяйская сборка: при каждом резолве она шумит трассой запроса,
+            // поэтому запрос не логируем (ошибки в catch ниже по-прежнему пишутся).
+            string simpleName = args?.Name?.Split(',')[0];
+            if (!string.Equals(simpleName, "RPA", StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Loading($"[Designer] запрос зависимости: «{args?.Name}»", (int)RpaCommon.Enums.LogLevel.Trace);
+            }
 
             try
             {
@@ -225,10 +231,32 @@ namespace RPA.Core.Workflow
                 return loaded;
             }
 
+            // Сателлитная сборка (X.resources) живёт рядом с уже загруженной базовой сборкой X, а не в
+            // lib-каталогах пакетов. Разрешаем её до общего поиска, чтобы не сыпать Warning'ами и чтобы
+            // ResourceManager нашёл локализацию активностей (например, ru-RU для Activities.Debug).
+            if (simpleName.EndsWith(".resources", StringComparison.OrdinalIgnoreCase))
+            {
+                Assembly satellite = ResolveSatelliteAssembly(fullName, simpleName);
+                if (satellite != null)
+                {
+                    return satellite;
+                }
+
+                // ResourceManager штатно откатывается на нейтральные ресурсы: это не ошибка.
+                Log.Loading(
+                    $"[Designer] сателлит «{simpleName}» не найден — используется нейтральная локализация.",
+                    (int)RpaCommon.Enums.LogLevel.Trace);
+                return null;
+            }
+
             // Хозяйские сборки студии из пакетов не подменяем (та же защита, что у RobotAssemblyResolver).
             if (IsHostOwnedAssemblyName(simpleName))
             {
-                Log.Loading($"[Designer] зависимость «{simpleName}» — сборка хоста, из пакетов не подменяется.", (int)RpaCommon.Enums.LogLevel.Trace);
+                // RPA — штатная хозяйская сборка: резолв завершается «как есть», без шума в логе.
+                if (!string.Equals(simpleName, "RPA", StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Loading($"[Designer] зависимость «{simpleName}» — сборка хоста, из пакетов не подменяется.", (int)RpaCommon.Enums.LogLevel.Trace);
+                }
                 return null;
             }
 
@@ -279,6 +307,132 @@ namespace RPA.Core.Workflow
                 (int)RpaCommon.Enums.LogLevel.Warn);
 
             return null;
+        }
+
+        /// <summary>
+        /// Разрешает сателлитную (локализационную) сборку <c>X.resources</c> рядом с уже загруженной
+        /// базовой сборкой <c>X</c>: <c>&lt;dir&gt;\&lt;culture&gt;\&lt;simpleName&gt;.dll</c>, где <c>dir</c> — каталог,
+        /// из которого базовая сборка была загружена. Для сборок, загруженных из байтов
+        /// (<c>Assembly.Load(byte[])</c>, у них пустой <see cref="Assembly.Location"/>), каталог берётся
+        /// из реестра <see cref="RememberAssemblyDirectory"/>.
+        /// Возвращает <c>null</c>, если базовая сборка не загружена или сателлит не найден.
+        /// </summary>
+        private static Assembly ResolveSatelliteAssembly(string fullName, string simpleName)
+        {
+            string baseName = simpleName.Substring(0, simpleName.Length - ".resources".Length);
+            Assembly baseAssembly = FindLoaded(baseName);
+            if (baseAssembly == null)
+            {
+                return null;
+            }
+
+            string baseDirectory = null;
+            try
+            {
+                baseDirectory = Path.GetDirectoryName(baseAssembly.Location);
+            }
+            catch (Exception)
+            {
+                baseDirectory = null;
+            }
+
+            if (string.IsNullOrWhiteSpace(baseDirectory))
+            {
+                baseDirectory = GetRememberedAssemblyDirectory(baseName);
+            }
+
+            if (string.IsNullOrWhiteSpace(baseDirectory))
+            {
+                return null;
+            }
+
+            string culture;
+            try
+            {
+                culture = new AssemblyName(fullName).CultureName;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+
+            // ru-RU -> сначала ru-RU, затем ru (та же цепочка фолбэка, что и у ResourceManager).
+            foreach (string candidateCulture in GetCultureCandidates(culture))
+            {
+                string candidate = Path.Combine(baseDirectory, candidateCulture, simpleName + ".dll");
+                if (!File.Exists(candidate))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Assembly satellite = LoadWithoutDuplicating(candidate);
+                    Log.Loading(
+                        $"[Designer] сателлит «{simpleName}» загружен из «{candidate}».",
+                        (int)RpaCommon.Enums.LogLevel.Trace);
+                    return satellite;
+                }
+                catch (Exception ex)
+                {
+                    Log.Loading(
+                        $"[Designer] не удалось загрузить сателлит «{candidate}» для «{simpleName}»: {ErrorText.Of(ex)}",
+                        (int)RpaCommon.Enums.LogLevel.Error);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Возвращает цепочку культур для фолбэка сателлита: «ru-RU» → «ru» → конец.</summary>
+        private static IEnumerable<string> GetCultureCandidates(string culture)
+        {
+            if (string.IsNullOrWhiteSpace(culture))
+            {
+                yield break;
+            }
+
+            yield return culture;
+
+            int dash = culture.IndexOf('-');
+            if (dash > 0)
+            {
+                yield return culture.Substring(0, dash);
+            }
+        }
+
+        /// <summary>
+        /// Реестр каталогов сборок, загруженных из байтов: их <see cref="Assembly.Location"/> пуст,
+        /// поэтому каталог сателлита приходится запоминать отдельно.
+        /// </summary>
+        private static readonly Dictionary<string, string> LoadedAssemblyDirectories =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Запоминает каталог, из которого сборка была загружена, для поиска её сателлитов.</summary>
+        internal static void RememberAssemblyDirectory(string simpleName, string directory)
+        {
+            if (string.IsNullOrWhiteSpace(simpleName) || string.IsNullOrWhiteSpace(directory))
+            {
+                return;
+            }
+
+            lock (LoadedAssemblyDirectories)
+            {
+                LoadedAssemblyDirectories[simpleName] = directory;
+            }
+        }
+
+        private static string GetRememberedAssemblyDirectory(string simpleName)
+        {
+            if (string.IsNullOrWhiteSpace(simpleName))
+            {
+                return null;
+            }
+
+            lock (LoadedAssemblyDirectories)
+            {
+                return LoadedAssemblyDirectories.TryGetValue(simpleName, out string directory) ? directory : null;
+            }
         }
 
         /// <summary>
