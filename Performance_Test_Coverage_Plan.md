@@ -53,3 +53,20 @@
 6. **Отложенные финализации.** `LoadBreakpoints`/`SetVariablesStyle`/
    `InitializeVariableDesignerTracking`/`SaveAfterLoad` не выполняются синхронно до первого
    кадра вкладки (там, где они не нужны для отрисовки).
+
+## Добавить (часть C плана исправлений)
+
+Стражи по редактору кода/XAML:
+
+1. **Фоновое чтение файла.** В `CmdOpenInCodeEditor`/`CodeDocument.Load` чтение `File.ReadAllText`
+   вынесено через `Task.Run`; на UI-потоке — только создание вкладки и `CodeDocument.FromText`.
+2. **Скелет вкладки до содержимого.** `MainView.AddCodeDocumentTab` создаёт вкладку и кольцо до
+   создания/наполнения `CodeEditorView` (не только для WF-дизайнера).
+3. **`OpenDocumentTimer` для редактора кода.** Метки `[OpenDocument]` пишутся в `CmdOpenInCodeEditor`
+   и `AddCodeDocumentTab` на этапах чтения, сериализации дизайнера и инициализации редактора.
+4. **Фоновая сериализация дизайнера.** Переключение «дизайнер → код» (`designer.Flush()`/`designer.Text`)
+   не выполняется синхронно на UI-потоке до показа вкладки.
+5. **Отложенная свёртка.** `RefreshFoldings`/`UpdateFoldings` не выполняется синхронно до первого
+   кадра вкладки (там, где свёртка не нужна для отрисовки текста).
+6. **Без повторного чтения.** Повторное открытие уже открытого кода идёт через `ActivateCodeDocument`
+   без `CodeDocument.Load`/`AddCodeDocumentTab`.

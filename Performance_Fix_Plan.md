@@ -144,17 +144,86 @@
 оставить как единый путь и для ручного `WorkflowOpen`, и для MCP/агентских вызовов; убедиться,
 что повторное открытие мгновенное (без повторной загрузки).
 
-## 5. Критерии приёмки
+## 5. Часть C — Ускорение открытия редактора кода/XAML (новое)
+
+### C.0. Текущие пути открытия
+
+Редактор кода/XAML открывается через `Main.CmdTryLoadFile` → `Main.CmdOpenInCodeEditor`
+(`AiRpaStudio\Models\Main.cs`) для расширений, поддерживаемых `CodeLanguageProvider`
+(`.xaml`, `.cs`, `.json`, `.xml`, `.xshd`, `.config`). Внутри:
+
+1. **Повторное открытие** — если код уже открыт, `MainView.ActivateCodeDocument` активирует
+   существующую вкладку (без повторного чтения).
+2. **Файл открыт в дизайнере** — `designer.Flush()` + `designer.Text` (синхронная сериализация
+   XAML-буфера) → `CodeDocument.FromText`, затем замена вкладки (`BeginReplaceDesignerTab` +
+   `DetachDesignerForCodeView`).
+3. **Файл не открыт** — `CodeDocument.Load(filePath)` = `File.ReadAllText` синхронно на UI-потоке.
+4. `OpenCodeDocuments.Add(...)` синхронно поднимает `CollectionChanged` →
+   `MainView.AddCodeDocumentTab` (`AiRpaStudio\Views\MainView.xaml.cs`), где на UI-потоке:
+   - `new CodeEditorView()` → `InitializeComponent()` (AvalonEdit: `TextEditor`/`TextArea`/`SearchPanel`);
+   - `view.LoadDocument(document)` → `editor.Text = Document.Text`, `ApplyLanguage`
+     (`StudioEditorTheme.Apply`: первый вызов для языка читает XSHD → `XmlDocument` →
+     `HighlightingLoader.Load`; далее кэш) и `RefreshFoldings`
+     (`XmlFoldingStrategy.UpdateFoldings` для XAML/XML);
+   - создание `LayoutDocument`, binding заголовка, подписки, активация.
+
+В отличие от WF-дизайнера, у редактора кода нет ни меток `[OpenDocument]`, ни скелета вкладки
+с кольцом, ни фоновой подготовки. Чтение файла, сериализация буфера дизайнера и вся
+инициализация AvalonEdit (включая подсветку и свёртку) выполняются синхронно до появления
+вкладки — это и есть причина «замерзания» при открытии редактора кода/XAML.
+
+### C.1. Замер открытия редактора кода (`OpenDocumentTimer`)
+Распространить метки `[OpenDocument]` на ветки `CmdOpenInCodeEditor` и `AddCodeDocumentTab`:
+`CodeDocument.Load`/`File.ReadAllText`, `designer.Flush`/`designer.Text`, `new CodeEditorView`,
+`LoadDocument`/`ApplyLanguage`, `RefreshFoldings`, `AddCodeDocumentTab`. Дизайнер и редактор
+кода измеряются одним форматом — только так видно «до/после» для обеих веток.
+
+### C.2. Скелет вкладки + кольцо для редактора кода
+Создавать вкладку (заголовок + `ProgressBar`-кольцо, как в package-aware ветке дизайнера) сразу,
+а `CodeEditorView` и его содержимое подключать после готовности. Сейчас `AddCodeDocumentTab`
+создаёт и наполняет `CodeEditorView` до добавления вкладки в `docGroup`.
+
+### C.3. Фоновая подготовка содержимого
+Вынести из UI-потока: `File.ReadAllText` (в `CodeDocument.Load`), сериализацию
+`designer.Flush()`/`designer.Text` при переключении «дизайнер → код». На UI-потоке оставить
+только то, что требует WPF-потока: создание `CodeEditorView` и установку `editor.Text`/темы после
+фонового получения текста. Для крупных файлов `editor.Text = ...` и первый расчёт свёртки также
+тяжёлые — рассмотреть перенос первой свёртки (не подсветки) на первый кадр вкладки.
+
+### C.4. Отложить подсветку/свёртку до первого кадра
+`ApplyLanguage` → `StudioEditorTheme.Apply` (первый прогон читает XSHD) и `RefreshFoldings`
+(`UpdateFoldings`) сейчас выполняются до первого рендера. Подсветку оставить немедленной, а
+первую свёртку перенести на `DispatcherPriority.ApplicationIdle`/`Loaded` вкладки, чтобы не
+задерживать появление вкладки.
+
+### C.5. Кэш подсветки уже есть — проверить hot-path
+`StudioEditorTheme.GetDefinition` кэширует по ключу «язык|тема», `CodeLanguageProvider.GetLanguageForExtension`
+дёшев. Убедиться, что первое открытие документа не повторяет дорогую загрузку XSHD повторно
+(кэш заполняется один раз при первом `Apply`), и что повторное открытие того же языка мгновенно.
+
+### C.6. Переиспользование открытого редактора
+Повторное открытие уже открытого кода идёт через `ActivateCodeDocument` — закрепить как единый
+путь и убедиться, что не происходит повторного `CodeDocument.Load`/`AddCodeDocumentTab`.
+
+### C.7. Переключение «дизайнер ↔ код» без лишней сериализации
+`OpenXamlDesigner` (код → дизайнер) и `CmdOpenInCodeEditor` (дизайнер → код) уже переиспользуют
+ту же вкладку (`BeginReplaceCodeTab`/`BeginReplaceDesignerTab`). Убедиться, что перенос буфера
+(`designer.Text`) не сериализует дизайнер повторно и не блокирует UI-поток.
+
+## 6. Критерии приёмки
 
 - Каркас главного окна виден не позже текущих ~1.2 с; интерактивность не блокируется
   `InitializeControls` более чем на ~200 мс после показа каркаса.
 - Открытие вкладки WF-дизайнера: вкладка с кольцом появляется сразу; UI-поток не замирает
   дольше ~100 мс на одну вкладку; содержимое подключается после фоновой подготовки.
 - Повторное открытие уже открытого файла — мгновенная активация без повторной загрузки.
+- Открытие редактора кода/XAML: вкладка появляется сразу; чтение файла с диска и сериализация
+  буфера дизайнера не выполняются синхронно на UI-потоке; UI-поток не замирает дольше ~100 мс
+  на одну вкладку.
 - Замеры фиксируются в `log.txt` (`[Startup]` и `[OpenDocument]`), по ним видно улучшение
   «до/после».
 
-## 6. Тестовое покрытие
+## 7. Тестовое покрытие
 
 Что нельзя проверить прогоном — фиксируется стражами по исходникам. Полный перечень —
 см. `Performance_Test_Coverage_Plan.md`.
@@ -162,7 +231,7 @@
 Ключевые существующие стражи: `StartupPerformanceGuardTests`, `NuGetStartupLazinessTests`,
 `PaletteDiskCacheTests`, `DesignerDependencyLoadingTests`.
 
-## 7. Открытые вопросы / решения
+## 8. Открытые вопросы / решения
 
 - **Компиляция C#-выражений при открытии** (`CompileExpressions = true`) — дорогая. Проверить,
   можно ли отложить валидацию выражений до первого кадра/первого редактирования, не ломая
