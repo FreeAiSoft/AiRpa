@@ -11,7 +11,7 @@ namespace AiRpaStudio.Tests.Generation;
 
 /// <summary>
 /// Дисковый кэш палитры (<c>PaletteDiskCache</c>, п. 3.1
-/// <c>StartupPerformance_Fix_Plan.md</c>): ключ, roundtrip, инвалидация и холодный старт реестра.
+/// <c>Performance_Fix_Plan.md</c>): ключ, roundtrip, инвалидация и холодный старт реестра.
 /// </summary>
 [TestFixture]
 public class PaletteDiskCacheTests

@@ -12,7 +12,7 @@ namespace RPA.Core.Generation
 {
     /// <summary>
     /// Дисковый кэш метаданных палитры для холодного старта
-    /// (план <c>StartupPerformance_Fix_Plan.md</c>, п. 3.1).
+    /// (план <c>Performance_Fix_Plan.md</c>, п. 3.1).
     /// <para>
     /// <see cref="ActivityPaletteRegistry"/> на холодном старте платит рефлексией Browser/OS-типов
     /// (~15 с). Этот кэш сериализует уже построенные <see cref="PaletteActivityDescriptor"/> в

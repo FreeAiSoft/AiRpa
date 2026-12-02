@@ -664,7 +664,7 @@ namespace RPA.NuGet.ViewModels
                              + Path.GetFileName(projectPath);
 
                 // Обновления считаются лениво — при первом переходе на вкладку Installed/Updates
-                // (StartupPerformance_Fix_Plan.md, этап 2): при старте не ходим в источник за
+                // (Performance_Fix_Plan.md, этап 2): при старте не ходим в источник за
                 // версиями и метаданными установленных пакетов.
                 return true;
             }

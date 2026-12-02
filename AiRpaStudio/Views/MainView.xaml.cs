@@ -250,7 +250,7 @@ namespace RPA.Views
         {
             if (e.PropertyName == nameof(ProjectManager.ProjectFolder))
             {
-                // Этап 0 (StartupPerformance_Fix_Plan.md): не блокируем появление окна. Тяжёлая
+                // Этап 0 (Performance_Fix_Plan.md): не блокируем появление окна. Тяжёлая
                 // инициализация NuGet-панели (LoadSources → SelectedSource → SearchAsync) и сканирование
                 // активностей пакетов (Assembly.LoadFrom + GetTypes + пересборка палитры) откладываются
                 // до ApplicationIdle — окно успевает отрисоваться до старта дорогой работы.
@@ -319,7 +319,7 @@ namespace RPA.Views
             if (string.IsNullOrWhiteSpace(projectPath) || !File.Exists(projectPath))
                 return;
 
-            // Этап 3 (StartupPerformance_Fix_Plan.md): сканирование пакетных активностей
+            // Этап 3 (Performance_Fix_Plan.md): сканирование пакетных активностей
             // (Assembly.LoadFrom + GetTypes) — это CPU/IO, поэтому выполняется в фоне, а не на
             // UI-потоке. На UI-поток возвращается только результат (Changed), и лишь там
             // пересобирается панель «Активности».
