@@ -176,3 +176,91 @@
 
 [12:55:54:412]  OnClosing: состояние WF-дизайнера перед закрытием окна = Stop.
 
+[15:43:20:336]  [Info] [Designer] EnsureDependencies: C:\Users\Maxxx\source\repos\AI-RPA\RPA-3404\RPA-3404.csproj
+
+[15:43:20:353]  [Info] [Designer] резолвер зависимостей установлен: 0 каталогов, fallback=C:\Users\Maxxx\source\repos\AI-RPA\RPA-3404\packages
+
+[15:43:20:527]  [Trace] [Designer] запрос зависимости: «Activities.Debug»
+
+[15:43:20:529]  [Trace] [Designer] зависимость «Activities.Debug» — сборка хоста, из пакетов не подменяется.
+
+[15:43:20:530]  [Trace] [Designer] запрос зависимости: «Activities.Excel»
+
+[15:43:20:531]  [Warn] [Designer] зависимость «Activities.Excel» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:20:532]  [Trace] [Designer] запрос зависимости: «Activities.SAP»
+
+[15:43:20:532]  [Warn] [Designer] зависимость «Activities.SAP» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:20:533]  [Trace] [Designer] запрос зависимости: «Activities.SharePoint»
+
+[15:43:20:533]  [Warn] [Designer] зависимость «Activities.SharePoint» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:20:533]  [Trace] [Designer] запрос зависимости: «Activities.SAP»
+
+[15:43:20:534]  [Warn] [Designer] зависимость «Activities.SAP» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:20:534]  [Trace] [Designer] запрос зависимости: «Activities.SAP»
+
+[15:43:20:535]  [Warn] [Designer] зависимость «Activities.SAP» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:20:535]  [Trace] [Designer] запрос зависимости: «Activities.Utility»
+
+[15:43:20:536]  [Warn] [Designer] зависимость «Activities.Utility» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:20:566]  [Trace] [Designer] запрос зависимости: «System.Management.Automation.resources, Version=3.0.0.0, Culture=ru-RU, PublicKeyToken=31bf3856ad364e35»
+
+[15:43:20:566]  [Trace] [Designer] зависимость «System.Management.Automation.resources» уже загружена в домен (System.Management.Automation.resources, Version=3.0.0.0, Culture=ru, PublicKeyToken=31bf3856ad364e35).
+
+[15:43:20:566]  [Trace] [Designer] запрос зависимости: «System.Management.Automation.resources, Version=3.0.0.0, Culture=ru-RU, PublicKeyToken=31bf3856ad364e35»
+
+[15:43:20:566]  [Trace] [Designer] зависимость «System.Management.Automation.resources» уже загружена в домен (System.Management.Automation.resources, Version=3.0.0.0, Culture=ru, PublicKeyToken=31bf3856ad364e35).
+
+[15:43:36:789]  [Info] [Designer] EnsureDependencies: C:\Users\Maxxx\source\repos\AI-RPA\RPA-3404\RPA-3404.csproj
+
+[15:43:36:795]  [Info] [Designer] резолвер зависимостей установлен: 0 каталогов, fallback=C:\Users\Maxxx\source\repos\AI-RPA\RPA-3404\packages
+
+[15:43:36:820]  [Trace] [Designer] запрос зависимости: «Activities.Debug»
+
+[15:43:36:821]  [Trace] [Designer] зависимость «Activities.Debug» — сборка хоста, из пакетов не подменяется.
+
+[15:43:36:823]  [Trace] [Designer] запрос зависимости: «Activities.Excel»
+
+[15:43:36:823]  [Warn] [Designer] зависимость «Activities.Excel» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:36:824]  [Trace] [Designer] запрос зависимости: «Activities.SAP»
+
+[15:43:36:824]  [Warn] [Designer] зависимость «Activities.SAP» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:36:825]  [Trace] [Designer] запрос зависимости: «Activities.SharePoint»
+
+[15:43:36:825]  [Warn] [Designer] зависимость «Activities.SharePoint» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:36:825]  [Trace] [Designer] запрос зависимости: «Activities.SAP»
+
+[15:43:36:826]  [Warn] [Designer] зависимость «Activities.SAP» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:36:826]  [Trace] [Designer] запрос зависимости: «Activities.SAP»
+
+[15:43:36:827]  [Warn] [Designer] зависимость «Activities.SAP» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:43:36:827]  [Trace] [Designer] запрос зависимости: «Activities.Utility»
+
+[15:43:36:828]  [Warn] [Designer] зависимость «Activities.Utility» не загружена: файл не найден в каталогах пакетов и fallback.
+
+[15:52:34:911]  [Info] [Designer] EnsureDependencies: C:\Users\Maxxx\source\repos\AI-RPA\RPA-3\RPA-3.csproj
+
+[15:52:34:925]  [Info] [Designer] резолвер зависимостей установлен: 0 каталогов, fallback=C:\Users\Maxxx\source\repos\AI-RPA\RPA-3\packages
+
+[15:52:34:980]  [Trace] [Designer] запрос зависимости: «System.Management.Automation.resources, Version=3.0.0.0, Culture=ru-RU, PublicKeyToken=31bf3856ad364e35»
+
+[15:52:34:981]  [Trace] [Designer] зависимость «System.Management.Automation.resources» уже загружена в домен (System.Management.Automation.resources, Version=3.0.0.0, Culture=ru, PublicKeyToken=31bf3856ad364e35).
+
+[15:52:34:981]  [Trace] [Designer] запрос зависимости: «System.Management.Automation.resources, Version=3.0.0.0, Culture=ru-RU, PublicKeyToken=31bf3856ad364e35»
+
+[15:52:34:982]  [Trace] [Designer] зависимость «System.Management.Automation.resources» уже загружена в домен (System.Management.Automation.resources, Version=3.0.0.0, Culture=ru, PublicKeyToken=31bf3856ad364e35).
+
+[15:52:46:313]  [Info] [Designer] EnsureDependencies: C:\Users\Maxxx\source\repos\AI-RPA\RPA-3\RPA-3.csproj
+
+[15:52:46:318]  [Info] [Designer] резолвер зависимостей установлен: 0 каталогов, fallback=C:\Users\Maxxx\source\repos\AI-RPA\RPA-3\packages
+

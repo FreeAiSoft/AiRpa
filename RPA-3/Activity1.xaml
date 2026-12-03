@@ -1,0 +1,47 @@
+﻿<Activity x:Class="RPA_3.Activity1" 
+          xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" 
+          mc:Ignorable="sap2010"
+          xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+          sap2010:ExpressionActivityEditor.ExpressionActivityEditor="C#"
+          xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+          xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib" 
+          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+          xmlns:local="clr-namespace:RPA_3"
+          xmlns:mca="clr-namespace:Microsoft.CSharp.Activities;assembly=System.Activities"
+          xmlns:s="clr-namespace:System;assembly=mscorlib"
+          xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib">
+  <x:Members>
+    <x:Property Name="InputParams" Type="InArgument(scg:Dictionary(x:String, x:String))" />
+    <x:Property Name="OutputAttachmentsPath" Type="InArgument(x:String)" />
+  </x:Members>
+  <local:Activity1.InputParams>
+    <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)">
+      <mca:CSharpValue x:TypeArguments="scg:Dictionary(x:String, x:String)">new Dictionary&lt;string, string&gt; { { "year", "2026" } }</mca:CSharpValue>
+    </InArgument>
+  </local:Activity1.InputParams>
+  <local:Activity1.OutputAttachmentsPath>
+    <InArgument x:TypeArguments="x:String">
+      <mca:CSharpValue x:TypeArguments="x:String">"C:\\Temp\\out"</mca:CSharpValue>
+    </InArgument>
+  </local:Activity1.OutputAttachmentsPath> 
+    <TextExpression.NamespacesForImplementation>
+        <sco:Collection x:TypeArguments="x:String">
+            <x:String>System</x:String>
+            <x:String>System.Collections.Generic</x:String>
+            <x:String>System.Data</x:String>
+            <x:String>System.Linq</x:String>
+            <x:String>System.Text</x:String>
+        </sco:Collection>
+    </TextExpression.NamespacesForImplementation>
+    <TextExpression.ReferencesForImplementation>
+        <sco:Collection x:TypeArguments="AssemblyReference">
+            <AssemblyReference>mscorlib</AssemblyReference>
+            <AssemblyReference>System</AssemblyReference>
+            <AssemblyReference>System.Core</AssemblyReference>
+            <AssemblyReference>System.Data</AssemblyReference>
+            <AssemblyReference>System.ServiceModel</AssemblyReference>
+            <AssemblyReference>System.Xml</AssemblyReference>
+            <AssemblyReference>System.Xml.Linq</AssemblyReference>
+        </sco:Collection>
+    </TextExpression.ReferencesForImplementation>
+</Activity>

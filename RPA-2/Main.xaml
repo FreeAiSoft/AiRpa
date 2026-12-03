@@ -1,4 +1,4 @@
-﻿<Activity mc:Ignorable="sap sap2010 sads" x:Class="Main"
+﻿<Activity mc:Ignorable="sap sap2010 sads" x:Class="Main" sap2010:WorkflowViewState.IdRef="Main_1"
  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
  xmlns:adm="clr-namespace:Activities.Debug.Main;assembly=Activities.Debug"
  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -29,36 +29,31 @@
       <AssemblyReference>System.Activities</AssemblyReference>
     </sco:Collection>
   </TextExpression.ReferencesForImplementation>
-  <Sequence>
+  <Sequence sap2010:WorkflowViewState.IdRef="Sequence_1">
     <Sequence.Variables>
       <Variable x:TypeArguments="x:String" Name="variable1" />
     </Sequence.Variables>
-    <adm:Logger Exception="{x:Null}" EventLevel="Trace" IsEnabled="True" LogMessage="Begin">
+    <adm:Logger Exception="{x:Null}" EventLevel="Trace" sap2010:WorkflowViewState.IdRef="Logger_1" IsEnabled="True" LogMessage="Begin">
       <adm:Logger.Fields>
         <scg:Dictionary x:TypeArguments="x:String, InArgument" />
       </adm:Logger.Fields>
-      <sap2010:WorkflowViewState.IdRef>Logger_1</sap2010:WorkflowViewState.IdRef>
     </adm:Logger>
     <Delay Duration="[TimeSpan.FromSeconds(7)]" sap2010:WorkflowViewState.IdRef="Delay_1" />
-    <Assign>
+    <Assign sap2010:WorkflowViewState.IdRef="Assign_1">
       <Assign.To>
         <OutArgument x:TypeArguments="x:String">[variable1]</OutArgument>
       </Assign.To>
       <Assign.Value>
         <InArgument x:TypeArguments="x:String">ввв</InArgument>
       </Assign.Value>
-      <sap2010:WorkflowViewState.IdRef>Assign_1</sap2010:WorkflowViewState.IdRef>
     </Assign>
-    <adm:Logger Exception="{x:Null}" EventLevel="Trace" IsEnabled="True" LogMessage="End">
+    <adm:Logger Exception="{x:Null}" EventLevel="Trace" sap2010:WorkflowViewState.IdRef="Logger_2" IsEnabled="True" LogMessage="End">
       <adm:Logger.Fields>
         <scg:Dictionary x:TypeArguments="x:String, InArgument" />
       </adm:Logger.Fields>
-      <sap2010:WorkflowViewState.IdRef>Logger_2</sap2010:WorkflowViewState.IdRef>
     </adm:Logger>
-    <sap2010:WorkflowViewState.IdRef>Sequence_1</sap2010:WorkflowViewState.IdRef>
-    <sads:DebugSymbol.Symbol>dzJDOlxVc2Vyc1xNYXh4eFxzb3VyY2VccmVwb3NcQUktUlBBXFJQQS0yXE1haW4ueGFtbAogAzwOAgEBJAUpEgIBCioFKl0CAQgrBTMOAgEENAU5EgIBAiRVJFwCAQsqFSowAgEJMDAwMwIBBy0xLTwCAQU0VTRaAgED</sads:DebugSymbol.Symbol>
+    <sads:DebugSymbol.Symbol>dzJDOlxVc2Vyc1xNYXh4eFxzb3VyY2VccmVwb3NcQUktUlBBXFJQQS0yXE1haW4ueGFtbAogAzgOAgEBJAUoEgIBCikFKV0CAQgqBTEOAgEEMgU2EgIBAiSAASSHAQIBCykVKTACAQkvMC8zAgEHLDEsPAIBBTKAATKFAQIBAw==</sads:DebugSymbol.Symbol>
   </Sequence>
-  <sap2010:WorkflowViewState.IdRef>Main_1</sap2010:WorkflowViewState.IdRef>
   <sap2010:WorkflowViewState.ViewStateManager>
     <sap2010:ViewStateManager>
       <sap2010:ViewStateData Id="Logger_1" sap:VirtualizedContainerService.HintSize="314,90" />
