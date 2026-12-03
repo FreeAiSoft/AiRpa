@@ -1,7 +1,7 @@
 # Баг: открытие корневого XAML с root-аргументами падает с `Cannot set unknown member 'DynamicActivity.InputParams'`
 
 - **Дата:** 2026-12
-- **Статус:** воспроизведено на реальном проекте, план правки готов, **код не менялся**
+- **Статус:** воспроизведено на реальном проекте; раздел 6.1 применён и проверен (headless-репродукция + 16 loose-тестов)
 - **Проект-репродукция:** `RPA-3\Activity1.xaml` (реальный WF-проект в репозитории)
 - **Затрагиваемые файлы (план):**
   - `AiRpaStudio\Core\Workflow\LooseActivityXamlSchemaContext.cs`
@@ -246,7 +246,7 @@ LOADED OK: System.Activities.ActivityBuilder
 
 ## 6. План правки
 
-> **Код не применялся.** Ниже — предлагаемые изменения для последующей реализации.
+> **Код применён.** Ниже — итоговая реализация (проверена headless-репродукцией и тестами).
 
 ### 6.1. `AiRpaStudio\Core\Workflow\LooseActivityXamlSchemaContext.cs`
 
@@ -263,9 +263,6 @@ internal sealed class LooseActivityXamlType : XamlType
 
     internal LooseActivityXamlType(XamlTypeFacade facade, XamlSchemaContext schemaContext)
         : base(
-            ClrNamespacePrefix + (facade == null
-                ? throw new ArgumentNullException(nameof(facade))
-                : facade.Namespace ?? string.Empty),
             facade == null
                 ? throw new ArgumentNullException(nameof(facade))
                 : facade.Name ?? string.Empty,
@@ -281,7 +278,7 @@ internal sealed class LooseActivityXamlType : XamlType
         return typeof(DynamicActivity);
     }
 
-    // Тип известный (не "unknown"), несмотря на schema-конструктор.
+    // Тип известный (не "unknown"): защищённый конструктор по имени не помечает тип как unknown.
     protected override bool LookupIsUnknown()
     {
         return false;
@@ -303,13 +300,13 @@ internal sealed class LooseActivityXamlType : XamlType
 
 Пояснения:
 
-- Конструктор `XamlType(unknownTypeNamespace, unknownTypeName, typeArguments, schemaContext)`
-  задаёт `Name = facade.Name` и `PreferredXamlNamespace = clr-namespace:<ns>`.
+- Защищённый конструктор `XamlType(string typeName, IList<XamlType>, XamlSchemaContext)`
+  задаёт `Name = facade.Name`, а `GetXamlNamespaces()` задаёт `PreferredXamlNamespace = clr-namespace:<ns>`.
 - `LookupUnderlyingType() = typeof(DynamicActivity)` сохраняет текущее поведение
   (`LooseActivityXamlType` ведёт себя как `DynamicActivity`).
-- `LookupIsUnknown() = false` — тип не «unknown».
-- `GetXamlNamespaces()` дублирует namespace явно (защита от различий между
-  реализациями `XamlType` в .NET Framework 4.8 / .NET Core).
+- `LookupIsUnknown() = false` — страховка; сам protected-конструктор уже даёт `IsUnknown=false` (в отличие от unknown-конструктора).
+- `GetXamlNamespaces()` задаёт namespace явно: именно из него `PreferredXamlNamespace`
+  берёт значение (в .NET Framework 4.8 `PreferredXamlNamespace` не переопределяется).
 - `LookupInvoker()` не меняется: инвокер по-прежнему создаёт `DynamicActivity`
   с `Name = x:Class` и `DisplayName = короткое имя` (нужно для вложенных
   `SubProcessN` и round-trip).

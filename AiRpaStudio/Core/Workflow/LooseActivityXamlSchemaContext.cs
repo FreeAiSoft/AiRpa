@@ -1,6 +1,7 @@
 using System;
 using System.Activities;
 using System.Xaml;
+using System.Collections.Generic;
 using System.Xaml.Schema;
 
 namespace RPA.Core.Workflow
@@ -14,10 +15,36 @@ namespace RPA.Core.Workflow
     {
         private readonly XamlTypeFacade _facade;
 
+        private const string ClrNamespacePrefix = "clr-namespace:";
+
         internal LooseActivityXamlType(XamlTypeFacade facade, XamlSchemaContext schemaContext)
-            : base(typeof(DynamicActivity), schemaContext)
+            : base(
+                facade == null
+                    ? throw new ArgumentNullException(nameof(facade))
+                    : facade.Name ?? string.Empty,
+                Array.Empty<XamlType>(),
+                schemaContext)
         {
-            _facade = facade ?? throw new ArgumentNullException(nameof(facade));
+            _facade = facade;
+        }
+
+        // CLR-тип остаётся DynamicActivity: фасад обязан материализовываться в DynamicActivity.
+        protected override Type LookupUnderlyingType()
+        {
+            return typeof(DynamicActivity);
+        }
+
+        // Тип известный (не "unknown"): защищённый конструктор по имени не помечает тип как unknown.
+        protected override bool LookupIsUnknown()
+        {
+            return false;
+        }
+
+        // Страховка: PreferredXamlNamespace обязан быть clr-namespace:<ns>,
+        // чтобы DynamicActivityXamlReader.IsXClassName увидел <local:Activity1.Prop>.
+        public override IList<string> GetXamlNamespaces()
+        {
+            return new[] { ClrNamespacePrefix + (_facade.Namespace ?? string.Empty) };
         }
 
         protected override XamlTypeInvoker LookupInvoker()

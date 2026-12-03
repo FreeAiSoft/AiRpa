@@ -27,7 +27,7 @@ public class AgentToolkitVersionGuardTests
             .FirstOrDefault(e => e.Name.LocalName == "AgentToolkitVersion");
 
         Assert.That(property, Is.Not.Null, "Directory.Build.props должен объявлять AgentToolkitVersion");
-        Assert.That(property.Value.Trim(), Is.EqualTo("1.24.1.20"),
+        Assert.That(property.Value.Trim(), Is.EqualTo("1.26.1"),
             "единая версия AgentToolkit должна быть зафиксирована (floating 1.* ломает restore при недоступном nuget.org)");
     }
 
