@@ -11,6 +11,7 @@ using System.Windows.Data;
 using AvalonDock.Layout;
 using RPA.Converters;
 using RPA.Core;
+using RPA.Logging;
 using RPA.ViewModels;
 using RPA.Views;
 
@@ -59,6 +60,7 @@ namespace RPA.Helpers
 
         internal void AddDocument(WorkflowDesigner workflowDesigner)
         {
+            OpenDocumentTimer.Mark("DocGroupHelper.AddDocument: начало");
             FrameworkElement workflowDesignerView = (FrameworkElement)workflowDesigner.View;
             ((FrameworkElement)workflowDesigner.PropertyInspectorView).Loaded += WorkflowDesignerView_Loaded;
             // Поверхность дизайнера (F-04) темизируется после загрузки: шаблон DesignerView
@@ -179,6 +181,7 @@ namespace RPA.Helpers
             docDocument.IsSelected = true;
             docDocument.Closed += DocClosed;
             docDocument.IsSelectedChanged += DocDocument_IsSelectedChanged;
+            OpenDocumentTimer.Mark("DocGroupHelper.AddDocument: вкладка добавлена");
         }
 
         private void WorkflowDesignerView_Loaded(object sender, RoutedEventArgs e)

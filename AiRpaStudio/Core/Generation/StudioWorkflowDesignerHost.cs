@@ -30,7 +30,7 @@ namespace RPA.Core.Generation
             Action<string> log = null)
         {
             _designer = designer ?? CustomWfDesigner.GetInstance();
-            _load = load ?? ((path, registry, text) => LoadActivityToDesignerHelper.LoadActivityToDesigner(path, registry, text));
+            _load = load ?? ((path, registry, text) => LoadActivityToDesignerHelper.LoadActivityToDesigner(path, registry, text, loadInBackground: true));
             _log = log;
         }
 

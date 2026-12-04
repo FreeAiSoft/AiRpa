@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.Versioning;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.CSharp.Activities;
 using RPA.Core;
 using RPA.CSharpExpressionEditor;
@@ -40,6 +41,7 @@ namespace RPA.Helpers
     {
         private static int _expressionEditorRegistered;
         private static int _designerMetadataRegistered;
+        private static Task _designerMetadataRegistration;
 
         /// <summary>
         /// Настраивает дизайнер перед загрузкой документа. Идемпотентна: повторный вызов безопасен.
@@ -56,6 +58,10 @@ namespace RPA.Helpers
             {
                 throw new ArgumentNullException(nameof(designer));
             }
+
+            // Метаданные дизайнера регистрируются в фоне при старте студии (Main.Run); здесь ждём
+            // завершения, чтобы стандартные активности получили свои вьюхи до первой загрузки XAML.
+            EnsureDesignerMetadataRegistered();
 
             // VB-проекты: C#-редактор выражений не регистрируется и не публикуется — ExpressionTextBox
             // использует штатный inline-редактор (обычный TextBox без IntelliSense).
@@ -110,6 +116,39 @@ namespace RPA.Helpers
 
             new DesignerMetadata().Register();
         }
+        /// <summary>
+        /// Запускает регистрацию метаданных дизайнера в фоне (<see cref="Task.Run"/>), чтобы
+        /// <c>new DesignerMetadata().Register()</c> не блокировал UI-поток при старте.
+        /// Регистрация статическая и общепроцессная; её завершение гарантируется в
+        /// <see cref="Configure"/> вызовом <see cref="EnsureDesignerMetadataRegistered"/>.
+        /// </summary>
+        internal static void StartDesignerMetadataRegistration()
+        {
+            if (_designerMetadataRegistration != null)
+            {
+                return;
+            }
+
+            _designerMetadataRegistration = Task.Run(() => RegisterDesignerMetadata());
+        }
+
+        /// <summary>
+        /// Гарантирует, что метаданные дизайнера зарегистрированы, до создания/загрузки дизайнера.
+        /// Если фоновая регистрация ещё не запускалась (стенды, тесты, headless) — выполняется
+        /// синхронно через идемпотентный <see cref="RegisterDesignerMetadata"/>.
+        /// </summary>
+        private static void EnsureDesignerMetadataRegistered()
+        {
+            Task registration = _designerMetadataRegistration;
+            if (registration == null)
+            {
+                RegisterDesignerMetadata();
+                return;
+            }
+
+            registration.GetAwaiter().GetResult();
+        }
+
 
         /// <summary>
         /// Регистрирует Roslyn-редактор выражений для языка «C#». Регистрация статическая и

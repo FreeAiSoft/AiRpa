@@ -100,9 +100,9 @@ namespace RPA.Models
         public override void Run()
         {
             StartupTimer.Mark("Main.Run: начало");
-            //associates all of the basic activities with their designers, call only here
-            new DesignerMetadata().Register();
-            StartupTimer.Mark("Main.Run: DesignerMetadata().Register()");
+            // Регистрация метаданных дизайнера (вьюхи стандартных активностей WF) запускается в фоне, чтобы не блокировать UI-поток; завершение гарантируется в WfDesignerEnvironment.Configure.
+            WfDesignerEnvironment.StartDesignerMetadataRegistration();
+            StartupTimer.Mark("Main.Run: DesignerMetadata().Register() (запущено в фоне)");
             SetLanguage();
             StartupTimer.Mark("Main.Run: SetLanguage()");
             _ = AppSettings.GetInstance();
@@ -554,6 +554,8 @@ namespace RPA.Models
                 return;
             }
 
+            OpenDocumentTimer.Begin("CmdOpenInCodeEditor: начало");
+
             if (!File.Exists(filePath))
             {
                 ShowDialogMessage(LocalizeHelper.Get("lang_msg_open_file_error", "File not found"));
@@ -563,6 +565,7 @@ namespace RPA.Models
             CodeDocument existing = OpenCodeDocuments.FirstOrDefault(
                 d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
 
+            OpenDocumentTimer.Mark("CmdOpenInCodeEditor: поиск уже открытого код-документа");
             if (existing != null)
             {
                 (ViewModel?.View as MainView)?.ActivateCodeDocument(filePath);
@@ -579,8 +582,10 @@ namespace RPA.Models
                 string xamlText = null;
                 try
                 {
+                    OpenDocumentTimer.Mark("CmdOpenInCodeEditor: designer.Flush()");
                     designer.Flush();
                     xamlText = designer.Text;
+                    OpenDocumentTimer.Mark("CmdOpenInCodeEditor: designer.Text сериализован");
                 }
                 catch (Exception ex)
                 {
@@ -595,6 +600,7 @@ namespace RPA.Models
                     // Не показываем пустой редактор — открываем исходный XAML с диска в той же вкладке,
                     // а «зомби-дизайнер», оставшийся в модели после неудачной загрузки, отсоединяем.
                     CodeDocument diskDocument = CodeDocument.Load(filePath);
+                    OpenDocumentTimer.Mark("CmdOpenInCodeEditor: CodeDocument.Load (пустой буфер дизайнера)");
                     view?.BeginReplaceDesignerTab(filePath);
                     CustomWfDesigner.DetachDesignerForCodeView(filePath);
                     OpenCodeDocuments.Add(diskDocument);
@@ -602,6 +608,7 @@ namespace RPA.Models
                 }
 
                 CodeDocument document = CodeDocument.FromText(filePath, xamlText, designer.IsEdited);
+                OpenDocumentTimer.Mark("CmdOpenInCodeEditor: CodeDocument.FromText (буфер дизайнера)");
                 view?.BeginReplaceDesignerTab(filePath);
                 CustomWfDesigner.DetachDesignerForCodeView(filePath);
                 OpenCodeDocuments.Add(document);
@@ -612,11 +619,14 @@ namespace RPA.Models
             if (CustomWfDesigner.UnsavedDocumentBuffers.TryGet(filePath, out stashed))
             {
                 OpenCodeDocuments.Add(CodeDocument.FromText(filePath, stashed.Text, isDirty: true));
+                OpenDocumentTimer.Mark("CmdOpenInCodeEditor: перенос несохранённого буфера");
                 _ = CustomWfDesigner.UnsavedDocumentBuffers.Remove(filePath);
                 return;
             }
 
-            OpenCodeDocuments.Add(CodeDocument.Load(filePath));
+            CodeDocument loaded = CodeDocument.Load(filePath);
+            OpenDocumentTimer.Mark("CmdOpenInCodeEditor: CodeDocument.Load (диск) завершён");
+            OpenCodeDocuments.Add(loaded);
         }
 
         /// <summary>

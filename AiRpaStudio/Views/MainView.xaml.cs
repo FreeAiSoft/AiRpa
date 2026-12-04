@@ -131,6 +131,7 @@ namespace RPA.Views
             LogViewerControl = new LogControlLibrary.Controls.LogViewerControl();
             // Этапы загрузки выводятся в панель «Log» (только [Startup]-метки; остальной журнал — log.txt).
             StartupTimer.Attach(message => LogViewerControl.AddLog(LogControlLibrary.Models.LogLevel.Info, message));
+            OpenDocumentTimer.Attach(message => LogViewerControl.AddLog(LogControlLibrary.Models.LogLevel.Info, message));
             // Единый канал «файл + панель» для загрузки внешних активностей и их зависимостей:
             // RPA.Logging.Log.Loading пишет в файл и сюда; маршалинг обязателен — события приходят с фоновых потоков.
             RPA.Logging.Log.ControlSink = (level, message) =>
@@ -150,6 +151,7 @@ namespace RPA.Views
             localsModel = new LocalsModel();
             LocalsControl localsControl = new LocalsControl { DataContext = localsModel };
             localsBorder = new Border { Child = localsControl };
+            StartupTimer.Mark("MainView: InitializeControls: лёгкий каркас панелей");
             RPA.Core.DesignerErrorReporter.Captured += OnDesignerErrorCaptured;
             RPA.Core.DesignerErrorReporter.SendRequested += OnDesignerErrorSendRequested;
             // Route chat diagnostics to the studio log (viewed via LogControlLibrary).
@@ -159,8 +161,8 @@ namespace RPA.Views
             RPA.NuGet.Services.NuGetLog.Sink = message => Log.Write(message);
             // The chat resolves the current project folder for agent tools + MSBuild feedback.
             Chat.Services.ChatEnvironment.SolutionPathProvider = () => ProjectManager.GetInstance().ProjectFolder;
-            // Каталог активностей для агента (AG-01): строится из тех же типов, что и панель «Активности».
-            Chat.Services.ChatEnvironment.ActivityCatalog = Core.Workflow.StudioActivityCatalog.Default;
+            // Каталог активностей для агента (AG-01) больше не строится здесь синхронно:
+            // первый прогон палитры/каталога перенесён в фон (RefreshActivityPaletteAsync → InstallActivityCatalog).
             // Структура процесса для агента (AG-03): дерево активностей с адресами, аргументами и ошибками WF.
             Chat.Services.ChatEnvironment.WorkflowOutline = Core.Workflow.StudioWorkflowOutlineService.Default;
             // Мост правок открытого процесса (AG-02): пачки правок модели конструктора с историей отмены.
@@ -181,6 +183,7 @@ namespace RPA.Views
             // Структура открытого документа важнее файла: правки AG-02 живут в модели до сохранения.
             Core.Workflow.StudioWorkflowOutlineService.LiveOutlineSource = (path, depth, includeArguments) =>
                 Chat.Services.ChatEnvironment.WorkflowEditing.GetLiveOutline(path, depth, includeArguments);
+            StartupTimer.Mark("MainView: InitializeControls: среда чата/агента");
 
             // Theme: the studio window follows the chat theme (single source of truth).
             // Порядок смены темы задан явно: студия пересобирает палитру Studio.* (ThemeApplying)
@@ -204,6 +207,7 @@ namespace RPA.Views
                     Mode = BindingMode.TwoWay
                 });
 
+            StartupTimer.Mark("MainView: InitializeControls: тема");
             nuGetPanel = new NuGet.Views.NuGetPanel();
             // Выбор источника пакетов персистится на воркспейс: панель не знает про студию и настройки,
             // поэтому хост подключает чтение/запись через хуки.
@@ -244,6 +248,7 @@ namespace RPA.Views
             // После install/uninstall пакета перечитываем References и активности в палитре.
             nuGetPanel.ViewModel.ProjectChanged += OnNuGetProjectChanged;
             _ = nuGetPanel.SetProjectFolder(ProjectManager.GetInstance().ProjectFolder);
+            StartupTimer.Mark("MainView: InitializeControls: NuGet-панель");
         }
 
         private void OnProjectManagerPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -1283,8 +1288,11 @@ namespace RPA.Views
 
         private void AddCodeDocumentTab(CodeDocument document)
         {
+            OpenDocumentTimer.Mark("MainView.AddCodeDocumentTab: начало");
             CodeEditorView view = new CodeEditorView();
+            OpenDocumentTimer.Mark("MainView.AddCodeDocumentTab: new CodeEditorView");
             view.LoadDocument(document);
+            OpenDocumentTimer.Mark("MainView.AddCodeDocumentTab: LoadDocument + ApplyLanguage + RefreshFoldings");
 
             bool replaceDesigner = !string.IsNullOrEmpty(_codeReplacesDesignerPath)
                 && string.Equals(_codeReplacesDesignerPath, document.FilePath, StringComparison.OrdinalIgnoreCase);
@@ -1325,6 +1333,7 @@ namespace RPA.Views
 
             layoutDocument.IsSelected = true;
             layoutDocument.IsActive = true;
+            OpenDocumentTimer.Mark("MainView.AddCodeDocumentTab: вкладка добавлена");
         }
         private void CloseCodeDocumentTab(string filePath)
         {

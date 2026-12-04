@@ -17,6 +17,7 @@ using RPA.Core;
 using RPA.Core.Services;
 using RPA.Chat.Services.Workflow;
 using RPA.Core.Workflow;
+using RPA.Logging;
 
 namespace RPA.Helpers
 {
@@ -28,8 +29,9 @@ namespace RPA.Helpers
         /// <param name="sourceFile">Workflow FileName</param>
         /// <param name="looseTypeRegistry">Реестр вложенных XAML-активностей для loose-загрузки (<c>null</c> — штатный путь).</param>
         /// <param name="xamlText">Текст XAML для загрузки из памяти (буфер редактора кода); <c>null</c> — читать файл с диска.</param>
-        internal static WorkflowDesignerEx LoadActivityToDesigner(string sourceFile, WorkflowTypeRegistry looseTypeRegistry = null, string xamlText = null)
+        internal static WorkflowDesignerEx LoadActivityToDesigner(string sourceFile, WorkflowTypeRegistry looseTypeRegistry = null, string xamlText = null, bool loadInBackground = false)
         {
+            OpenDocumentTimer.Begin("LoadActivityToDesigner: начало");
             if (string.IsNullOrWhiteSpace(sourceFile)
                 || !sourceFile.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)
                 || !File.Exists(sourceFile))
@@ -39,18 +41,27 @@ namespace RPA.Helpers
 
             // проверяем не загружена ли уже активность в какой-либо дизайнер
             WorkflowDesignerEx workflowDesignerEx = GetDesignerByFile(sourceFile);
+            OpenDocumentTimer.Mark("LoadActivityToDesigner: GetDesignerByFile");
 
             if (workflowDesignerEx == null)
             {
                 string projectFilePath = FindProjectFilePath();
                 bool isVisualBasic = IsVisualBasicWorkflow(projectFilePath, sourceFile, xamlText);
+                OpenDocumentTimer.Mark("LoadActivityToDesigner: FindProjectFilePath + IsVisualBasicWorkflow");
 
                 workflowDesignerEx = CreateDesigner(sourceFile, looseTypeRegistry, isVisualBasic);
                 AddDesignerToStudio(workflowDesignerEx);
+                OpenDocumentTimer.Mark("LoadActivityToDesigner: CreateDesigner + AddDocument (вкладка)");
 
 
 
-                if (looseTypeRegistry != null && projectFilePath != null && HasPackagesConfig(projectFilePath))
+                if (loadInBackground)
+                {
+                    // Единый фоновый путь для всех веток открытия: вкладка уже показана с кольцом,
+                    // чтение XAML и подготовка зависимостей идут в фоне, Load возвращается на UI-поток.
+                    BeginBackgroundLoad(workflowDesignerEx, sourceFile, projectFilePath, xamlText, looseTypeRegistry);
+                }
+                else if (looseTypeRegistry != null && projectFilePath != null && HasPackagesConfig(projectFilePath))
                 {
                     // Loose-путь тоже может использовать внешние NuGet-активности
                     // (clr-namespace:...;assembly=...): зависимости пакетов готовятся в фоне,
@@ -61,8 +72,11 @@ namespace RPA.Helpers
                 {
                     // Нет packages.config: открываем loose синхронно, без подготовки зависимостей.
                     LooseXamlDesignerLoader.Open(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
+                    OpenDocumentTimer.Mark("LoadActivityToDesigner: LooseXamlDesignerLoader.Open");
                     RegenerateMappings(workflowDesignerEx);
+                    OpenDocumentTimer.Mark("LoadActivityToDesigner: RegenerateMappings");
                     FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
+                    OpenDocumentTimer.Mark("LoadActivityToDesigner: FinalizeAfterLoad");
                 }
                 else if (projectFilePath != null && HasPackagesConfig(projectFilePath))
                 {
@@ -81,17 +95,39 @@ namespace RPA.Helpers
                         DesignerErrorReporter.Report(DesignerErrorCapture.Capture(sourceFile, ex));
                         throw;
                     }
+                    OpenDocumentTimer.Mark("LoadActivityToDesigner: LoadStandard");
 
                     RegenerateMappings(workflowDesignerEx);
+                    OpenDocumentTimer.Mark("LoadActivityToDesigner: RegenerateMappings");
                     FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
+                    OpenDocumentTimer.Mark("LoadActivityToDesigner: FinalizeAfterLoad");
                 }
             }
             else
             {
+                // Документ уже открывается в фоне: вкладка догрузится сама, финализировать нечего.
+                if (workflowDesignerEx.IsDependencyLoading)
+                {
+                    return workflowDesignerEx;
+                }
+
                 FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
+                OpenDocumentTimer.Mark("LoadActivityToDesigner: FinalizeAfterLoad (уже открыт)");
             }
 
             return workflowDesignerEx;
+        }
+
+        private static void SaveAfterLoadIfNeeded(WorkflowDesignerEx workflowDesignerEx, string sourceFile, WorkflowTypeRegistry looseTypeRegistry, string xamlText)
+        {
+            // Сохранение после загрузки (нормализация XAML) не должно ломать открытие воркфлоу:
+            // файл может быть занят другим процессом (OneDrive, антивирус, индексатор, вторая копия
+            // студии, ранее открытый StreamReader) — раньше необработанный IOException из Save
+            // всплывал наружу и ронял отладчик в CustomWfDesigner.WorkflowOpen().
+            if (looseTypeRegistry == null && !IsInsideWorkflowProject(sourceFile) && xamlText == null)
+            {
+                SaveAfterLoad(workflowDesignerEx, sourceFile);
+            }
         }
 
         private static WorkflowDesignerEx CreateDesigner(string sourceFile, WorkflowTypeRegistry looseTypeRegistry, bool isVisualBasic)
@@ -163,27 +199,168 @@ namespace RPA.Helpers
             }
         }
 
-        private static void FinalizeAfterLoad(WorkflowDesignerEx workflowDesignerEx, string sourceFile, WorkflowTypeRegistry looseTypeRegistry, string xamlText)
+        private static void FinalizeAfterLoad(WorkflowDesignerEx workflowDesignerEx, string sourceFile, WorkflowTypeRegistry looseTypeRegistry, string xamlText, bool deferHeavyWork = false)
         {
-            SetCurrentWorkflowFile(workflowDesignerEx);
-            LoadBreakpoints(workflowDesignerEx, sourceFile);
             SetVariablesStyle(workflowDesignerEx);
 
             // Инициализировать отслеживание VariableDesigner
             workflowDesignerEx.DesignerVariableContextMenuService.InitializeVariableDesignerTracking();
 
-            // Добавить ссылку на netstandard.dll
-            //EnsureNetstandardReference(workflowDesignerEx);
-
-            // Сохранение после загрузки (нормализация XAML) не должно ломать открытие воркфлоу:
-            // файл может быть занят другим процессом (OneDrive, антивирус, индексатор, вторая копия
-            // студии, ранее открытый StreamReader) — раньше необработанный IOException из Save
-            // всплывал наружу и ронял отладчик в CustomWfDesigner.WorkflowOpen().
-            if (looseTypeRegistry == null && !IsInsideWorkflowProject(sourceFile) && xamlText == null)
+            if (deferHeavyWork)
             {
-                SaveAfterLoad(workflowDesignerEx, sourceFile);
+                DeferHeavyFinalization(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
+            }
+            else
+            {
+                SetCurrentWorkflowFile(workflowDesignerEx);
+                LoadBreakpoints(workflowDesignerEx, sourceFile);
+                SaveAfterLoadIfNeeded(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
             }
         }
+
+
+
+
+        private static void DeferHeavyFinalization(WorkflowDesignerEx workflowDesignerEx, string sourceFile, WorkflowTypeRegistry looseTypeRegistry, string xamlText)
+        {
+            RunOnUiThread(() =>
+            {
+                SetCurrentWorkflowFile(workflowDesignerEx);
+                LoadBreakpoints(workflowDesignerEx, sourceFile);
+
+                if (looseTypeRegistry == null && !IsInsideWorkflowProject(sourceFile) && xamlText == null)
+                {
+                    SaveAfterLoadInBackground(workflowDesignerEx, sourceFile);
+                }
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        private static void SaveAfterLoadInBackground(WorkflowDesignerEx workflowDesignerEx, string sourceFile)
+        {
+            // Сериализация остаётся на UI-потоке (дизайнер привязан к диспетчеру), а запись на диск
+            // уходит в фон — нормализация не должна задерживать первый кадр вкладки.
+            string xamlText;
+            try
+            {
+                workflowDesignerEx.Flush();
+                xamlText = workflowDesignerEx.Text;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ErrorText.Of(ex));
+                return;
+            }
+
+            _ = System.Threading.Tasks.Task.Run(() => WriteTextAfterLoad(sourceFile, xamlText));
+        }
+
+        private static void WriteTextAfterLoad(string sourceFile, string xamlText)
+        {
+            const int attempts = 3;
+
+            for (int attempt = 1; attempt <= attempts; attempt++)
+            {
+                try
+                {
+                    File.WriteAllText(sourceFile, xamlText);
+                    return;
+                }
+                catch (Exception ex) when (!(ex is IOException) && !(ex is UnauthorizedAccessException))
+                {
+                    throw;
+                }
+                catch (Exception) when (attempt < attempts)
+                {
+                    System.Threading.Thread.Sleep(100 * attempt);
+                }
+                catch (Exception ex)
+                {
+                    CustomWfDesigner.GetInstance().Log(
+                        $"Воркфлоу {sourceFile} загружен, но не пересохранён: файл занят другим процессом или доступен только для чтения — {ErrorText.Of(ex)}",
+                        (int)RpaCommon.Enums.LogLevel.Warn);
+                }
+            }
+        }
+
+        private static void BeginBackgroundLoad(
+            WorkflowDesignerEx workflowDesignerEx,
+            string sourceFile,
+            string projectFilePath,
+            string xamlText,
+            WorkflowTypeRegistry looseTypeRegistry)
+        {
+            workflowDesignerEx.IsDependencyLoading = true;
+            OpenDocumentTimer.Mark("BeginBackgroundLoad: подготовка (фон) запущена");
+            Trace($"[Designer] файл «{sourceFile}»: фоновая подготовка документа");
+
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                string preparedText = xamlText;
+                try
+                {
+                    if (preparedText == null)
+                    {
+                        preparedText = File.ReadAllText(sourceFile);
+                        OpenDocumentTimer.Mark("BeginBackgroundLoad: XAML прочитан с диска");
+                    }
+
+                    if (projectFilePath != null && HasPackagesConfig(projectFilePath))
+                    {
+                        NuGetActivityPaletteLoader.EnsureDependencies(projectFilePath);
+                        OpenDocumentTimer.Mark("BeginBackgroundLoad: EnsureDependencies завершён");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Error($"[Designer] фоновая подготовка «{sourceFile}» не удалась: {ErrorText.Of(ex)}");
+                    // Если прочитать текст в фоне не удалось, дизайнер прочитает файл сам на UI-потоке
+                    // и вернёт ту же ошибку штатным путём.
+                    preparedText = xamlText;
+                }
+
+                return preparedText;
+            }).ContinueWith(prepareTask =>
+            {
+                string preparedText = prepareTask.IsFaulted || prepareTask.IsCanceled
+                    ? xamlText
+                    : prepareTask.Result;
+
+                RunOnUiThread(() =>
+                {
+                    try
+                    {
+                        Trace($"[Designer] подготовка завершена, открываю XAML «{sourceFile}»");
+                        OpenDocumentTimer.Mark("BeginBackgroundLoad: Load на UI-потоке");
+
+                        if (looseTypeRegistry != null)
+                        {
+                            LooseXamlDesignerLoader.Open(workflowDesignerEx, sourceFile, looseTypeRegistry, preparedText);
+                        }
+                        else
+                        {
+                            LoadStandard(workflowDesignerEx, sourceFile, preparedText);
+                        }
+
+                        OpenDocumentTimer.Mark("BeginBackgroundLoad: Load завершён");
+                        RegenerateMappings(workflowDesignerEx);
+                        FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText, deferHeavyWork: true);
+                        OpenDocumentTimer.Mark("BeginBackgroundLoad: FinalizeAfterLoad");
+                        Trace($"[Designer] XAML загружен: «{sourceFile}»");
+                    }
+                    catch (Exception ex)
+                    {
+                        Error($"[Designer] загрузка XAML не удалась «{sourceFile}»: {ErrorText.Of(ex)}");
+                        DesignerErrorReporter.Report(DesignerErrorCapture.Capture(sourceFile, ex));
+                    }
+                    finally
+                    {
+                        workflowDesignerEx.IsDependencyLoading = false;
+                    }
+                });
+            }, System.Threading.Tasks.TaskScheduler.Default);
+        }
+
+
 
         private static void BeginPackageAwareLoad(
             WorkflowDesignerEx workflowDesignerEx,
@@ -193,6 +370,7 @@ namespace RPA.Helpers
             WorkflowTypeRegistry looseTypeRegistry)
         {
             workflowDesignerEx.IsDependencyLoading = true;
+            OpenDocumentTimer.Mark("BeginPackageAwareLoad: EnsureDependencies (фон) запущен");
             Trace($"[Designer] файл «{sourceFile}»: ожидание зависимостей проекта «{projectFilePath}»");
 
             _ = System.Threading.Tasks.Task.Run(() =>
@@ -200,6 +378,7 @@ namespace RPA.Helpers
                 try
                 {
                     NuGetActivityPaletteLoader.EnsureDependencies(projectFilePath);
+                    OpenDocumentTimer.Mark("BeginPackageAwareLoad: EnsureDependencies завершён");
                 }
                 catch (Exception ex)
                 {
@@ -212,6 +391,7 @@ namespace RPA.Helpers
                     try
                     {
                         Trace($"[Designer] зависимости готовы, открываю XAML «{sourceFile}»");
+                        OpenDocumentTimer.Mark("BeginPackageAwareLoad: Load на UI-потоке");
 
                         if (looseTypeRegistry != null)
                         {
@@ -222,8 +402,10 @@ namespace RPA.Helpers
                             LoadStandard(workflowDesignerEx, sourceFile, xamlText);
                         }
 
+                        OpenDocumentTimer.Mark("BeginPackageAwareLoad: Load завершён");
                         RegenerateMappings(workflowDesignerEx);
                         FinalizeAfterLoad(workflowDesignerEx, sourceFile, looseTypeRegistry, xamlText);
+                        OpenDocumentTimer.Mark("BeginPackageAwareLoad: FinalizeAfterLoad");
                         Trace($"[Designer] XAML загружен: «{sourceFile}»");
                     }
                     catch (Exception ex)
@@ -249,6 +431,20 @@ namespace RPA.Helpers
             }
 
             dispatcher.BeginInvoke(action);
+        }
+
+        private static void RunOnUiThread(Action action, System.Windows.Threading.DispatcherPriority priority)
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+            {
+                action();
+                return;
+            }
+
+            // Даже на UI-потоке откладываем до указанного приоритета: ApplicationIdle означает
+            // «после первого кадра», а не «немедленно».
+            dispatcher.BeginInvoke(priority, action);
         }
 
         private static void Trace(string message)

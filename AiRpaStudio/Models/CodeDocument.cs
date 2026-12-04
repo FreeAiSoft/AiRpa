@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using Agent.Mvvm;
 using RPA.Helpers;
+using RPA.Logging;
 
 namespace RPA.Models
 {
@@ -76,7 +77,9 @@ namespace RPA.Models
                 throw new FileNotFoundException("File not found.", path);
             }
 
+            OpenDocumentTimer.Mark("CodeDocument.Load: File.ReadAllText");
             string content = File.ReadAllText(path);
+            OpenDocumentTimer.Mark("CodeDocument.Load: файл прочитан");
             return new CodeDocument
             {
                 filePath = path,
