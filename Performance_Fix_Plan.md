@@ -106,28 +106,28 @@
 `OpenXamlDesigner`, `OpenCodeDocument`) и переключение «дизайнер ↔ код» через
 `DetachDesignerForCodeView` / `TakeReplaceableCodeTab` / `BeginReplaceCodeTab`.
 
-### B.1. Замер открытия документа (`OpenDocumentTimer`)
-Добавить замер этапов открытия документа по аналогии со `StartupTimer`: `[OpenDocument]`
-метки вокруг `LoadActivityToDesigner`, веток загрузки, `EnsureDependencies`, `Load`,
-финализаций и `AddDocument`. Без цифр «до/после» ускорение нельзя подтвердить.
+### B.1. Замер открытия документа (`OpenDocumentTimer`) — реализовано
+`OpenDocumentTimer` (`AiRpaStudio\Logging\OpenDocumentTimer.cs`) реализован и подключён:
+метки `[OpenDocument]` расставлены вокруг `LoadActivityToDesigner` (все ветки), `EnsureDependencies`,
+финализаций, `AddDocument`, `CmdOpenInCodeEditor`, `CodeDocument.Load` и `AddCodeDocumentTab`. Осталось снять «до/после».
 
-### B.2. Скелет вкладки + кольцо для всех путей
-Сейчас скелет с кольцом есть только в package-aware ветке. Распространить подход на все ветки:
-вкладка (заголовок + кольцо прогресса) создаётся сразу, а `View` дизайнера подключается после
-загрузки. Синхронные ветки (штатная и loose-без-пакетов) держат UI-поток до полной загрузки —
-это и есть основная причина «замерзания» при открытии.
+### B.2. Скелет вкладки + кольцо для всех путей — частично
+Вкладка (заголовок + `ProgressBar`-кольцо) создаётся до загрузки для всех путей:
+`DocGroupHelper.AddDocument` всегда добавляет `loadingOverlay`, привязанный к
+`WorkflowDesignerEx.IsDependencyLoading`. Но `IsDependencyLoading = true` выставляют только
+`BeginBackgroundLoad` (путь `DesignerOpenService`/`StudioWorkflowDesignerHost`) и `BeginPackageAwareLoad`; штатная и loose-без-пакетов ветки остаются синхронными. Осталось направить все ветки через фоновый путь (B.3).
 
-### B.3. Фоновая подготовка документа
-Вынести из UI-потока: чтение XAML-текста, десериализацию/прогрев типов, `EnsureDependencies`.
-На UI-потоке оставить только то, что требует WPF/WF-потока: `Text + Load`/привязка `View`
-и финализации, зависящие от визуального дерева. Package-aware ветка уже делает половину
-(фоновая подготовка зависимостей) — обобщить на чтение и парсинг XAML.
+### B.3. Фоновая подготовка документа — частично
+`BeginBackgroundLoad` уже выносит в фон чтение XAML с диска и `EnsureDependencies`, а на
+UI-поток возвращает только `Text + Load`/`LooseXamlDesignerLoader.Open` и финализации.
+Но он вызывается только при `loadInBackground: true`, то есть через `DesignerOpenService`
+(`StudioWorkflowDesignerHost`). Прямые вызовы `LoadActivityToDesigner` (`TrackHandler`, `ActivityRunner`, загрузка главной активности, `WorkflowNewCSharp`) идут синхронно. Осталось перевести их на `loadInBackground: true`/`OpenOrActivate` и убрать синхронные ветки.
 
-### B.4. Отложить финализации на первый кадр вкладки
-`FinalizeAfterLoad` делает `SetCurrentWorkflowFile`, `LoadBreakpoints`, `SetVariablesStyle`,
-`InitializeVariableDesignerTracking` и (для файлов вне проекта) `SaveAfterLoad`. Часть из них
-не нужна до первого рендера вкладки — перенести на `DispatcherPriority.ApplicationIdle` /
-`Loaded`, а запись `SaveAfterLoad` — в фон.
+### B.4. Отложить финализации на первый кадр вкладки — частично
+`FinalizeAfterLoad(..., deferHeavyWork: true)` уже откладывает `SetCurrentWorkflowFile` и
+`LoadBreakpoints` на `DispatcherPriority.ApplicationIdle`, а `SaveAfterLoad` разбивает на
+`Flush`/`Text` на UI-потоке и `File.WriteAllText` в фоне (`DeferHeavyFinalization`,
+`SaveAfterLoadInBackground`). Это применяется в фоновом пути `BeginBackgroundLoad`; синхронные ветки ещё зовут `FinalizeAfterLoad(deferHeavyWork: false)`. После перевода всех путей на фон убрать их и проверить `SetVariablesStyle`/`InitializeVariableDesignerTracking`.
 
 ### B.5. Кэш реестров и зависимостей
 `WorkflowTypeRegistry` уже кэшируется на проект (`GetLooseRegistryFor`). Аналогично кэшировать
@@ -167,16 +167,16 @@
      (`XmlFoldingStrategy.UpdateFoldings` для XAML/XML);
    - создание `LayoutDocument`, binding заголовка, подписки, активация.
 
-В отличие от WF-дизайнера, у редактора кода нет ни меток `[OpenDocument]`, ни скелета вкладки
-с кольцом, ни фоновой подготовки. Чтение файла, сериализация буфера дизайнера и вся
-инициализация AvalonEdit (включая подсветку и свёртку) выполняются синхронно до появления
+В отличие от WF-дизайнера, у редактора кода уже есть метки `[OpenDocument]`, но пока нет
+скелета вкладки с кольцом и фоновой подготовки. Чтение файла, сериализация буфера дизайнера
+и инициализация AvalonEdit (включая подсветку и свёртку) выполняются синхронно до появления
 вкладки — это и есть причина «замерзания» при открытии редактора кода/XAML.
 
-### C.1. Замер открытия редактора кода (`OpenDocumentTimer`)
-Распространить метки `[OpenDocument]` на ветки `CmdOpenInCodeEditor` и `AddCodeDocumentTab`:
-`CodeDocument.Load`/`File.ReadAllText`, `designer.Flush`/`designer.Text`, `new CodeEditorView`,
-`LoadDocument`/`ApplyLanguage`, `RefreshFoldings`, `AddCodeDocumentTab`. Дизайнер и редактор
-кода измеряются одним форматом — только так видно «до/после» для обеих веток.
+### C.1. Замер открытия редактора кода (`OpenDocumentTimer`) — реализовано
+Метки `[OpenDocument]` уже расставлены в `CmdOpenInCodeEditor`, `CodeDocument.Load` и
+`MainView.AddCodeDocumentTab` на этапах чтения, сериализации дизайнера и инициализации
+редактора. Дизайнер и редактор кода измеряются одним форматом; осталось снять «до/после».
+
 
 ### C.2. Скелет вкладки + кольцо для редактора кода
 Создавать вкладку (заголовок + `ProgressBar`-кольцо, как в package-aware ветке дизайнера) сразу,
@@ -240,3 +240,80 @@
   или делать её фоновой/отложенной.
 - **Методология замера** — принять `OpenDocumentTimer` как единый формат меток открытия
   документа (аналогично `[Startup]`).
+
+## 9. Статус и порядок работ
+
+### 9.1. Сводный статус
+
+| Пункт | Статус | Что осталось |
+|---|---|---|
+| A.0–A.4 — быстрый скелет, кэши рефлексии, ленивый NuGet, палитра в фоне, асинхронный проект | ✅ готово | закреплено стражами `StartupPerformanceGuardTests`, `NuGetStartupLazinessTests`, `PaletteDiskCacheTests` |
+| A: разбор `InitializeControls()` (~1 с) | 🔲 осталось | профилировать, вынести тяжёлое за первый кадр/в фон |
+| A: отложенный подъём раскладки (`PrepareLayout`/`AttachPreparedLayout`) | 🔲 проверить | убедиться, что десериализация идёт в staging `DockingManager` |
+| B.1 `OpenDocumentTimer` | ✅ готово | снять цифры «до/после» |
+| B.2 скелет вкладки + кольцо для всех путей | 🟡 частично | направить все ветки на фоновый путь |
+| B.3 фоновая подготовка документа | 🟡 частично | перевести прямые вызовы `LoadActivityToDesigner` на `loadInBackground: true`/`OpenOrActivate` |
+| B.4 отложенные финализации | 🟡 частично | убрать синхронные ветки, проверить `SetVariablesStyle`/`InitializeVariableDesignerTracking` |
+| B.5 кэш `EnsureDependencies` на проект | 🔲 осталось | кэш в `NuGetActivityPaletteLoader`, сброс при смене проекта |
+| B.6 индекс дизайнеров по пути | 🔲 осталось | словарь `LoadedFile -> designer` вместо линейного обхода |
+| B.7 `OpenOrActivate` — единый путь открытия/активации | ✅ готово | — |
+| C.1 `OpenDocumentTimer` для редактора кода | ✅ готово | снять цифры «до/после» |
+| C.2 скелет вкладки + кольцо редактора кода | 🔲 осталось | реструктурировать `MainView.AddCodeDocumentTab` |
+| C.3 фоновая подготовка содержимого | 🔲 осталось | `File.ReadAllText`/`designer.Flush`/`designer.Text` в фон |
+| C.4 отложенная свёртка | 🔲 осталось | `RefreshFoldings`/`UpdateFoldings` на `ApplicationIdle`/`Loaded` |
+| C.5 кэш подсветки | 🔲 проверить | hot-path первого и повторного открытия языка |
+| C.6 переиспользование открытого редактора | ✅ готово | `ActivateCodeDocument` без повторного чтения |
+| C.7 переключение «дизайнер ↔ код» | 🟡 частично | проверить отсутствие повторной сериализации буфера |
+
+### 9.2. Порядок работ
+
+**P0 — WF-дизайнер (закрыть «замерзание» при открытии):**
+
+1. Перевести все прямые вызовы `LoadActivityToDesignerHelper.LoadActivityToDesigner` на
+   `loadInBackground: true` либо на `DesignerOpenService.OpenOrActivate`, чтобы единый
+   `BeginBackgroundLoad` обслуживал штатный, loose- и package-aware пути. Файлы:
+   `AiRpaStudio\Helpers\TrackHandler.cs`, `AiRpaStudio\Core\ActivityRunner.cs`,
+   `AiRpaStudio\Core\CustomWfDesigner.cs` (`WorkflowNewCSharp`, загрузка главной активности).
+   Страж: зафиксировать, что все вызовы идут через фоновый путь.
+2. Добавить кэш результата `NuGetActivityPaletteLoader.EnsureDependencies(projectFilePath)`
+   на проект (аналог `GetLooseRegistryFor`), сбрасывать при смене проекта. Файл:
+   `AiRpaStudio\Core\Workflow\NuGetActivityPaletteLoader.cs`. Страж: повторный вызов для того
+   же проекта не выполняется.
+3. Заменить линейный `GetDesignerByFile`/`GetDesignerByFileIgnoreCase` в `CustomWfDesigner`
+   на словарь `LoadedFile -> designer`, инвалидируемый по
+   `WorkflowDesigners.CollectionChanged`. Страж: горячий путь не содержит `FirstOrDefault`
+   по коллекции дизайнеров.
+4. Снять `[OpenDocument]`-замеры «до/после» из `log.txt` и зафиксировать их в разделе 2.
+
+**P1 — редактор кода/XAML:**
+
+5. Реструктурировать `MainView.AddCodeDocumentTab`: сначала вкладка (заголовок + кольцо),
+   затем фоновое получение текста и подключение `CodeEditorView`. Файл:
+   `AiRpaStudio\Views\MainView.xaml.cs`. Страж: `CodeEditorView` не создаётся до добавления
+   вкладки.
+6. Вынести `File.ReadAllText` (в `CodeDocument.Load`) и сериализацию
+   `designer.Flush()`/`designer.Text` (в `CmdOpenInCodeEditor`) в фон; на UI-потоке —
+   только `CodeDocument.FromText`, создание вкладки и `editor.Text`/тема. Файлы:
+   `AiRpaStudio\Models\CodeDocument.cs`, `AiRpaStudio\Models\Main.cs`.
+7. Перенести первый расчёт свёртки (`RefreshFoldings`/`XmlFoldingStrategy.UpdateFoldings`)
+   на `DispatcherPriority.ApplicationIdle`/`Loaded` вкладки; подсветку оставить немедленной.
+8. Проверить кэш подсветки (`StudioEditorTheme.GetDefinition`) и повторное открытие того же
+   языка: XSHD загружается один раз.
+
+**P2 — старт студии:**
+
+9. Профилировать `MainView.InitializeControls()` (~1 с) и вынести за первый кадр/в фон всё,
+   что не нужно для отрисовки каркаса (`DesignerMetadata().Register()`, первый синхронный
+   прогон каталога/палитры, `ChatHostView`, тема).
+10. Проверить отложенный подъём раскладки: `PrepareLayout()` читает и десериализует в
+    staging `DockingManager`, `AttachPreparedLayout()` поднимает её после первого кадра.
+
+### 9.3. Чек-лист готовности
+
+- [ ] Все пути открытия WF-дизайнера проходят через `BeginBackgroundLoad` (кольцо
+      `IsDependencyLoading` видно при каждой загрузке).
+- [ ] `EnsureDependencies` не выполняется повторно для уже подготовленного проекта.
+- [ ] `GetDesignerByFile*` не обходит коллекцию `WorkflowDesigners` линейно.
+- [ ] Вкладка редактора кода/XAML появляется до чтения файла и инициализации AvalonEdit.
+- [ ] `log.txt` содержит `[OpenDocument]`-метки «до/после» для обеих веток.
+- [ ] Стражи из `Performance_Test_Coverage_Plan.md` добавлены и проходят.

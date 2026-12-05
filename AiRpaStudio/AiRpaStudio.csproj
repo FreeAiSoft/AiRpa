@@ -55,11 +55,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AgentToolkit" Version="$(AgentToolkitVersion)" />
+    <PackageReference Include="AgentToolkit" Version="1.26.2" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="AgentToolkit.Wpf" Version="$(AgentToolkitVersion)" />
+    <PackageReference Include="AgentToolkit.Wpf" Version="1.26.2" />
     <!-- AgentToolkit.Wpf использует NAudio.WinMM (MicrophoneSettingsView.BuildDeviceItems),
          но не объявляет эту зависимость в своём nuspec. Явная ссылка гарантирует, что
          NAudio.WinMM.dll и NAudio.Core.dll попадают в выходную папку и не падает FileNotFoundException. -->
