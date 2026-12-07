@@ -425,4 +425,19 @@
   <data name="lang_save" xml:space="preserve">
     <value>Сохранить</value>
   </data>
+  <data name="lang_main_builtin_activities" xml:space="preserve">
+    <value>Встроенные активности…</value>
+  </data>
+  <data name="lang_main_builtin_activities_tooltip" xml:space="preserve">
+    <value>Настроить загрузку встроенных активностей студии</value>
+  </data>
+  <data name="lang_builtin_activities_title" xml:space="preserve">
+    <value>Встроенные активности</value>
+  </data>
+  <data name="lang_builtin_activities_label" xml:space="preserve">
+    <value>При выключении встроенные библиотеки (Activities.Flow, Activities.Debug, Activities.OS) не загружаются в палитру и могут подменяться внешними пакетами или сборками из выходной папки робота.</value>
+  </data>
+  <data name="lang_builtin_activities_checkbox" xml:space="preserve">
+    <value>Загружать встроенные активности</value>
+  </data>
 </root>

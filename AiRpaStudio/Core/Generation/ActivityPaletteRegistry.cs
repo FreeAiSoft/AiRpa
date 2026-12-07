@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Activities;
 using System.Activities.Statements;
 using System.Collections.Generic;
@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Resources;
 using System.Runtime.CompilerServices;
 using RPA.Logging;
+using RPA.Helpers;
 
 namespace RPA.Core.Generation
 {
@@ -1314,6 +1315,8 @@ namespace RPA.Core.Generation
             var categories = new List<ActivityPaletteCategory>(BuiltinCategories());
             Log.Write($"[Palette] BuiltinCategories: +{sw.ElapsedMilliseconds} ms, категорий={categories.Count}");
 
+            if (StudioSettings.LoadBuiltinActivities)
+            {
             foreach (string assemblyName in LibraryAssemblyNames)
             {
                 long before = sw.ElapsedMilliseconds;
@@ -1323,6 +1326,7 @@ namespace RPA.Core.Generation
                 {
                     categories.Add(category);
                 }
+            }
             }
 
             categories.AddRange(CreatedLibraries);
@@ -1340,6 +1344,11 @@ namespace RPA.Core.Generation
         private static void EnsureStudioLibrariesLoaded()
         {
             LoadAssemblySafe("System.Activities");
+
+            if (!StudioSettings.LoadBuiltinActivities)
+            {
+                return;
+            }
             foreach (string assemblyName in LibraryAssemblyNames)
             {
                 LoadAssemblySafe(assemblyName);

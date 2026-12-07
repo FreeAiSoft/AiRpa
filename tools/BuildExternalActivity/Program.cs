@@ -10,24 +10,53 @@ namespace BuildExternalActivity
     /// Точка входа <c>BuildExternalActivity.exe</c>.
     /// <para>
     /// Собирает тестовую внешнюю активность <c>Activities.ExternalActivitiyTest</c> и её
-    /// транзитивные зависимости (<c>ExternalTestCalc</c> + четыре листа-операции), затем
-    /// упаковывает каждый проект в отдельный <c>.nupkg</c>. Активность не входит в
-    /// <c>AiRpa.sln</c>, поэтому инструмент собирает и пакует её отдельно, вызывая MSBuild и
-    /// nuget.exe как внешние процессы. Никакого UI и ожидания ввода.
+    /// транзитивные зависимости (<c>ExternalTestCalc</c> + четыре листа-операции), а также
+    /// базовую библиотеку <c>ActivityLibraryBase</c>, и упаковывает каждый проект в отдельный
+    /// <c>.nupkg</c>. Внешняя активность не входит в <c>AiRpa.sln</c>, поэтому инструмент
+    /// собирает и пакует её отдельно, вызывая MSBuild и nuget.exe как внешние процессы.
+    /// Никакого UI и ожидания ввода.
     /// </para>
     /// </summary>
     internal static class Program
     {
-        /// <summary>Проекты, которые пакуются после сборки (в порядке зависимостей).</summary>
-        private static readonly string[] PackableNuspecs =
+        /// <summary>Версия пакета <c>ActivityLibraryBase</c>, которую ждёт <c>RPA-2\packages.config</c>.</summary>
+        private const string ActivityLibraryBasePackageVersion = "1.0.0.82";
+
+        /// <summary>Проект <c>ActivityLibraryBase</c>, который собирается и пакуется вместе с внешней активностью.</summary>
+        private const string ActivityLibraryBaseProject = "ActivityLibraryBase\\ActivityLibraryBase.csproj";
+
+        /// <summary>Пакеты, которые пакуются после сборки (в порядке зависимостей).</summary>
+        /// <remarks>
+        /// У <c>ActivityLibraryBase</c> версия задаётся явно (<see cref="ActivityLibraryBasePackageVersion"/>),
+        /// чтобы <c>RPA-2</c> восстановил ровно ту версию, что прописана в его <c>packages.config</c>.
+        /// Остальные пакеты берут версию из своих <c>.nuspec</c>.
+        /// </remarks>
+        private static readonly PackablePackage[] PackableNuspecs =
         {
-            "Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestAdd\\ExternalTestAdd.nuspec",
-            "Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestSubtract\\ExternalTestSubtract.nuspec",
-            "Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestMultiply\\ExternalTestMultiply.nuspec",
-            "Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestDivide\\ExternalTestDivide.nuspec",
-            "Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestCalc\\ExternalTestCalc.nuspec",
-            "Activities.ExternalActivitiyTest\\Activities.ExternalActivitiyTest.nuspec"
+            new PackablePackage("Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestAdd\\ExternalTestAdd.nuspec"),
+            new PackablePackage("Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestSubtract\\ExternalTestSubtract.nuspec"),
+            new PackablePackage("Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestMultiply\\ExternalTestMultiply.nuspec"),
+            new PackablePackage("Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestDivide\\ExternalTestDivide.nuspec"),
+            new PackablePackage("Activities.ExternalActivitiyTest\\Dependencies\\ExternalTestCalc\\ExternalTestCalc.nuspec"),
+            new PackablePackage("Activities.ExternalActivitiyTest\\Activities.ExternalActivitiyTest.nuspec"),
+            new PackablePackage("ActivityLibraryBase\\ActivityLibraryBase.nuspec", ActivityLibraryBasePackageVersion)
         };
+
+        /// <summary>Один упаковываемый пакет: путь к <c>.nuspec</c> и необязательная явная версия.</summary>
+        private sealed class PackablePackage
+        {
+            public PackablePackage(string nuspec, string version = null)
+            {
+                Nuspec = nuspec;
+                Version = version;
+            }
+
+            /// <summary>Относительный путь к <c>.nuspec</c> от корня репозитория.</summary>
+            public string Nuspec { get; }
+
+            /// <summary>Явная версия пакета; <c>null</c> — версия из <c>.nuspec</c>.</summary>
+            public string Version { get; }
+        }
 
         private static int Main(string[] args)
         {
@@ -87,24 +116,22 @@ namespace BuildExternalActivity
                     return (int)BuildExitCode.NuGetNotFound;
                 }
 
-                string outDir = Path.GetFullPath(options.OutputPath).TrimEnd('\\', '/');
+                string outDir = ResolveOutputDirectory(options.OutputPath, repositoryRoot);
 
-                Console.WriteLine("Сборка внешней активности «" + projectPath + "» (конфигурация " + options.Configuration + ").");
+                Console.WriteLine("Сборка проектов: внешняя активность «" + projectPath + "» и «" + ActivityLibraryBaseProject + "» (конфигурация " + options.Configuration + ").");
                 Console.WriteLine("MSBuild: " + msbuild);
                 Console.WriteLine();
 
-                string buildArgs = Quote(projectPath)
-                    + " /nologo /m /v:minimal"
-                    + " /p:Configuration=" + options.Configuration;
-
-                int buildExit = Run(msbuild, buildArgs, out string buildOutput);
-                Console.WriteLine(buildOutput);
-
-                if (buildExit != 0)
+                foreach (string project in new[] { projectPath, Path.Combine(repositoryRoot, ActivityLibraryBaseProject) })
                 {
-                    Console.Error.WriteLine("Сборка не удалась (код " + buildExit + ").");
+                    int buildExit = BuildProject(msbuild, project, options.Configuration);
 
-                    return (int)BuildExitCode.BuildFailed;
+                    if (buildExit != 0)
+                    {
+                        Console.Error.WriteLine("Сборка не удалась: " + project + " (код " + buildExit + ").");
+
+                        return (int)BuildExitCode.BuildFailed;
+                    }
                 }
 
                 Directory.CreateDirectory(outDir);
@@ -113,9 +140,9 @@ namespace BuildExternalActivity
                 Console.WriteLine("nuget: " + nuget);
                 Console.WriteLine();
 
-                foreach (string relativeNuspec in PackableNuspecs)
+                foreach (PackablePackage package in PackableNuspecs)
                 {
-                    string nuspec = Path.Combine(repositoryRoot, relativeNuspec);
+                    string nuspec = Path.Combine(repositoryRoot, package.Nuspec);
 
                     if (!File.Exists(nuspec))
                     {
@@ -129,12 +156,17 @@ namespace BuildExternalActivity
                         + " -OutputDirectory " + Quote(outDir)
                         + " -NonInteractive";
 
+                    if (!string.IsNullOrWhiteSpace(package.Version))
+                    {
+                        packArgs += " -Version " + package.Version;
+                    }
+
                     int packExit = Run(nuget, packArgs, out string packOutput);
                     Console.WriteLine(packOutput);
 
                     if (packExit != 0)
                     {
-                        Console.Error.WriteLine("Упаковка не удалась: " + relativeNuspec + " (код " + packExit + ").");
+                        Console.Error.WriteLine("Упаковка не удалась: " + package.Nuspec + " (код " + packExit + ").");
 
                         return (int)BuildExitCode.PackFailed;
                     }
@@ -175,6 +207,19 @@ namespace BuildExternalActivity
 
                 return process.ExitCode;
             }
+        }
+
+        /// <summary>Собирает один проект MSBuild и выводит его stdout+stderr в консоль.</summary>
+        private static int BuildProject(string msbuild, string projectPath, string configuration)
+        {
+            string buildArgs = Quote(projectPath)
+                + " /nologo /m /v:minimal"
+                + " /p:Configuration=" + configuration;
+
+            int exit = Run(msbuild, buildArgs, out string output);
+            Console.WriteLine(output);
+
+            return exit;
         }
 
         /// <summary>Ищет MSBuild.exe через vswhere, затем по PATH.</summary>
@@ -287,6 +332,26 @@ namespace BuildExternalActivity
             return directory;
         }
 
+        /// <summary>Преобразует <paramref name="outputPath"/> в абсолютный каталог вывода.</summary>
+        /// <remarks>
+        /// Относительный <c>--out</c> считается от каталога проекта инструмента
+        /// (<c>tools\BuildExternalActivity</c>), а не от текущего рабочего каталога. Visual Studio
+        /// запускает проект из <c>bin\Debug\net472</c>, поэтому ранее <c>..\..\nuget_local</c>
+        /// попадал в <c>bin\nuget_local</c>, а не в корень репозитория.
+        /// </remarks>
+        private static string ResolveOutputDirectory(string outputPath, string repositoryRoot)
+        {
+            if (Path.IsPathRooted(outputPath))
+            {
+                return Path.GetFullPath(outputPath).TrimEnd('\\', '/');
+            }
+
+            string toolDirectory = Path.Combine(repositoryRoot, "tools", "BuildExternalActivity");
+
+            return Path.GetFullPath(Path.Combine(toolDirectory, outputPath)).TrimEnd('\\', '/');
+        }
+
+
         /// <summary>Корневой csproj активности по умолчанию.</summary>
         private static string ResolveDefaultProject(string repositoryRoot)
         {
@@ -306,7 +371,7 @@ namespace BuildExternalActivity
         }
 
         private const string Usage =
-@"BuildExternalActivity — сборка и упаковка тестовой внешней активности и её транзитивных зависимостей.
+@"BuildExternalActivity — сборка и упаковка тестовой внешней активности, её транзитивных зависимостей и библиотеки ActivityLibraryBase.
 
 Использование:
   BuildExternalActivity --out <папка> [--project <csproj>] [--configuration Release|Debug]
@@ -317,9 +382,9 @@ namespace BuildExternalActivity
   --configuration  Конфигурация сборки: Release (по умолчанию) или Debug.
   --help           Показать справку.
 
-Собираются и пакуются шесть проектов:
+Собираются и пакуются:
   ExternalTestAdd, ExternalTestSubtract, ExternalTestMultiply, ExternalTestDivide,
-  ExternalTestCalc, Activities.ExternalActivitiyTest.";
+  ExternalTestCalc, Activities.ExternalActivitiyTest, ActivityLibraryBase (1.0.0.82).";
     }
 
     /// <summary>Коды возврата <c>BuildExternalActivity.exe</c>.</summary>

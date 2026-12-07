@@ -238,6 +238,21 @@ public class NuGetProjectIntegrationTests
     {
         Assert.That(NuGetActivityPaletteLoader.IsHostOwnedAssemblyName(name), Is.EqualTo(expected));
     }
+    [TestCase("Activities", false)]
+    [TestCase("Activities.Browser", false)]
+    [TestCase("Activities.Debug", false)]
+    [TestCase("Activities.Files", false)]
+    [TestCase("Activities.Flow", false)]
+    [TestCase("Activities.OS", false)]
+    [TestCase("Activities.Sap", false)]
+    [TestCase("ActivitiesTracker", true)]
+    [TestCase("ActivityLibraryBase", true)]
+    [TestCase("RpaCommon", true)]
+    [TestCase("Newtonsoft.Json", false)]
+    public void IsHostOwnedAssemblyName_DisabledBuiltinActivities_Table(string name, bool expected)
+    {
+        Assert.That(NuGetActivityPaletteLoader.IsHostOwnedAssemblyName(name, loadBuiltinActivities: false), Is.EqualTo(expected));
+    }
 
 
 

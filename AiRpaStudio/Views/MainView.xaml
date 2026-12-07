@@ -620,6 +620,10 @@
                           ToolTip="{DynamicResource lang_main_locals_provider_mode_tooltip}"
                           Header="{DynamicResource lang_main_locals_provider_mode}"
                           Click="LocalsProviderModeMenuItem_Click" />
+                <MenuItem SnapsToDevicePixels="True"
+                          ToolTip="{DynamicResource lang_main_builtin_activities_tooltip}"
+                          Header="{DynamicResource lang_main_builtin_activities}"
+                          Click="BuiltinActivitiesMenuItem_Click" />
             </MenuItem>
             <MenuItem Header="{DynamicResource lang_main_tools}"
                       Foreground="{DynamicResource Studio.MenuForeground}">

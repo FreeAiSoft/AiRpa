@@ -53,8 +53,13 @@ namespace RPA.Helpers
         /// <summary>Пространства имён хоста: имя с этим префиксом и точкой/подчёркиванием — сборка хоста.</summary>
         private static readonly string[] HostOwnedPrefixes =
         {
-            "System", "Microsoft", "Presentation", "Activities", "RPA", "Rpa", "FW",
+            "System", "Microsoft", "Presentation", "RPA", "Rpa", "FW",
             "AvalonDock", "ICSharpCode", "MahApps", "Material", "ControlzEx", "NuGet"
+        };
+
+        private static readonly string[] StudioActivityPrefixes =
+        {
+            "Activities"
         };
 
         private static readonly object SyncRoot = new object();
@@ -299,6 +304,11 @@ namespace RPA.Helpers
         /// </summary>
         internal static bool IsHostOwnedAssemblyName(string simpleName)
         {
+            return IsHostOwnedAssemblyName(simpleName, StudioSettings.LoadBuiltinActivities);
+        }
+
+        internal static bool IsHostOwnedAssemblyName(string simpleName, bool loadBuiltinActivities)
+        {
             if (string.IsNullOrWhiteSpace(simpleName))
             {
                 return true;
@@ -308,6 +318,21 @@ namespace RPA.Helpers
             if (HostOwnedExactNames.Contains(simpleName, StringComparer.OrdinalIgnoreCase))
             {
                 return true;
+            }
+
+            foreach (string prefix in StudioActivityPrefixes)
+            {
+                if (string.Equals(simpleName, prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return loadBuiltinActivities;
+                }
+
+                if (simpleName.Length > prefix.Length
+                    && simpleName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                    && (simpleName[prefix.Length] == '.' || simpleName[prefix.Length] == '_'))
+                {
+                    return loadBuiltinActivities;
+                }
             }
 
             foreach (string prefix in HostOwnedPrefixes)

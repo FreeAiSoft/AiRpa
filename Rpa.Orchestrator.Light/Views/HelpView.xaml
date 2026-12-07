@@ -1,0 +1,38 @@
+<UserControl x:Class="Rpa.Orchestrator.Light.Views.HelpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24">
+            <TextBlock Text="Локальный оркестратор"
+                       FontSize="24"
+                       FontWeight="SemiBold"
+                       Foreground="#1F2937" />
+            <TextBlock TextWrapping="Wrap"
+                       Margin="0,12,0,0"
+                       Foreground="#374151"
+                       Text="Оркестратор запускает роботов по требованию и по расписанию, ведёт журнал прогонов и позволяет отменять выполняющиеся запуски. Роботы регистрируются из готовых пакетов robot.zip; сборкой занимается студия или RpaPack." />
+
+            <TextBlock Text="Коды возврата RpaRunner.exe"
+                       FontWeight="SemiBold"
+                       Margin="0,20,0,8" />
+            <TextBlock FontFamily="Consolas"
+                       TextWrapping="Wrap"
+                       Foreground="#1F2937">
+                0 — прогон завершён успешно&#x0a;
+                1 — робот упал на необработанном исключении&#x0a;
+                2 — неверные аргументы командной строки&#x0a;
+                3 — прогон отменён&#x0a;
+                4 — прогон остановлен по пределу времени&#x0a;
+                5 — workflow не загрузился или не прошёл проверку&#x0a;
+                6 — робот не найден или не собран
+            </TextBlock>
+
+            <TextBlock Text="Хранение данных"
+                       FontWeight="SemiBold"
+                       Margin="0,20,0,8" />
+            <TextBlock TextWrapping="Wrap"
+                       Foreground="#374151"
+                       Text="Настройки, роботы, расписания и журнал хранятся локально в каталоге %LOCALAPPDATA%\RPA\Orchestrator\ в виде JSON-файлов." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

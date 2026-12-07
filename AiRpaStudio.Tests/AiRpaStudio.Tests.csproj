@@ -34,6 +34,9 @@
     </ProjectReference>
     <!-- OR-03: формат пакета робота и упаковщик проверяются напрямую. -->
     <ProjectReference Include="..\Rpa.Orchestrator.Contracts\Rpa.Orchestrator.Contracts.csproj" />
+    <!-- OR-05: локальный оркестратор — чистая логика ядра без WPF. -->
+    <ProjectReference Include="..\Rpa.Orchestrator.Core\Rpa.Orchestrator.Core.csproj" />
+
     <ProjectReference Include="..\Rpa.RobotPackaging\Rpa.RobotPackaging.csproj" />
     <!-- OR-03: exe упаковщика нужен только сквозному тесту процесса. -->
     <ProjectReference Include="..\RpaPack\RpaPack.csproj">

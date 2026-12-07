@@ -425,4 +425,19 @@
   <data name="lang_save" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="lang_main_builtin_activities" xml:space="preserve">
+    <value>Built-in Activities…</value>
+  </data>
+  <data name="lang_main_builtin_activities_tooltip" xml:space="preserve">
+    <value>Choose whether to load the studio's built-in activities</value>
+  </data>
+  <data name="lang_builtin_activities_title" xml:space="preserve">
+    <value>Built-in Activities</value>
+  </data>
+  <data name="lang_builtin_activities_label" xml:space="preserve">
+    <value>When disabled, built-in libraries (Activities.Flow, Activities.Debug, Activities.OS) are not loaded into the palette and may be supplied by external packages or the robot output folder.</value>
+  </data>
+  <data name="lang_builtin_activities_checkbox" xml:space="preserve">
+    <value>Load built-in activities</value>
+  </data>
 </root>

@@ -404,6 +404,19 @@
                     
                     <Separator Margin="10,0"/>
                     
+                    <!-- Фильтр по виду лога -->
+                    <ComboBox ItemsSource="{Binding LogKinds}"
+                              SelectedItem="{Binding SelectedLogKind}"
+                              Width="160" Height="25" VerticalAlignment="Center"
+                              IsEditable="False"
+                              MaxDropDownHeight="320"
+                              Foreground="{DynamicResource Studio.Foreground}"
+                              Background="{DynamicResource Studio.SurfaceAlt}"
+                              ToolTip="Фильтр по виду лога ([тег] в начале строки)"
+                              FontFamily="{DynamicResource Studio.FontFamily}"/>
+                    
+                    <Separator Margin="10,0"/>
+                    
                     <!-- Поиск -->
                     <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Foreground="{DynamicResource Studio.Foreground}" Background="{DynamicResource Studio.SurfaceAlt}" CaretBrush="{DynamicResource Studio.Foreground}"
                              Width="150" Height="25" VerticalAlignment="Center"

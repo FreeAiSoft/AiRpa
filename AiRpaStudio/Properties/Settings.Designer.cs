@@ -250,5 +250,22 @@ namespace RPA.Properties {
                 this["NuGetSelectedSources"] = value;
             }
         }
+        
+        /// <summary>
+        /// Whether the studio loads its built-in activity libraries (Activities.Flow/Debug/OS)
+        /// into the palette. When disabled, those assemblies are no longer treated as host-owned
+        /// and may be supplied (overridden) by external NuGet packages or the robot output folder.
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool LoadBuiltinActivities {
+            get {
+                return ((bool)(this["LoadBuiltinActivities"]));
+            }
+            set {
+                this["LoadBuiltinActivities"] = value;
+            }
+        }
     }
 }

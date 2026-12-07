@@ -38,6 +38,17 @@ namespace LogControlLibrary.ViewModels
         private int _totalLogsCount;
         private int _filteredLogsCount;
         private bool _isUpdatingFilters = false;
+        private readonly List<string> _allKinds = new List<string>();
+        private readonly HashSet<string> _kindSet = new HashSet<string>(StringComparer.Ordinal);
+        private string _selectedLogKind = AllKindsItem;
+
+        /// <summary>
+        /// Пункт выпадающего списка, означающий «показывать все виды».
+        /// </summary>
+        public const string AllKindsItem = "(Все виды)";
+
+        private const int MaxVisibleKinds = 10;
+        private const int MaxKindLength = 64;
 
         #endregion
 
@@ -167,6 +178,26 @@ namespace LogControlLibrary.ViewModels
             private set => SetProperty(ref _filteredLogsCount, value);
         }
 
+        /// <summary>
+        /// Виды логов (теги "[...]" в начале строки), доступные для фильтрации.
+        /// </summary>
+        public ObservableCollection<string> LogKinds { get; } = new ObservableCollection<string> { AllKindsItem };
+
+        /// <summary>
+        /// Выбранный вид лога для фильтрации. "(Все виды)" — фильтр выключен.
+        /// </summary>
+        public string SelectedLogKind
+        {
+            get => _selectedLogKind;
+            set
+            {
+                if (SetProperty(ref _selectedLogKind, value ?? AllKindsItem))
+                {
+                    ApplyFilters();
+                }
+            }
+        }
+
         #endregion
 
         #region Команды
@@ -252,6 +283,7 @@ namespace LogControlLibrary.ViewModels
         {
             if (logEntry != null)
             {
+                RegisterKind(logEntry.Message);
                 _allLogs.Add(logEntry);
             }
         }
@@ -264,11 +296,25 @@ namespace LogControlLibrary.ViewModels
         {
             if (logEntries != null)
             {
+                var entries = logEntries.ToList();
+                if (entries.Count == 0)
+                {
+                    return;
+                }
+
                 // Оптимизируем массовое добавление
                 _isUpdatingFilters = true;
                 try
                 {
-                    _allLogs.AddRange(logEntries);
+                    foreach (var entry in entries)
+                    {
+                        if (entry != null)
+                        {
+                            RegisterKind(entry.Message);
+                        }
+                    }
+
+                    _allLogs.AddRange(entries);
                 }
                 finally
                 {
@@ -336,6 +382,16 @@ namespace LogControlLibrary.ViewModels
                     return;
                 }
 
+                // Фильтрация по виду лога (тег "[...]" в начале строки)
+                if (!string.IsNullOrEmpty(_selectedLogKind) && _selectedLogKind != AllKindsItem)
+                {
+                    if (!logEntry.Message.StartsWith(_selectedLogKind, StringComparison.Ordinal))
+                    {
+                        e.Accepted = false;
+                        return;
+                    }
+                }
+
                 // Фильтрация по тексту поиска
                 if (!string.IsNullOrWhiteSpace(_searchText))
                 {
@@ -389,6 +445,7 @@ namespace LogControlLibrary.ViewModels
         private void ClearLogs()
         {
             _allLogs.Clear();
+            ClearKinds();
         }
 
         /// <summary>
@@ -401,6 +458,9 @@ namespace LogControlLibrary.ViewModels
             _searchText = string.Empty;
             _pendingSearchText = string.Empty;
             OnPropertyChanged(nameof(SearchText));
+
+            SelectedLogKind = AllKindsItem;
+            RebuildLogKinds();
             
             IsTraceVisible = true;
             IsDebugVisible = true;
@@ -529,8 +589,97 @@ namespace LogControlLibrary.ViewModels
             
             if (oldSearchText != _searchText)
             {
+                RebuildLogKinds();
                 ApplyFilters();
             }
+        }
+
+        /// <summary>
+        /// Регистрирует вид лога (тег "[...]" в начале строки), если он ещё не встречался.
+        /// </summary>
+        private void RegisterKind(string message)
+        {
+            var kind = ExtractKind(message);
+            if (kind == null)
+            {
+                return;
+            }
+
+            if (_kindSet.Add(kind))
+            {
+                _allKinds.Add(kind);
+                RebuildLogKinds();
+            }
+        }
+
+        /// <summary>
+        /// Перестраивает видимый список видов: "(Все виды)" + до 10 тегов,
+        /// при введённом поиске — только подходящие по тексту.
+        /// </summary>
+        private void RebuildLogKinds()
+        {
+            IEnumerable<string> kinds = _allKinds;
+
+            var search = _pendingSearchText;
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                kinds = kinds.Where(k => k.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+
+            var visible = kinds
+                .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
+                .Take(MaxVisibleKinds)
+                .ToList();
+
+            // Активный фильтр должен оставаться в списке, даже если выпал из топ-10.
+            if (!string.IsNullOrEmpty(_selectedLogKind) &&
+                _selectedLogKind != AllKindsItem &&
+                !visible.Contains(_selectedLogKind, StringComparer.Ordinal))
+            {
+                visible.Add(_selectedLogKind);
+            }
+
+            LogKinds.Clear();
+            LogKinds.Add(AllKindsItem);
+            foreach (var kind in visible)
+            {
+                LogKinds.Add(kind);
+            }
+        }
+
+        /// <summary>
+        /// Очищает накопленные виды логов и сбрасывает выбор.
+        /// </summary>
+        private void ClearKinds()
+        {
+            _kindSet.Clear();
+            _allKinds.Clear();
+
+            LogKinds.Clear();
+            LogKinds.Add(AllKindsItem);
+
+            _selectedLogKind = AllKindsItem;
+            OnPropertyChanged(nameof(SelectedLogKind));
+        }
+
+        /// <summary>
+        /// Извлекает вид лога — "[...]" в самом начале строки.
+        /// Возвращает null, если тег пустой, длиннее 64 символов или отсутствует.
+        /// </summary>
+        private static string ExtractKind(string message)
+        {
+            if (string.IsNullOrEmpty(message) || message[0] != '[')
+            {
+                return null;
+            }
+
+            int close = message.IndexOf(']');
+            if (close <= 1 || close - 1 > MaxKindLength)
+            {
+                return null;
+            }
+
+            return message.Substring(0, close + 1);
         }
 
         #endregion

@@ -1097,6 +1097,28 @@ namespace RPA.Views
 
             _ = view.ShowDialog();
         }
+        /// <summary>Пункт «Настройки → Встроенные активности…»: диалог управления загрузкой встроенных библиотек.</summary>
+        private void BuiltinActivitiesMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            BuiltinActivitiesView view = new BuiltinActivitiesView
+            {
+                Owner = this,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+
+            bool? accepted = view.ShowDialog();
+            if (accepted != true)
+            {
+                return;
+            }
+
+            // Состав палитры и правила подмены Activities.* зависят от настройки: сбрасываем кэши,
+            // пересобираем палитру/каталог и пересканируем пакеты, чтобы внешние Activities.*
+            // подхватились (или вернулись встроенные) без перезапуска студии.
+            RPA.Core.Services.StudioCacheReset.ResetAll();
+            RefreshActivityPalette();
+            ScanNuGetActivities(nuGetPanel?.ViewModel?.ProjectPath);
+        }
 
 
         private void ShowNuGetPanel()
@@ -1334,6 +1356,16 @@ namespace RPA.Views
             layoutDocument.IsSelected = true;
             layoutDocument.IsActive = true;
             OpenDocumentTimer.Mark("MainView.AddCodeDocumentTab: вкладка добавлена");
+
+            // Первый рендер (текст виден): Loaded срабатывает после включения в визуальное дерево
+            // и первого layout - это момент появления текста в метрике клик -> текст.
+            RoutedEventHandler firstLoaded = null;
+            firstLoaded = (s, e) =>
+            {
+                view.Loaded -= firstLoaded;
+                OpenDocumentTimer.Mark("MainView.AddCodeDocumentTab: первый рендер (текст виден)");
+            };
+            view.Loaded += firstLoaded;
         }
         private void CloseCodeDocumentTab(string filePath)
         {

@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using ICSharpCode.AvalonEdit.Folding;
 using ICSharpCode.AvalonEdit.Search;
 using RPA.Helpers;
+using RPA.Logging;
 using RPA.Models;
 
 namespace RPA.Controls
@@ -52,8 +53,13 @@ namespace RPA.Controls
             isLoading = true;
             try
             {
+                OpenDocumentTimer.Mark("CodeEditorView.LoadDocument: editor.Text");
                 editor.Text = Document.Text;
+                OpenDocumentTimer.Mark("CodeEditorView.LoadDocument: editor.Text готов");
+
                 ApplyLanguage(Document.Language);
+                OpenDocumentTimer.Mark("CodeEditorView.LoadDocument: ApplyLanguage готов");
+
                 editor.ScrollToHome();
             }
             finally
@@ -95,7 +101,10 @@ namespace RPA.Controls
         private void ApplyLanguage(string language)
         {
             currentLanguage = language;
+
+            OpenDocumentTimer.Mark("CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply");
             StudioEditorTheme.Apply(editor, language);
+            OpenDocumentTimer.Mark("CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply готов");
             foldingStrategy = CodeLanguageProvider.CreateFoldingStrategy(language);
 
             if (foldingStrategy != null && foldingManager == null)
@@ -103,7 +112,9 @@ namespace RPA.Controls
                 foldingManager = FoldingManager.Install(editor.TextArea);
             }
 
+            OpenDocumentTimer.Mark("CodeEditorView.ApplyLanguage: RefreshFoldings");
             RefreshFoldings();
+            OpenDocumentTimer.Mark("CodeEditorView.ApplyLanguage: RefreshFoldings готов");
         }
 
         private void RefreshFoldings()

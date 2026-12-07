@@ -484,7 +484,11 @@ namespace RPA.Core.Workflow
             "mscorlib", "WindowsBase", "PresentationCore", "PresentationFramework", "ReachFramework",
             "Accessibility", "UIAutomationClient", "UIAutomationTypes", "WindowsFormsIntegration",
             "ActivityLibraryBase", "ActivitiesTracker", "RpaCommon", "LogControlLibrary", "FW.EasyMvvm", "EasyMvvm",
-            "MaterialDesignThemes", "MaterialDesignColors", "Material.Icons", "Material.Icons.WPF",
+            "MaterialDesignThemes", "MaterialDesignColors", "Material.Icons", "Material.Icons.WPF"
+        };
+
+        private static readonly string[] StudioActivityExactNames =
+        {
             "Activities", "Activities.Browser", "Activities.Debug", "Activities.Files", "Activities.Flow", "Activities.OS"
         };
 
@@ -496,9 +500,19 @@ namespace RPA.Core.Workflow
         /// <summary>Хозяйская сборка студии — из пакетов робота не загружается.</summary>
         internal static bool IsHostOwnedAssemblyName(string simpleName)
         {
+            return IsHostOwnedAssemblyName(simpleName, StudioSettings.LoadBuiltinActivities);
+        }
+
+        internal static bool IsHostOwnedAssemblyName(string simpleName, bool loadBuiltinActivities)
+        {
             if (string.IsNullOrWhiteSpace(simpleName))
             {
                 return true;
+            }
+
+            if (StudioActivityExactNames.Contains(simpleName, StringComparer.OrdinalIgnoreCase))
+            {
+                return loadBuiltinActivities;
             }
 
             if (PackageLoaderHostExactNames.Contains(simpleName, StringComparer.OrdinalIgnoreCase))

@@ -1,0 +1,29 @@
+<UserControl x:Class="Rpa.Orchestrator.Light.Views.RunningView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Button Content="Отменить выбранный прогон"
+                Command="{Binding CancelCommand}"
+                Padding="12,6"
+                Margin="0,0,0,12"
+                HorizontalAlignment="Left" />
+
+        <DataGrid Grid.Row="1"
+                  ItemsSource="{Binding Runs}"
+                  SelectedItem="{Binding SelectedItem}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Робот" Binding="{Binding RobotName}" Width="*" />
+                <DataGridTextColumn Header="Начало" Binding="{Binding StartedAt}" Width="180" />
+                <DataGridTextColumn Header="Прошло" Binding="{Binding Elapsed}" Width="110" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,56 @@
+=== large_code.cs (2657859 bytes) ===
+[OpenDocument] EditorBench: клик по large_code.cs: +0 ms (total 0 ms)
+[OpenDocument] CodeDocument.Load: File.ReadAllText: +2 ms (total 2 ms)
+[OpenDocument] CodeDocument.Load: файл прочитан: +21 ms (total 23 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text: +743 ms (total 766 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text готов: +80 ms (total 846 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply: +0 ms (total 846 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply готов: +301 ms (total 1147 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings: +0 ms (total 1147 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings готов: +1 ms (total 1148 ms)
+[OpenDocument] CodeEditorView.LoadDocument: ApplyLanguage готов: +0 ms (total 1148 ms)
+[OpenDocument] EditorBench: текст виден (Loaded): +577 ms (total 1725 ms)
+HEADLINE клик -> текст виден: 1725 ms
+
+=== large_config.xml (2166727 bytes) ===
+[OpenDocument] EditorBench: клик по large_config.xml: +0 ms (total 0 ms)
+[OpenDocument] CodeDocument.Load: File.ReadAllText: +0 ms (total 0 ms)
+[OpenDocument] CodeDocument.Load: файл прочитан: +46 ms (total 46 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text: +2 ms (total 48 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text готов: +47 ms (total 95 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply: +0 ms (total 95 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply готов: +1 ms (total 96 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings: +8 ms (total 104 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings готов: +12 ms (total 116 ms)
+[OpenDocument] CodeEditorView.LoadDocument: ApplyLanguage готов: +0 ms (total 116 ms)
+[OpenDocument] EditorBench: текст виден (Loaded): +65 ms (total 181 ms)
+HEADLINE клик -> текст виден: 181 ms
+
+=== large_data.json (2366694 bytes) ===
+[OpenDocument] EditorBench: клик по large_data.json: +0 ms (total 0 ms)
+[OpenDocument] CodeDocument.Load: File.ReadAllText: +0 ms (total 0 ms)
+[OpenDocument] CodeDocument.Load: файл прочитан: +21 ms (total 21 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text: +1 ms (total 22 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text готов: +94 ms (total 116 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply: +1 ms (total 117 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply готов: +0 ms (total 117 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings: +0 ms (total 117 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings готов: +1 ms (total 118 ms)
+[OpenDocument] CodeEditorView.LoadDocument: ApplyLanguage готов: +0 ms (total 118 ms)
+[OpenDocument] EditorBench: текст виден (Loaded): +62 ms (total 180 ms)
+HEADLINE клик -> текст виден: 180 ms
+
+=== large_workflow.xaml (1469114 bytes) ===
+[OpenDocument] EditorBench: клик по large_workflow.xaml: +0 ms (total 0 ms)
+[OpenDocument] CodeDocument.Load: File.ReadAllText: +0 ms (total 0 ms)
+[OpenDocument] CodeDocument.Load: файл прочитан: +15 ms (total 15 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text: +1 ms (total 16 ms)
+[OpenDocument] CodeEditorView.LoadDocument: editor.Text готов: +52 ms (total 68 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply: +1 ms (total 69 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: StudioEditorTheme.Apply готов: +0 ms (total 69 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings: +0 ms (total 69 ms)
+[OpenDocument] CodeEditorView.ApplyLanguage: RefreshFoldings готов: +2 ms (total 71 ms)
+[OpenDocument] CodeEditorView.LoadDocument: ApplyLanguage готов: +0 ms (total 71 ms)
+[OpenDocument] EditorBench: текст виден (Loaded): +60 ms (total 131 ms)
+HEADLINE клик -> текст виден: 131 ms
+

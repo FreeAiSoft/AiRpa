@@ -151,6 +151,22 @@ public class RobotAssemblyResolverTests
     {
         Assert.That(RobotAssemblyResolver.IsHostOwnedAssemblyName(name), Is.EqualTo(expected));
     }
+    [TestCase("Activities", false)]
+    [TestCase("Activities.Browser", false)]
+    [TestCase("Activities.Debug", false)]
+    [TestCase("Activities.Files", false)]
+    [TestCase("Activities.Flow", false)]
+    [TestCase("Activities.OS", false)]
+    [TestCase("Activities.Sap", false)]
+    [TestCase("ActivitiesTracker", true)]
+    [TestCase("ActivityLibraryBase", true)]
+    [TestCase("System.Activities", true)]
+    [TestCase("RpaCommon", true)]
+    [TestCase("Newtonsoft.Json", false)]
+    public void IsHostOwnedAssemblyName_DisabledBuiltinActivities_Table(string name, bool expected)
+    {
+        Assert.That(RobotAssemblyResolver.IsHostOwnedAssemblyName(name, loadBuiltinActivities: false), Is.EqualTo(expected));
+    }
 
     // --- Каталоги поиска: bin\<Config> и bin\<Config>\<TFM>. ---
 
