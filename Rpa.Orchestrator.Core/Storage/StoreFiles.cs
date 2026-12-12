@@ -52,4 +52,17 @@ namespace Rpa.Orchestrator.Core.Storage
         [DataMember(Name = "queue")]
         public List<QueueItem> Queue { get; set; }
     }
+
+    [DataContract]
+    public sealed class BusinessProcessesFile
+    {
+        public BusinessProcessesFile()
+        {
+            BusinessProcesses = new List<BusinessProcess>();
+        }
+
+        [DataMember(Name = "businessProcesses")]
+        public List<BusinessProcess> BusinessProcesses { get; set; }
+    }
+
 }

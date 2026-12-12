@@ -42,14 +42,14 @@
             </Grid.ColumnDefinitions>
 
             <GroupBox Header="Выходные аргументы" Grid.Column="0">
-                <TextBox Text="{Binding OutputsText}"
+                <TextBox Text="{Binding OutputsText, Mode=OneWay}"
                          IsReadOnly="True"
                          TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" />
             </GroupBox>
 
             <GroupBox Header="Ошибка" Grid.Column="1" Margin="8,0,0,0">
-                <TextBox Text="{Binding ErrorText}"
+                <TextBox Text="{Binding ErrorText, Mode=OneWay}"
                          IsReadOnly="True"
                          TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" />

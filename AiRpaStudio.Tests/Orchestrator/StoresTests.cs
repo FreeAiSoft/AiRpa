@@ -78,6 +78,24 @@ public class StoresTests
         });
     }
 
+    [Test]
+    public void BusinessProcessStore_RoundTrips()
+    {
+        string directory = CreateTempDirectory();
+        var store = new BusinessProcessStore(new JsonAppDataStore(directory));
+
+        store.Save(new[] { new BusinessProcess { Id = "bp1", Name = "Обработка", RobotId = "r1" } });
+
+        var processes = store.GetAll();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(processes, Has.Count.EqualTo(1));
+            Assert.That(processes[0].Name, Is.EqualTo("Обработка"));
+            Assert.That(File.Exists(Path.Combine(directory, "businessProcesses.json")), Is.True);
+        });
+    }
+
     private static string CreateTempDirectory()
     {
         string directory = Path.Combine(Path.GetTempPath(), "orch_" + Guid.NewGuid().ToString("N"));

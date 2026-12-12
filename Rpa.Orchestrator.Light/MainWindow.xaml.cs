@@ -37,6 +37,7 @@ namespace Rpa.Orchestrator.Light
             var queueView = new QueueView { DataContext = _viewModel.Queue };
             var runningView = new RunningView { DataContext = _viewModel.Running };
             var schedulerView = new SchedulerView { DataContext = _viewModel.Scheduler };
+            var businessProcessesView = new BusinessProcessesView { DataContext = _viewModel.BusinessProcesses };
             var settingsView = new SettingsView { DataContext = _viewModel.Settings };
             var helpView = new HelpView();
 
@@ -47,11 +48,7 @@ namespace Rpa.Orchestrator.Light
                 new NavItem("Очередь задач", queueView),
                 new NavItem("В работе", runningView),
                 new NavItem("Планировщик", schedulerView),
-                new NavItem("Бизнес-процесс", new SectionPlaceholderView
-                {
-                    Header = "Бизнес-процесс",
-                    Description = "Описание и мониторинг бизнес-процессов — вне v1."
-                }),
+                new NavItem("Бизнес-процесс", businessProcessesView),
                 new NavItem("Серверы", new SectionPlaceholderView
                 {
                     Header = "Серверы",

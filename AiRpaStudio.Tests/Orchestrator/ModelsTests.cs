@@ -52,4 +52,16 @@ public class ModelsTests
             Assert.That(schedule.Enabled, Is.True);
         });
     }
+
+    [Test]
+    public void BusinessProcess_InitializesDefaults()
+    {
+        var process = new BusinessProcess();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(process.Enabled, Is.True);
+        });
+    }
+
 }

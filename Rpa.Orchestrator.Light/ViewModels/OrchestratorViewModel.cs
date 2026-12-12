@@ -20,6 +20,7 @@ namespace Rpa.Orchestrator.Light.ViewModels
     {
         private readonly JsonAppDataStore _store;
         private readonly RobotRegistryService _robots;
+        private readonly BusinessProcessService _businessProcesses;
         private readonly RunStore _runStore;
         private readonly ScheduleStore _scheduleStore;
         private readonly RunQueue _queue;
@@ -36,6 +37,7 @@ namespace Rpa.Orchestrator.Light.ViewModels
 
             _store = new JsonAppDataStore(baseDirectory);
             _robots = new RobotRegistryService(_store);
+            _businessProcesses = new BusinessProcessService(_store);
             _runStore = new RunStore(_store);
             _scheduleStore = new ScheduleStore(_store);
             SettingsStore settingsStore = new SettingsStore(_store);
@@ -68,6 +70,7 @@ namespace Rpa.Orchestrator.Light.ViewModels
             Running = new RunningViewModel(_runStore, _runner);
             Scheduler = new SchedulerViewModel(_scheduleStore, _robots, _queue);
             Settings = new SettingsViewModel(settingsStore);
+            BusinessProcesses = new BusinessProcessesViewModel(_businessProcesses, _robots);
 
             _dispatcher.RunStateChanged += OnRunStateChanged;
             _scheduler.ScheduleTriggered += OnScheduleTriggered;
@@ -79,6 +82,7 @@ namespace Rpa.Orchestrator.Light.ViewModels
         }
 
         public RobotsViewModel Robots { get; }
+        public BusinessProcessesViewModel BusinessProcesses { get; }
 
         public JournalViewModel Journal { get; }
 
@@ -93,6 +97,7 @@ namespace Rpa.Orchestrator.Light.ViewModels
         public void RefreshAll()
         {
             Robots.Refresh();
+            BusinessProcesses.Refresh();
             Journal.Refresh();
             Queue.Refresh();
             Running.Refresh();
