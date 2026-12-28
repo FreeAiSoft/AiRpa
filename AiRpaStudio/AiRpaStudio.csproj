@@ -9,13 +9,14 @@
     <Nullable>disable</Nullable>
     <RootNamespace>RPA</RootNamespace>
     <AssemblyName>AiRpaStudio</AssemblyName>
-    <ApplicationIcon>RPA-icon.ico</ApplicationIcon>
+    <ApplicationIcon>airpa.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <WarningLevel>4</WarningLevel>
+    <PackageIcon>6e41cd322d3b0baab697a44eade692be.ico</PackageIcon>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
@@ -55,11 +56,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AgentToolkit" Version="1.29.0" />
+    <PackageReference Include="AgentToolkit" Version="1.30.0" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="AgentToolkit.Wpf" Version="1.29.0" />
+    <PackageReference Include="AgentToolkit.Wpf" Version="1.30.0" />
     <!-- AgentToolkit.Wpf использует NAudio.WinMM (MicrophoneSettingsView.BuildDeviceItems),
          но не объявляет эту зависимость в своём nuspec. Явная ссылка гарантирует, что
          NAudio.WinMM.dll и NAudio.Core.dll попадают в выходную папку и не падает FileNotFoundException. -->
@@ -192,6 +193,7 @@
     <None Remove="TestProcess\**\*" />
 
     <None Remove="RPA-icon.ico" />
+    <None Remove="airpa.ico" />
     <None Remove="Resources\Roboto\*.ttf" />
     <None Remove="Resources\Noto\*.ttf" />
     <None Remove="Resources\ExpressionEditor\*.png" />
@@ -223,12 +225,15 @@
 
   <ItemGroup>
     <Resource Include="RPA-icon.ico" />
+    <Resource Include="airpa.ico" />
     <Resource Include="Resources\Roboto\*.ttf" />
     <Resource Include="Resources\Noto\*.ttf" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\ExpressionEditor\*.png" />
+    <!-- Иконка студии — ресурс сборки (ApplicationIcon + Image в полосе заголовка MainView.xaml,
+         URI /AiRpaStudio;component/airpa.ico); Content не копировался в выходную папку. -->
     <EmbeddedResource Include="Resources\Highlighting\Xaml.xshd" />
     <!-- Шаблон XAML-активности Visual Studio, зашитый в сборку: ActivityCreator читает его как
          embedded resource, а не из рабочего каталога процесса. Источник — VSTemplates\Activity\Activity.xaml. -->

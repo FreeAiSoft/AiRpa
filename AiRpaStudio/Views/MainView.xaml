@@ -507,10 +507,19 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <TextBlock Text="RPA"
-                       Margin="10,0,0,0"
+            <StackPanel Orientation="Horizontal"
+                        Margin="10,0,0,0"
+                        VerticalAlignment="Center">
+                <Image Source="/AiRpaStudio;component/airpa.ico"
+                       Width="16"
+                       Height="16"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource Studio.TitleBarForeground}" />
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="AI-RPA"
+                           Margin="6,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource Studio.TitleBarForeground}" />
+            </StackPanel>
 
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"

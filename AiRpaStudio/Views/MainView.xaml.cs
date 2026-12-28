@@ -147,6 +147,8 @@ namespace RPA.Views
                 Child = projectManagerControl
             };
             chatPanel = new Chat.Views.ChatHostView();
+            // Отступ панели AI-агента от границ дока (5 пикселей со всех сторон).
+            chatPanel.Margin = new Thickness(5);
             // Панель «Локальные переменные»: модель данных + контрол, обёрнутый в Border для раскладки.
             localsModel = new LocalsModel();
             LocalsControl localsControl = new LocalsControl { DataContext = localsModel };
