@@ -129,6 +129,9 @@
   <data name="lang_main_load_project" xml:space="preserve">
     <value>Открыть проект</value>
   </data>
+  <data name="lang_main_open_xaml" xml:space="preserve">
+    <value>Открыть XAML</value>
+  </data>
   <data name="lang_main_add_activity" xml:space="preserve">
     <value>Добавить активность в проект</value>
   </data>
@@ -140,9 +143,6 @@
   </data>
   <data name="lang_main_save_as" xml:space="preserve">
     <value>Сохранить как…</value>
-  </data>
-  <data name="lang_main_close" xml:space="preserve">
-    <value>Закрыть</value>
   </data>
   <data name="lang_main_save_layout" xml:space="preserve">
     <value>Сохранить раскладку</value>

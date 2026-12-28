@@ -562,28 +562,30 @@
                               Command="{Binding Cmd}"
                               CommandParameter="CmdAddNewActivityToProject" />
                 </MenuItem>
-                <Separator />
-                <MenuItem Header="{DynamicResource lang_main_load_project}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdTryLoadProject" />
-                <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdVsOpenProject" />
-                <MenuItem Header="{DynamicResource lang_main_recent_projects}"
-                          ItemsSource="{Binding RecentProjects}">
-                    <MenuItem.ItemContainerStyle>
-                        <Style TargetType="MenuItem">
-                            <Setter Property="Foreground" Value="{DynamicResource Studio.MenuForeground}" />
-                            <Setter Property="Header" Value="{Binding Name}" />
-                            <Setter Property="ToolTip" Value="{Binding Path}" />
-                            <EventSetter Event="Click" Handler="RecentProjectMenuItem_Click" />
-                        </Style>
-                    </MenuItem.ItemContainerStyle>
+                <MenuItem Header="{DynamicResource lang_main_open}">
+                    <MenuItem Header="{DynamicResource lang_main_load_project}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdTryLoadProject" />
+                    <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdVsOpenProject" />
+                    <MenuItem Header="{DynamicResource lang_main_recent_projects}"
+                              ItemsSource="{Binding RecentProjects}">
+                        <MenuItem.ItemContainerStyle>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Foreground" Value="{DynamicResource Studio.MenuForeground}" />
+                                <Setter Property="Header" Value="{Binding Name}" />
+                                <Setter Property="ToolTip" Value="{Binding Path}" />
+                                <EventSetter Event="Click" Handler="RecentProjectMenuItem_Click" />
+                            </Style>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="{DynamicResource lang_main_open_xaml}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdWorkflowOpen" />
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="{DynamicResource lang_main_open}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdWorkflowOpen" />
                 <MenuItem Header="{DynamicResource lang_main_save}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdWorkflowSave" />
@@ -591,8 +593,6 @@
                           Command="{Binding Cmd}"
                           CommandParameter="CmdWorkflowSaveAs" />
                 <Separator />
-                <MenuItem Header="{DynamicResource lang_main_close}"
-                          Command="{Binding ActiveDocument.CloseCommand}" />
                 <MenuItem Header="{DynamicResource lang_main_close_project}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdCloseProject" />

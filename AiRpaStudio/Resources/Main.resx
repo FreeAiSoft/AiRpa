@@ -129,6 +129,9 @@
   <data name="lang_main_load_project" xml:space="preserve">
     <value>Open project</value>
   </data>
+  <data name="lang_main_open_xaml" xml:space="preserve">
+    <value>Open XAML</value>
+  </data>
   <data name="lang_main_add_activity" xml:space="preserve">
     <value>Add new activity to project</value>
   </data>
@@ -140,9 +143,6 @@
   </data>
   <data name="lang_main_save_as" xml:space="preserve">
     <value>Save As...</value>
-  </data>
-  <data name="lang_main_close" xml:space="preserve">
-    <value>Close</value>
   </data>
   <data name="lang_main_save_layout" xml:space="preserve">
     <value>Save Layout</value>
