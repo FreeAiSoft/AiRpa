@@ -550,18 +550,25 @@
               Background="{DynamicResource Studio.MenuBackground}">
             <MenuItem Header="{DynamicResource lang_main_file}"
                       Foreground="{DynamicResource Studio.MenuForeground}">
-                <MenuItem Header="{DynamicResource lang_main_new_process}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdWorkflowNewProcess" />
-                <MenuItem Header="{DynamicResource lang_main_new_vs_template}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdVsNewProjectFromTemplate" />
-                <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdVsOpenProject" />
+                <MenuItem Header="{DynamicResource lang_main_new}">
+                    <MenuItem Header="{DynamicResource lang_main_new_process}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdWorkflowNewProcess" />
+                    <MenuItem Header="{DynamicResource lang_main_new_vs_template}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdVsNewProjectFromTemplate" />
+                    <Separator />
+                    <MenuItem Header="{DynamicResource lang_main_add_activity}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdAddNewActivityToProject" />
+                </MenuItem>
+                <Separator />
                 <MenuItem Header="{DynamicResource lang_main_load_project}"
                           Command="{Binding Cmd}"
                           CommandParameter="CmdTryLoadProject" />
+                <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
+                          Command="{Binding Cmd}"
+                          CommandParameter="CmdVsOpenProject" />
                 <MenuItem Header="{DynamicResource lang_main_recent_projects}"
                           ItemsSource="{Binding RecentProjects}">
                     <MenuItem.ItemContainerStyle>
@@ -573,9 +580,6 @@
                         </Style>
                     </MenuItem.ItemContainerStyle>
                 </MenuItem>
-                <MenuItem Header="{DynamicResource lang_main_add_activity}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdAddNewActivityToProject" />
                 <Separator />
                 <MenuItem Header="{DynamicResource lang_main_open}"
                           Command="{Binding Cmd}"

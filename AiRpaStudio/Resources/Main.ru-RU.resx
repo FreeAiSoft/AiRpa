@@ -120,11 +120,14 @@
   <data name="lang_main_file" xml:space="preserve">
     <value>Файл</value>
   </data>
+  <data name="lang_main_new" xml:space="preserve">
+    <value>Новый</value>
+  </data>
   <data name="lang_main_new_process" xml:space="preserve">
     <value>Новый процесс</value>
   </data>
   <data name="lang_main_load_project" xml:space="preserve">
-    <value>Загрузить проект</value>
+    <value>Открыть проект</value>
   </data>
   <data name="lang_main_add_activity" xml:space="preserve">
     <value>Добавить активность в проект</value>
@@ -239,7 +242,7 @@
     <value>Операционная система</value>
   </data>
   <data name="lang_main_new_vs_template" xml:space="preserve">
-    <value>Новая WF-библиотека активностей (шаблон VS)</value>
+    <value>Новый процесс (шаблон VS)</value>
   </data>
   <data name="lang_main_open_vs_project" xml:space="preserve">
     <value>Открыть VS-проект (.sln/.csproj)</value>

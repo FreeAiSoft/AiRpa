@@ -11,6 +11,7 @@
         MinHeight="480"
         MinWidth="760"
         WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
         Background="#F3F4F6">
     <Window.Resources>
         <Style x:Key="NavListItemStyle" TargetType="ListBoxItem">

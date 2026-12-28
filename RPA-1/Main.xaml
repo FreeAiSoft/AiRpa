@@ -1,4 +1,4 @@
-﻿<Activity mc:Ignorable="sap sap2010 sads" x:Class="RPA_1.Main"
+<Activity mc:Ignorable="sap sap2010 sads" x:Class="RPA_1.Main"
  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
  xmlns:ae="clr-namespace:Activities.ExternalActivitiyTest;assembly=Activities.ExternalActivitiyTest"
  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"

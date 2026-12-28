@@ -13,6 +13,7 @@ public class MainMenuLocalizationTests
     private static readonly string[] TopMenuKeys =
     {
         "lang_main_file",
+        "lang_main_new",
         "lang_main_new_process",
         "lang_main_new_vs_template",
         "lang_main_open_vs_project",

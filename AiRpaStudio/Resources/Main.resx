@@ -120,11 +120,14 @@
   <data name="lang_main_file" xml:space="preserve">
     <value>File</value>
   </data>
+  <data name="lang_main_new" xml:space="preserve">
+    <value>New</value>
+  </data>
   <data name="lang_main_new_process" xml:space="preserve">
     <value>New process</value>
   </data>
   <data name="lang_main_load_project" xml:space="preserve">
-    <value>Load project</value>
+    <value>Open project</value>
   </data>
   <data name="lang_main_add_activity" xml:space="preserve">
     <value>Add new activity to project</value>
@@ -239,7 +242,7 @@
     <value>Operating System</value>
   </data>
   <data name="lang_main_new_vs_template" xml:space="preserve">
-    <value>New WF Activity Library (VS Template)</value>
+    <value>New process (VS template)</value>
   </data>
   <data name="lang_main_open_vs_project" xml:space="preserve">
     <value>Open VS Project (.sln/.csproj)</value>
