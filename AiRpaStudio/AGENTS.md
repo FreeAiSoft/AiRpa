@@ -533,7 +533,14 @@
     усекается `CharacterEllipsis` на ~26 px раньше: это осознанная плата за читаемые кнопки.
     Менять числа можно только вместе. Стражи —
     `ThemeXamlTests.ThemeXaml_AnchorablePaneTitleButtonsAreScaledAndSpaced` (числа в XAML) и
-    `AnchorablePaneTitle_ButtonsAreLaidOutWithGaps` (материализация: замер зазоров `TransformToAncestor`).
+    `AnchorablePaneTitle_ButtonsAreLaidOutWithGaps` (материализация: замер зазоров `TransformToAncestor`),
+    `AnchorablePaneTitle_GlyphBoxesLandOnWholePixels` (материализация: бокс глифа лёг на целые пиксели).
+  * Глифы в кнопках заголовка панели не центрируются, а сдвинуты на 1 px: `Margin="1,1,0,0"`, плюс в
+    шаблоне `AnchorablePaneTitle` включён `UseLayoutRounding="True"`. Причина: 11 px в 18 px (плитка
+    20×20 минус рамка 1 px) дают смещение 3,5 px — глиф вставал на полпикселя, а тонкая игла пина
+    (0,88 px внизу) получала половинную альфу и пропадала, пока панель закреплена (в автоскрытии пин
+    повёрнут на 90°). С отступом 1 px и центрированием в остатке глиф занимает ровно строки 5…16.
+    Числа 20/11/4/6 не менялись; отступ и округление меняются только вместе со стражами выше.
   * Кнопки «Развернуть все»/«Свернуть все» в шапке дизайнера WF (P-10): WF-шаблон
     (`ExpandAllCollapseAllTemplate`) своей ширины не задаёт, поэтому её задаёт неявный `ToggleButton`
     MaterialDesign — `Width = 34` (та же причина, что у «коробки» `OutlinedComboBoxStyle`). Подпись

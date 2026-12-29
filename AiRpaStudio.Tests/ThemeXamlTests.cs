@@ -513,6 +513,9 @@ public class ThemeXamlTests
             ["PART_HidePin"] = "0,0,6,0"
         };
 
+        Assert.That(style, Does.Contain("UseLayoutRounding=\"True\""),
+            "в шаблоне заголовка панели должно быть округление раскладки — иначе кнопки и глифы встают на полпикселя");
+
         Assert.Multiple(() =>
         {
             foreach (KeyValuePair<string, string> button in buttons)
@@ -541,6 +544,8 @@ public class ThemeXamlTests
                 Assert.That(path.Success, Is.True, "в кнопках заголовка панели нет глифа " + glyph);
                 Assert.That(path.Value, Does.Contain("Width=\"11\" Height=\"11\""),
                     glyph + ": глиф в 1,1 раза крупнее прежних 10 px, то есть 11 px");
+                Assert.That(path.Value, Does.Contain("Margin=\"1,1,0,0\""),
+                    glyph + ": глиф сдвинут на 1 px от левого/верхнего края — иначе 11 px в 18 px дают смещение 3.5 px (полпикселя)");
             }
         });
     }
@@ -607,6 +612,65 @@ public class ThemeXamlTests
             Assert.That(title.ActualWidth - (hideLeft + hide.ActualWidth), Is.EqualTo(6d).Within(0.5d),
                 "крестик не должен прилипать к правой кромке панели — отступ 6 px");
         });
+    }
+
+    /// <summary>
+    /// Игла пина «растворялась»: глиф 11×11 в плитке 20×20 (после рамки 1 px под содержимое остаётся 18×18)
+    /// центрировался со смещением 3.5 px, то есть вставал на полпикселя, и нижние строки иглы получали
+    /// половинную альфу. Теперь в шаблоне заголовка включено округление раскладки, а глифы сдвинуты на 1 px
+    /// от левого и верхнего края — бокс глифа ложится на целые пиксели при любой высоте полосы заголовка.
+    /// </summary>
+    [Test]
+    public void AnchorablePaneTitle_GlyphBoxesLandOnWholePixels()
+    {
+        ResourceDictionary dictionary = LoadThemeDictionary();
+        Style titleStyle = dictionary[typeof(AvalonDock.Controls.AnchorablePaneTitle)] as Style;
+
+        Assert.That(titleStyle, Is.Not.Null, "в теме нет неявного стиля AnchorablePaneTitle");
+
+        foreach (double height in new[] { 20d, 21d, 24d })
+        {
+            var title = new AvalonDock.Controls.AnchorablePaneTitle { Style = titleStyle };
+
+            foreach (string key in new[]
+                     {
+                         "AvalonDock_Surface",
+                         "AvalonDock_Separator",
+                         "AvalonDock_Foreground",
+                         "AvalonDock_ForegroundMuted"
+                     })
+            {
+                title.Resources[key] = FrozenBrush(Color.FromRgb(0x20, 0x20, 0x20));
+            }
+
+            // Шрифт — отдельный ключ (не кисть): значение берётся у студии, как и в рантайме.
+            title.Resources["Studio.FontFamily"] = StudioFonts.UiFont;
+
+            title.Measure(new Size(400, height));
+            title.Arrange(new Rect(0, 0, 400, height));
+
+            DpiScale dpi = VisualTreeHelper.GetDpi(title);
+
+            foreach (string name in new[] { "PART_ImgMenuPin", "PART_ImgAutoHidePin", "PART_ImgHidePin" })
+            {
+                System.Windows.Shapes.Path glyph = XamlHelper.FindVisualChildren<System.Windows.Shapes.Path>(title)
+                    .FirstOrDefault(candidate => candidate.Name == name);
+
+                Assert.That(glyph, Is.Not.Null, "в шаблоне заголовка панели нет глифа " + name);
+
+                Point origin = glyph.TransformToAncestor(title).Transform(new Point(0, 0));
+                double deviceX = origin.X * dpi.DpiScaleX;
+                double deviceY = origin.Y * dpi.DpiScaleY;
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(deviceX, Is.EqualTo(Math.Round(deviceX)).Within(0.01),
+                        $"{name}: бокс глифа (полоса {height} px) встал на полпиксель по X — кромки чернил размываются");
+                    Assert.That(deviceY, Is.EqualTo(Math.Round(deviceY)).Within(0.01),
+                        $"{name}: бокс глифа (полоса {height} px) встал на полпиксель по Y — у пина теряется нижняя строка иглы");
+                });
+            }
+        }
     }
 
     [Test]

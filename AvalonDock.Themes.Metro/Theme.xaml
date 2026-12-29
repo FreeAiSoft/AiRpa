@@ -343,7 +343,7 @@
                     <Border Background="{DynamicResource AvalonDock_PanelHeader}"
                             BorderBrush="{DynamicResource AvalonDock_Separator}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="3,3,0,0">
+                            CornerRadius="3,3,0,0" UseLayoutRounding="True">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -374,7 +374,7 @@
                                                                Focusable="False"
                                                                Style="{StaticResource AvalonDock_ThemeMetro_ToolButtonStyle}"
                                                                ToolTip="{x:Static avalonDockProperties:Resources.Anchorable_CxMenu_Hint}">
-                                <Path x:Name="PART_ImgMenuPin" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphMenu}" />
+                                <Path x:Name="PART_ImgMenuPin" Width="11" Height="11" Margin="1,1,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphMenu}" />
                             </avalonDockControls:DropDownButton>
                             <Button x:Name="PART_AutoHidePin"
                                     Width="20"
@@ -388,7 +388,7 @@
                                     Style="{StaticResource AvalonDock_ThemeMetro_ButtonStyle}"
                                     ToolTip="{x:Static avalonDockProperties:Resources.Anchorable_BtnAutoHide_Hint}"
                                     Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={avalonDockConverters:BoolToVisibilityConverter}}">
-                                <Path x:Name="PART_ImgAutoHidePin" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphPin}" />
+                                <Path x:Name="PART_ImgAutoHidePin" Width="11" Height="11" Margin="1,1,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphPin}" />
                             </Button>
                             <Button x:Name="PART_HidePin"
                                     Width="20"
@@ -402,7 +402,7 @@
                                     Style="{StaticResource AvalonDock_ThemeMetro_ButtonStyle}"
                                     ToolTip="{x:Static avalonDockProperties:Resources.Anchorable_BtnClose_Hint}"
                                     Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={avalonDockConverters:BoolToVisibilityConverter}}">
-                                <Path x:Name="PART_ImgHidePin" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphClose}" />
+                                <Path x:Name="PART_ImgHidePin" Width="11" Height="11" Margin="1,1,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphClose}" />
                             </Button>
                         </Grid>
                     </Border>
