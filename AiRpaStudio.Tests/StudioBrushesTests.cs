@@ -114,7 +114,7 @@ public class StudioBrushesTests
         Color after = ((SolidColorBrush)target[StudioBrushes.MenuBackgroundKey]).Color;
 
         Assert.That(after, Is.Not.EqualTo(before));
-        Assert.That(after, Is.EqualTo(StudioPalette.Dark.Surface)); // значение берётся из единой палитры
+        Assert.That(after, Is.EqualTo(StudioPalette.Dark.MenuStrip)); // значение берётся из единой палитры
     }
 
     [Test]
@@ -167,11 +167,16 @@ public class StudioBrushesTests
 
         StudioThemeColors palette = StudioPalette.Dark;
 
-        // Правило одного фона: окно, меню, тулбар и заголовок — один и тот же Surface.
+        // Правило одного фона: фон окна — Surface.
         Assert.That(ColorOf(target, StudioBrushes.WindowBackgroundKey), Is.EqualTo(palette.Surface));
-        Assert.That(ColorOf(target, StudioBrushes.MenuBackgroundKey), Is.EqualTo(palette.Surface));
-        Assert.That(ColorOf(target, StudioBrushes.ToolbarBackgroundKey), Is.EqualTo(palette.Surface));
-        Assert.That(ColorOf(target, StudioBrushes.TitleBarBackgroundKey), Is.EqualTo(palette.Surface));
+
+        // Шапка по макету: у каждой полосы свой токен (значения — StudioPaletteTests).
+        Assert.That(ColorOf(target, StudioBrushes.TitleBarBackgroundKey), Is.EqualTo(palette.TitleBarStrip));
+        Assert.That(ColorOf(target, StudioBrushes.MenuBackgroundKey), Is.EqualTo(palette.MenuStrip));
+        Assert.That(ColorOf(target, StudioBrushes.ToolbarBackgroundKey), Is.EqualTo(palette.ToolbarStrip));
+        Assert.That(ColorOf(target, StudioBrushes.MenuBackgroundKey),
+            Is.Not.EqualTo(ColorOf(target, StudioBrushes.ToolbarBackgroundKey)),
+            "строка меню и блок кнопок — разные полосы шапки макета");
 
         Assert.That(ColorOf(target, StudioBrushes.ToolbarBorderKey), Is.EqualTo(palette.Separator));
         Assert.That(ColorOf(target, StudioBrushes.ToolbarHoverBackgroundKey), Is.EqualTo(palette.Hover));

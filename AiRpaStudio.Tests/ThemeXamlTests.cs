@@ -198,6 +198,100 @@ public class ThemeXamlTests
     }
 
     [Test]
+    public void ThemeXaml_DockPanelsAreRoundedAndTinted()
+    {
+        string text = ReadTheme();
+
+        // Макет2: плита панели скруглена на 3 DIP и содержимое обрезано по тому же контуру —
+        // у панели anchorable и у панели документов.
+        Assert.That(Regex.Matches(text, "avalonDockThemes:RoundedClip\\.Radius=\"3\"",
+                RegexOptions.None, TimeSpan.FromSeconds(2)).Count, Is.EqualTo(2),
+            "скруглённая обрезка должна стоять у панели anchorable и у панели документов");
+
+        // Три уровня фона панели + подложка под панелями — свои кисти макета.
+        foreach (string key in new[]
+                 {
+                     "AvalonDock_Backdrop",
+                     "AvalonDock_PanelHeader",
+                     "AvalonDock_TabStrip",
+                     "AvalonDock_PanelTabActive"
+                 })
+        {
+            Assert.That(text, Does.Contain($"{{DynamicResource {key}}}"),
+                $"тема не использует кисть макета {key}");
+        }
+
+        // Полоса вкладок, активная вкладка и заголовок панели берут свои кисти макета.
+        string anchorablePane = Segment(text,
+            "<Style x:Key=\"AvalonDock_ThemeMetro_AnchorablePaneControlStyle\"",
+            "<!--AnchorablePaneTitle-->");
+        Assert.That(anchorablePane, Does.Contain("Background=\"{DynamicResource AvalonDock_TabStrip}\""),
+            "полоса вкладок панели — кисть макета");
+        Assert.That(anchorablePane, Does.Contain("{DynamicResource AvalonDock_PanelTabActive}"),
+            "активная вкладка панели — пилюля макета");
+
+        string documentPane = Segment(text,
+            "<Style x:Key=\"AvalonDock_ThemeMetro_DocumentPaneControlStyle\"",
+            "<Setter Property=\"ItemContainerStyle\">");
+        Assert.That(documentPane, Does.Contain("Background=\"{DynamicResource AvalonDock_TabStrip}\""),
+            "полоса вкладок документов — кисть макета");
+
+        string paneTitle = Segment(text,
+            "<Style TargetType=\"avalonDockControls:AnchorablePaneTitle\">",
+            "<DataTemplate x:Key=\"AvalonDock_ThemeMetro_AnchorableTitleTemplate\">");
+        Assert.That(paneTitle, Does.Contain("Background=\"{DynamicResource AvalonDock_PanelHeader}\""),
+            "заголовок панели — своя полоса макета, а не плита панели");
+        Assert.That(paneTitle, Does.Contain("CornerRadius=\"3,3,0,0\""),
+            "верхние углы заголовка панели скруглены");
+
+        // Зазор между панелями 6 DIP даёт невидимый ресайзер; поле от края окна дают пустые полосы автоскрытия.
+        Assert.That(Regex.IsMatch(text, "<Setter Property=\"GridSplitterWidth\"\\s+Value=\"6\" />"), Is.True,
+            "зазор между панелями по горизонтали — 6 DIP (макет2: ≈8 px снимка)");
+        Assert.That(Regex.IsMatch(text, "<Setter Property=\"GridSplitterHeight\"\\s+Value=\"6\" />"), Is.True,
+            "зазор между панелями по вертикали — 6 DIP");
+
+        // Скругление идёт по рамке плиты: верхние углы у контента, нижние — у полосы вкладок.
+        Assert.That(text, Does.Contain("CornerRadius=\"3,3,0,0\""), "верхние углы плиты панели скруглены");
+        Assert.That(text, Does.Contain("CornerRadius=\"0,0,3,3\""), "нижние углы плиты панели скруглены");
+    }
+
+    /// <summary>
+    /// Макет2: вкладка панели — переключатель табов, а не отдельная кнопка внутри полосы. Активная
+    /// залита на всю высоту полосы (от кромки до кромки), поэтому у неё нет ни отступов, ни скругления,
+    /// ни собственной рамки; hover неактивной тоже заливает (рамки, которую можно было бы подсветить,
+    /// у вкладки нет).
+    /// </summary>
+    [Test]
+    public void ThemeXaml_PaneTabIsFilledLikeATabSwitcher()
+    {
+        string text = ReadTheme();
+        string tabStyle = Segment(text, "<!--tabs-->", "<Setter Property=\"ItemTemplate\">");
+
+        Match bd = Regex.Match(tabStyle,
+            "<Border x:Name=\"Bd\"[^>]*>",
+            RegexOptions.Singleline,
+            TimeSpan.FromSeconds(2));
+
+        Assert.That(bd.Success, Is.True, "в шаблоне вкладки панели нет Border x:Name=\"Bd\"");
+        Assert.That(bd.Value, Does.Not.Contain("Margin="),
+            "вкладка обязана занимать всю полосу: отступы превращают её в отдельную кнопку");
+        Assert.That(bd.Value, Does.Not.Contain("CornerRadius="),
+            "у вкладки-переключателя нет скругления — углы полосы обрезает RoundedClip панели");
+        Assert.That(bd.Value, Does.Not.Contain("BorderThickness="),
+            "своей рамки у вкладки нет: сверху её ограничивает hairline полосы, снизу — рамка панели");
+        Assert.That(bd.Value, Does.Contain("Background=\"Transparent\""),
+            "неактивная вкладка фон не рисует — видна полоса вкладок");
+
+        Assert.That(tabStyle, Does.Contain("{DynamicResource AvalonDock_PanelTabActive}"),
+            "активная вкладка заливается цветом макета (Dock.TabActive)");
+        Assert.That(Regex.IsMatch(tabStyle,
+                "<Setter TargetName=\"Bd\"\\s+Property=\"Background\"\\s+Value=\"\\{DynamicResource AvalonDock_Hover\\}\"",
+                RegexOptions.None,
+                TimeSpan.FromSeconds(2)), Is.True,
+            "hover неактивной вкладки — заливка AvalonDock_Hover, потому что рамки у вкладки нет");
+    }
+
+    [Test]
     public void ThemeXaml_EveryDynamicResourceKeyIsWrittenByStudio()
     {
         string text = ReadTheme();
@@ -394,6 +488,125 @@ public class ThemeXamlTests
         Assert.That(chevron.Success, Is.True, "в шапке панели документов нет шеврона MenuDropDownButton");
         Assert.That(chevron.Value, Does.Contain("Margin=\"0,0,3,0\""),
             "шеврон списка открытых документов должен отступать от правой кромки панели на 3 px");
+    }
+
+    // --- Пункт «кнопки заголовка док-панели мелкие и слипаются» ---
+
+    /// <summary>
+    /// Кнопки заголовка панели (Положение Окна, Скрывать Автоматически, Скрыть) стояли вплотную друг к другу
+    /// и прилипали к правой рамке панели: плитка 12×12 без отступов, глиф 10 px. Теперь плитка 20×20,
+    /// глиф 11×11 (в 1,1 раза крупнее прежних), зазор между плитками 4 px, от правой кромки панели — 6 px.
+    /// </summary>
+    [Test]
+    public void ThemeXaml_AnchorablePaneTitleButtonsAreScaledAndSpaced()
+    {
+        string text = ReadTheme();
+
+        string style = Segment(text,
+            "<!--AnchorablePaneTitle-->",
+            "<DataTemplate x:Key=\"AvalonDock_ThemeMetro_AnchorableTitleTemplate\">");
+
+        var buttons = new Dictionary<string, string>
+        {
+            ["MenuDropDownButton"] = "0,0,4,0",
+            ["PART_AutoHidePin"] = "0,0,4,0",
+            ["PART_HidePin"] = "0,0,6,0"
+        };
+
+        Assert.Multiple(() =>
+        {
+            foreach (KeyValuePair<string, string> button in buttons)
+            {
+                Match element = Regex.Match(style,
+                    "x:Name=\"" + button.Key + "\"[^>]*>",
+                    RegexOptions.Singleline,
+                    TimeSpan.FromSeconds(2));
+
+                Assert.That(element.Success, Is.True, "в заголовке панели нет кнопки " + button.Key);
+                Assert.That(element.Value, Does.Contain("Width=\"20\""),
+                    button.Key + ": плитка кнопки должна быть 20 px по ширине");
+                Assert.That(element.Value, Does.Contain("Height=\"20\""),
+                    button.Key + ": плитка кнопки должна быть 20 px по высоте");
+                Assert.That(element.Value, Does.Contain("Margin=\"" + button.Value + "\""),
+                    button.Key + ": кнопке нужен горизонтальный отступ — иначе плашки слипаются, а крестик прилипает к рамке");
+            }
+
+            foreach (string glyph in new[] { "PART_ImgMenuPin", "PART_ImgAutoHidePin", "PART_ImgHidePin" })
+            {
+                Match path = Regex.Match(style,
+                    "<Path x:Name=\"" + glyph + "\"[^>]*/>",
+                    RegexOptions.Singleline,
+                    TimeSpan.FromSeconds(2));
+
+                Assert.That(path.Success, Is.True, "в кнопках заголовка панели нет глифа " + glyph);
+                Assert.That(path.Value, Does.Contain("Width=\"11\" Height=\"11\""),
+                    glyph + ": глиф в 1,1 раза крупнее прежних 10 px, то есть 11 px");
+            }
+        });
+    }
+
+    /// <summary>
+    /// Материализация предыдущего стража: кнопки заголовка панели действительно раскладываются с зазором
+    /// и не прижимаются к правой кромке. Текстовые проверки выше следят за числами в XAML, эта — за тем,
+    /// что раскладка их использует (ширина плитки 20, зазор 4, отступ справа 6).
+    /// </summary>
+    [Test]
+    public void AnchorablePaneTitle_ButtonsAreLaidOutWithGaps()
+    {
+        ResourceDictionary dictionary = LoadThemeDictionary();
+        Style titleStyle = dictionary[typeof(AvalonDock.Controls.AnchorablePaneTitle)] as Style;
+
+        Assert.That(titleStyle, Is.Not.Null, "в теме нет неявного стиля AnchorablePaneTitle");
+
+        var title = new AvalonDock.Controls.AnchorablePaneTitle { Style = titleStyle };
+
+        foreach (string key in new[]
+                 {
+                     "AvalonDock_Surface",
+                     "AvalonDock_Separator",
+                     "AvalonDock_Foreground",
+                     "AvalonDock_ForegroundMuted"
+                 })
+        {
+            title.Resources[key] = FrozenBrush(Color.FromRgb(0x20, 0x20, 0x20));
+        }
+
+        // Шрифт — отдельный ключ (не кисть): значение берётся у студии, как и в рантайме.
+        title.Resources["Studio.FontFamily"] = StudioFonts.UiFont;
+
+        title.Measure(new Size(400, 24));
+        title.Arrange(new Rect(0, 0, 400, 24));
+
+        FrameworkElement Button(string name)
+        {
+            FrameworkElement element = XamlHelper.FindVisualChildren<FrameworkElement>(title)
+                .FirstOrDefault(candidate => candidate.Name == name);
+
+            Assert.That(element, Is.Not.Null, "в шаблоне заголовка панели нет элемента " + name);
+            return element;
+        }
+
+        FrameworkElement menu = Button("MenuDropDownButton");
+        FrameworkElement autoHide = Button("PART_AutoHidePin");
+        FrameworkElement hide = Button("PART_HidePin");
+
+        double menuLeft = menu.TransformToAncestor(title).Transform(new Point(0, 0)).X;
+        double autoHideLeft = autoHide.TransformToAncestor(title).Transform(new Point(0, 0)).X;
+        double hideLeft = hide.TransformToAncestor(title).Transform(new Point(0, 0)).X;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(menu.ActualWidth, Is.EqualTo(20d).Within(0.5d), "плитка кнопки «Положение Окна» — 20 px");
+            Assert.That(autoHide.ActualWidth, Is.EqualTo(20d).Within(0.5d), "плитка кнопки «Скрывать Автоматически» — 20 px");
+            Assert.That(hide.ActualWidth, Is.EqualTo(20d).Within(0.5d), "плитка кнопки «Скрыть» — 20 px");
+
+            Assert.That(autoHideLeft - (menuLeft + menu.ActualWidth), Is.EqualTo(4d).Within(0.5d),
+                "между меню и пином должен быть зазор 4 px (иначе плашки ховера слипаются)");
+            Assert.That(hideLeft - (autoHideLeft + autoHide.ActualWidth), Is.EqualTo(4d).Within(0.5d),
+                "между пином и крестиком должен быть зазор 4 px");
+            Assert.That(title.ActualWidth - (hideLeft + hide.ActualWidth), Is.EqualTo(6d).Within(0.5d),
+                "крестик не должен прилипать к правой кромке панели — отступ 6 px");
+        });
     }
 
     [Test]

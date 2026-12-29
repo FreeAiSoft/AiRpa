@@ -91,7 +91,8 @@ public class AvalonDockThemeBridgeTests
         Assert.That(StudioPalette.Luminance(surface), Is.LessThan(0.5), "fallback — тёмная палитра (тема по умолчанию)");
         Assert.That(StudioPalette.Chroma(surface), Is.LessThanOrEqualTo(12));
 
-        // Акцента нет ни в одной кисти, кроме системного красного «закрыть».
+        // Акцента нет ни в одной кисти, кроме системного красного «закрыть» и холодной пилюли активной
+        // вкладки панели (макет2: #383E4C, chroma ≈ 20 — снято с макета попиксельно).
         foreach (string key in ThemeBrushBridge.Keys)
         {
             if (key == ThemeBrushBridge.CloseHoverBackgroundKey)
@@ -100,8 +101,19 @@ public class AvalonDockThemeBridgeTests
             }
 
             Color color = ((SolidColorBrush)target[key]).Color;
-            Assert.That(StudioPalette.Chroma(color), Is.LessThanOrEqualTo(12), $"кисть {key} должна быть нейтральной");
+            int allowed = key == ThemeBrushBridge.PanelTabActiveKey ? 20 : 12;
+            Assert.That(StudioPalette.Chroma(color), Is.LessThanOrEqualTo(allowed), $"кисть {key} должна быть нейтральной");
         }
+
+        // Геометрия панелей: fallback-значения совпадают с тёмной палитрой студии (макет2).
+        Assert.That(((SolidColorBrush)target[ThemeBrushBridge.BackdropKey]).Color,
+            Is.EqualTo(StudioPalette.Dark.DockBackdrop));
+        Assert.That(((SolidColorBrush)target[ThemeBrushBridge.PanelHeaderKey]).Color,
+            Is.EqualTo(StudioPalette.Dark.DockPanelHeader));
+        Assert.That(((SolidColorBrush)target[ThemeBrushBridge.TabStripKey]).Color,
+            Is.EqualTo(StudioPalette.Dark.DockTabStrip));
+        Assert.That(((SolidColorBrush)target[ThemeBrushBridge.PanelTabActiveKey]).Color,
+            Is.EqualTo(StudioPalette.Dark.DockTabActive));
     }
 
     [Test]

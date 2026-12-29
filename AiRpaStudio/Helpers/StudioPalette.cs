@@ -15,6 +15,8 @@ namespace RPA.Helpers
     /// документов и поверхности дизайнера; различие зон передаётся только hairline-разделителем и яркостью
     /// (SurfaceAlt → Hover → TabActive → Selected); акцентных цветов нет — единственное исключение красный hover кнопки
     /// закрытия; ровно две палитры (тёмная и светлая), третьей «смешанной» нет.
+    /// Исключение из «одного фона» — док-панели AvalonDock и шапка главного окна: в макет2 у них
+    /// собственные полосы (см. <see cref="StudioPalette.DockTokenNames"/> и <see cref="StudioPalette.ChromeTokenNames"/>).
     /// </para>
     /// <para>
     /// Кисти из этих значений создаются только кодом (см. <see cref="StudioBrushes"/> и
@@ -45,6 +47,35 @@ namespace RPA.Helpers
         public const string OverlayFillToken = "OverlayFill";
         public const string OverlayStrokeToken = "OverlayStroke";
 
+        // --- Токены шапки главного окна (макет2.jpg, снято попиксельно). ---
+        // Шапка не производна от Surface: в макете это три отдельные полосы со своими уровнями
+        // яркости: блок кнопок совпадает с плитой панели (#1B1C21), полоса заголовка (#202020) и строка
+        // меню (#1F2229) светлее, а темнее всего — подложка под панелями (Dock.Backdrop #141519).
+        /// <summary>Фон полосы заголовка главного окна (макет2: #202020).</summary>
+        public const string TitleBarStripToken = "TitleBarStrip";
+
+        /// <summary>Фон строки меню (макет2: #1F2229 — холодный серый, чуть светлее заголовка).</summary>
+        public const string MenuStripToken = "MenuStrip";
+
+        /// <summary>Фон блока кнопок под меню (макет2: #1B1C21 — самая тёмная полоса шапки).</summary>
+        public const string ToolbarStripToken = "ToolbarStrip";
+
+        // --- Токены док-панелей AvalonDock (макет2.jpg, снято попиксельно). ---
+        // В макете панель — скруглённая плита на более тёмной подложке: у неё своя полоса заголовка,
+        // своя полоса вкладок и своя активная вкладка (единственный холодный «не серый» фон). Плита
+        // панели совпадает с Surface (#1B1C21), поэтому отдельного токена плиты нет.
+        /// <summary>Подложка под панелями: зазоры между панелями и поле вокруг них (макет2: #141519).</summary>
+        public const string DockBackdropToken = "Dock.Backdrop";
+
+        /// <summary>Полоса заголовка панели (макет2: #272A33 — светлее плиты панели).</summary>
+        public const string DockPanelHeaderToken = "Dock.PanelHeader";
+
+        /// <summary>Полоса вкладок панели (макет2: #191C22 — темнее плиты панели).</summary>
+        public const string DockTabStripToken = "Dock.TabStrip";
+
+        /// <summary>Активная вкладка панели (макет2: #383E4C — холодная пилюля на полосе вкладок).</summary>
+        public const string DockTabActiveToken = "Dock.TabActive";
+
         /// <summary>Все токены, которые обязана содержать каждая палитра.</summary>
         public static readonly IReadOnlyList<string> TokenNames = new[]
         {
@@ -60,7 +91,27 @@ namespace RPA.Helpers
             CloseHoverBackgroundToken,
             CloseHoverForegroundToken,
             OverlayFillToken,
-            OverlayStrokeToken
+            OverlayStrokeToken,
+            TitleBarStripToken,
+            MenuStripToken,
+            ToolbarStripToken,
+            DockBackdropToken,
+            DockPanelHeaderToken,
+            DockTabStripToken,
+            DockTabActiveToken
+        };
+
+        /// <summary>
+        /// Токены шапки главного окна (полоса заголовка, строка меню, блок кнопок). В макете у них
+        /// собственные значения, не производные от <see cref="StudioThemeColors.Surface"/>, и
+        /// допускается лёгкий холодный сдвиг (≤ 12): полоса меню — #1F2229 (chroma 10), это chrome
+        /// «как в Visual Studio», а не акцент. В проходы перекраски WF-контролов не входят.
+        /// </summary>
+        public static readonly IReadOnlyList<string> ChromeTokenNames = new[]
+        {
+            TitleBarStripToken,
+            MenuStripToken,
+            ToolbarStripToken
         };
 
         /// <summary>
@@ -94,13 +145,33 @@ namespace RPA.Helpers
         public const double ButtonCornerRadius = 4d;
         public const double MenuCornerRadius = 6d;
 
+        // Скругление и зазоры док-панелей (макет2.jpg): угол панели ≈4 px снимка ≈ 3 DIP, зазор
+        // между панелями ≈8 px ≈ 6 DIP (его даёт невидимый ресайзер той же ширины). Поле от края
+        // окна (≈5 px снимка) отдельного токена не требует: его дают пустые полосы автоскрытия.
+        public const double PanelCornerRadius = 3d;
+        public const double DockGap = 6d;
+
+        /// <summary>
+        /// Токены док-панелей. В макет2 у них собственные значения, не производные от
+        /// <see cref="StudioThemeColors.Surface"/>: полоса заголовка светлее плиты панели,
+        /// полоса вкладок темнее, а активная вкладка — холодная пилюля (chroma ≈ 20, единственный
+        /// «цветной» фон палитры кроме кнопки закрытия: так снято с макета).
+        /// </summary>
+        public static readonly IReadOnlyList<string> DockTokenNames = new[]
+        {
+            DockBackdropToken,
+            DockPanelHeaderToken,
+            DockTabStripToken,
+            DockTabActiveToken
+        };
+
         /// <summary>Прозрачность заливки оверлея перетаскивания: Surface @15%.</summary>
         public const byte OverlayFillAlpha = 0x26;
 
         /// <summary>Тёмная палитра (тема по умолчанию).</summary>
         public static StudioThemeColors Dark { get; } = new StudioThemeColors(
             theme: StudioTheme.Dark,
-            surface: Rgb(0x27, 0x27, 0x27),
+            surface: Rgb(0x1B, 0x1C, 0x21),
             surfaceAlt: Rgb(0x2E, 0x2E, 0x2F),
             hover: Rgb(0x33, 0x36, 0x38),
             selected: Rgb(0x40, 0x40, 0x46),
@@ -110,7 +181,14 @@ namespace RPA.Helpers
             foreground: Rgb(0xF1, 0xF1, 0xF1),
             foregroundMuted: Rgb(0x9D, 0xA0, 0xA6),
             closeHoverBackground: Rgb(0xE8, 0x11, 0x23),
-            closeHoverForeground: Rgb(0xFF, 0xFF, 0xFF));
+            closeHoverForeground: Rgb(0xFF, 0xFF, 0xFF),
+            titleBarStrip: Rgb(0x20, 0x20, 0x20),
+            menuStrip: Rgb(0x1F, 0x22, 0x29),
+            toolbarStrip: Rgb(0x1B, 0x1C, 0x21),
+            dockBackdrop: Rgb(0x14, 0x15, 0x19),
+            dockPanelHeader: Rgb(0x27, 0x2A, 0x33),
+            dockTabStrip: Rgb(0x19, 0x1C, 0x22),
+            dockTabActive: Rgb(0x38, 0x3E, 0x4C));
 
         /// <summary>Светлая палитра.</summary>
         public static StudioThemeColors Light { get; } = new StudioThemeColors(
@@ -125,7 +203,14 @@ namespace RPA.Helpers
             foreground: Rgb(0x1F, 0x1F, 0x1F),
             foregroundMuted: Rgb(0x5F, 0x63, 0x68),
             closeHoverBackground: Rgb(0xE8, 0x11, 0x23),
-            closeHoverForeground: Rgb(0xFF, 0xFF, 0xFF));
+            closeHoverForeground: Rgb(0xFF, 0xFF, 0xFF),
+            titleBarStrip: Rgb(0xF7, 0xF7, 0xF7),
+            menuStrip: Rgb(0xFA, 0xFA, 0xFA),
+            toolbarStrip: Rgb(0xF0, 0xF0, 0xF0),
+            dockBackdrop: Rgb(0xED, 0xED, 0xED),
+            dockPanelHeader: Rgb(0xF7, 0xF7, 0xF7),
+            dockTabStrip: Rgb(0xF0, 0xF0, 0xF0),
+            dockTabActive: Rgb(0xE4, 0xE4, 0xE4));
 
         /// <summary>
         /// Активная тема студии — единственная точка правды по теме, к ней привязаны все подсистемы.
@@ -251,7 +336,14 @@ namespace RPA.Helpers
             Color foreground,
             Color foregroundMuted,
             Color closeHoverBackground,
-            Color closeHoverForeground)
+            Color closeHoverForeground,
+            Color titleBarStrip,
+            Color menuStrip,
+            Color toolbarStrip,
+            Color dockBackdrop,
+            Color dockPanelHeader,
+            Color dockTabStrip,
+            Color dockTabActive)
         {
             Theme = theme;
             _tokens = new Dictionary<string, Color>(StringComparer.Ordinal)
@@ -269,7 +361,14 @@ namespace RPA.Helpers
                 [StudioPalette.CloseHoverForegroundToken] = closeHoverForeground,
                 // Заливка оверлея перетаскивания — тот же Surface с прозрачностью 15%.
                 [StudioPalette.OverlayFillToken] = StudioPalette.WithAlpha(surface, StudioPalette.OverlayFillAlpha),
-                [StudioPalette.OverlayStrokeToken] = separatorStrong
+                [StudioPalette.OverlayStrokeToken] = separatorStrong,
+                [StudioPalette.TitleBarStripToken] = titleBarStrip,
+                [StudioPalette.MenuStripToken] = menuStrip,
+                [StudioPalette.ToolbarStripToken] = toolbarStrip,
+                [StudioPalette.DockBackdropToken] = dockBackdrop,
+                [StudioPalette.DockPanelHeaderToken] = dockPanelHeader,
+                [StudioPalette.DockTabStripToken] = dockTabStrip,
+                [StudioPalette.DockTabActiveToken] = dockTabActive
             };
         }
 
@@ -317,6 +416,27 @@ namespace RPA.Helpers
 
         /// <summary>Обводка рамки при перетаскивании вкладки.</summary>
         public Color OverlayStroke => Get(StudioPalette.OverlayStrokeToken);
+
+        /// <summary>Фон полосы заголовка главного окна (макет2: #202020).</summary>
+        public Color TitleBarStrip => Get(StudioPalette.TitleBarStripToken);
+
+        /// <summary>Фон строки меню (макет2: #1F2229 — холодный серый, чуть светлее заголовка).</summary>
+        public Color MenuStrip => Get(StudioPalette.MenuStripToken);
+
+        /// <summary>Фон блока кнопок под меню (макет2: #1B1C21 — темнее строки меню).</summary>
+        public Color ToolbarStrip => Get(StudioPalette.ToolbarStripToken);
+
+        /// <summary>Подложка под док-панелями: зазоры и поле вокруг панелей (макет2: #141519).</summary>
+        public Color DockBackdrop => Get(StudioPalette.DockBackdropToken);
+
+        /// <summary>Полоса заголовка док-панели (макет2: #272A33).</summary>
+        public Color DockPanelHeader => Get(StudioPalette.DockPanelHeaderToken);
+
+        /// <summary>Полоса вкладок док-панели (макет2: #191C22).</summary>
+        public Color DockTabStrip => Get(StudioPalette.DockTabStripToken);
+
+        /// <summary>Активная вкладка док-панели (макет2: #383E4C — холодная пилюля).</summary>
+        public Color DockTabActive => Get(StudioPalette.DockTabActiveToken);
 
         /// <summary>Все токены палитры (имя → цвет).</summary>
         public IReadOnlyDictionary<string, Color> Tokens => _tokens;

@@ -405,6 +405,48 @@
     `ReapplyWorkflowControlThemes()`. Стражи: `ThemeAcceptanceTests.MainView_AppliesPaletteBeforeTheChatSwapsItsDictionary`,
     `ThemeApiGuardTests.MainView_PassesEnumThemeToStudio`.
 
+- Шапка главного окна (макет2.jpg, снято попиксельно: заголовок #202020, строка меню #1F2229,
+  блок кнопок #1B1C21, линии #393C45/#383C44, разделители групп #3C3F46): у трёх полос **свои
+  токены палитры** — `TitleBarStrip` / `MenuStrip` / `ToolbarStrip` (`StudioPalette.ChromeTokenNames`,
+  алиасы `Studio.TitleBarBackground` / `Studio.MenuBackground` / `Studio.ToolbarBackground`).
+  Шапка не производна от `Surface`: блок кнопок в макете **темнее** строки меню и совпадает с плитой
+  панели (#1B1C21), полоса заголовка (#202020) и строка меню (#1F2229) светлее плиты, а темнее всего —
+  подложка под док-панелями (`Dock.Backdrop` #141519). Полосе меню макет задаёт холодный серый (chroma 10), поэтому для токенов
+  шапки допуск сдвига ≤ 12 (как у текстовых), а не ≤ 6 — в проходы перекраски WF-контролов они не
+  входят. Под заголовком линии нет (границу даёт смена фона #202020 → #1F2229), под меню и под
+  блоком кнопок — hairline 1 px `Studio.Separator`. Разделители групп тулбара — 1×20 px
+  `Studio.Separator` (макет2: 27 px снимка ≈ 19 DIP). Стражи: `StudioPaletteTests.HeaderStripTokens_FollowTheMockup`,
+  `StateTokens_AreMonochrome`, `StudioBrushesTests.Apply_UsesStudioPalette_NotMaterialDesignAccent`.
+  Полоса — `Border` (`TitleBarStrip`, `MenuStrip`, `ToolbarStrip` — строки 0…2 `RootGrid`); у меню и
+  блока кнопок `BorderThickness="0,0,0,1"`, у заголовка рамки нет. Горизонтальных `Margin` у рамок нет:
+  линия идёт от кромки до кромки окна, отступ слева задаёт содержимое полосы (`Menu Margin="5,0,0,0"`,
+  у тулбара — свой). Обработчики перетаскивания окна (`TitleBar_MouseLeftButtonDown/Move/Up`) и
+  `WindowChrome.IsHitTestVisibleInChrome` живут на `TitleBarStrip`, содержимое полосы —
+  `Grid Height="32"` (строка сетки — `Auto`, поэтому высота шапки выросла на 2 px линий). Кнопки
+  тулбара плоские: `LogLevelButtonStyle`/`ThemeToggleButtonStyle` задают `BorderThickness = 0`,
+  состояние передаёт только фон hover/pressed. Разделители групп — `<Separator />` (без габаритов и
+  `Foreground`): в `ToolBar.Resources` есть свой стиль `{x:Static ToolBar.SeparatorStyleKey}` —
+  `Border` 1×20 цвета `Studio.Separator`
+  (родной шаблон рисует системную рамку и не слушает `Foreground`). Страж —
+  `AiRpaStudio.Tests\MainHeaderStripsTests.cs`.
+- Док-панели AvalonDock (макет2.jpg, снято попиксельно): плита панели — `Surface` #1B1C21, подложка
+  под панелями и в зазорах — `Dock.Backdrop` #141519, полоса заголовка панели (`AnchorablePaneTitle`) —
+  `Dock.PanelHeader` #272A33, полоса вкладок (низ панели, `HeaderStrip`/`HeaderBorder`) — `Dock.TabStrip`
+  #191C22, активная вкладка — `Dock.TabActive` #383E4C (единственный холодный фон палитры кроме кнопки
+  закрытия: chroma ≈ 20, допуск в стражах 20). Кисти пишет `DockingThemeBrushes` (ключи
+  `AvalonDock_Backdrop` / `_PanelHeader` / `_TabStrip` / `_PanelTabActive`), мост для плавающих окон,
+  оверлея и Ctrl+Tab — `AvalonDock\Themes\ThemeBrushBridge.cs`; в шаблоне неактивная вкладка панели фон
+  не рисует не рисует (`Transparent`), а активная залита на всю высоту полосы — от кромки до кромки, как у
+  переключателя табов: без `Margin`, `CornerRadius` и собственной рамки (сверху её ограничивает hairline
+  полосы, снизу — рамка панели; отступы и рамка превращали вкладку в отдельную кнопку внутри полосы),
+  hover неактивной вкладки — тоже заливка `AvalonDock_Hover`. Геометрия: скругление плиты
+  3 DIP (`StudioPalette.PanelCornerRadius`) — `CornerRadius` на `ContentPanel`/`HeaderStrip` плюс
+  скруглённая обрезка содержимого `AvalonDock\Themes\RoundedClip.cs` (`avalonDockThemes:RoundedClip.Radius`);
+  зазор между панелями 6 DIP (`StudioPalette.DockGap`) — это невидимый ресайзер (`GridSplitterWidth/Height=6`),
+  поле от края окна ≈4 DIP дают пустые полосы автоскрытия. `Margin` у раскладки не добавлять: он
+  складывается с полосами автоскрытия и зазор становится вдвое больше макета. Стражи:
+  `StudioPaletteTests.DockPanelTokens_FollowTheMockup`, `ThemeXamlTests.ThemeXaml_DockPanelsAreRoundedAndTinted`,
+  `DockingThemeBrushesTests.Apply_PaletteKeys_AreNeutralAndComeFromStudioPalette`.
 - Заголовок окон: все окна студии рисуют его сами — `Controls\StudioTitleBar.xaml` (высота 32,
   `Studio.TitleBarBackground`/`TitleBarForeground`, кнопки «свернуть»/«закрыть» 46×32 на `MaterialIcon`
   16×16, hover закрытия `Studio.CloseHoverBackground`, перетаскивание `DragMove()`, DP `ShowMinimize`/
@@ -480,6 +522,18 @@
     `ThemeXaml_DocumentPaneMenuUsesOwnTemplates`,
     `ThemeXaml_DocumentPaneMenuTextStartsTenPixelsFromOuterEdge` (сумма сеттеров) и
     `DocumentPaneMenu_TextStartsTenPixelsFromOuterEdge` (материализация: замер `TransformToAncestor`).
+  * Кнопки заголовка док-панели («Положение Окна» — `MenuDropDownButton`, «Скрывать Автоматически» —
+    `PART_AutoHidePin`, «Скрыть» — `PART_HidePin`) в шаблоне `AnchorablePaneTitle`
+    (`AvalonDock.Themes.Metro\Theme.xaml`): плитка **20×20**, глиф **11×11** (в 1,1 раза крупнее прежних
+    10 px), зазор между плитками **4 px**, от правой кромки панели **6 px** — у меню и пина
+    `Margin="0,0,4,0"`, у крестика `Margin="0,0,6,0"`. До правки плитки 12×12 стояли без отступов:
+    плашки ховера слипались между собой, а крестик прилипал к рамке панели. Ширина/высота заданы в
+    самом шаблоне, а не в `AvalonDock_ThemeMetro_ButtonStyle` / `_ToolButtonStyle` — эти стили делят
+    крестик вкладки документа и кнопки шапок плавающих окон. Крупнее кнопки — заголовок панели
+    усекается `CharacterEllipsis` на ~26 px раньше: это осознанная плата за читаемые кнопки.
+    Менять числа можно только вместе. Стражи —
+    `ThemeXamlTests.ThemeXaml_AnchorablePaneTitleButtonsAreScaledAndSpaced` (числа в XAML) и
+    `AnchorablePaneTitle_ButtonsAreLaidOutWithGaps` (материализация: замер зазоров `TransformToAncestor`).
   * Кнопки «Развернуть все»/«Свернуть все» в шапке дизайнера WF (P-10): WF-шаблон
     (`ExpandAllCollapseAllTemplate`) своей ширины не задаёт, поэтому её задаёт неявный `ToggleButton`
     MaterialDesign — `Width = 34` (та же причина, что у «коробки» `OutlinedComboBoxStyle`). Подпись

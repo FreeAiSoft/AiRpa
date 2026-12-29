@@ -49,7 +49,8 @@
             <Setter Property="Height"
                     Value="20" />
         </Style>
-        <!-- Стиль для обычных кнопок в стиле toggle -->
+        <!-- Кнопки тулбара плоские, как в макете: рамок нет (BorderThickness 0), состояние передаёт
+             только фон hover/pressed. -->
         <Style TargetType="Button"
                x:Key="LogLevelButtonStyle">
             <Setter Property="Width"
@@ -63,11 +64,9 @@
             <Setter Property="FontWeight"
                     Value="Normal" />
             <Setter Property="BorderThickness"
-                    Value="1,1,0,1" />
+                    Value="0" />
             <Setter Property="Background"
                     Value="Transparent" />
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource Studio.ToolbarBorder}" />
             <Setter Property="VerticalAlignment"
                     Value="Center" />
             <Setter Property="Template">
@@ -106,7 +105,7 @@
                x:Key="LogLevelButtonLastStyle"
                BasedOn="{StaticResource LogLevelButtonStyle}">
             <Setter Property="BorderThickness"
-                    Value="1,1,1,1" />
+                    Value="0" />
         </Style>
 
         <!-- Стиль для переключателя темы (кнопка справа от тулбара) -->
@@ -119,11 +118,9 @@
             <Setter Property="Margin"
                     Value="0" />
             <Setter Property="BorderThickness"
-                    Value="1" />
+                    Value="0" />
             <Setter Property="Background"
                     Value="Transparent" />
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource Studio.ToolbarBorder}" />
             <Setter Property="VerticalAlignment"
                     Value="Center" />
             <Setter Property="Cursor"
@@ -489,300 +486,337 @@
     <Grid x:Name="RootGrid"
           Background="{DynamicResource Studio.Surface}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="32" />
+            <!-- Строка заголовка — Auto: 32 px содержимого + 1 px hairline под полосой. -->
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!--#region TitleBar-->
-        <Grid Grid.Row="0"
-              Background="{DynamicResource Studio.TitleBarBackground}"
-              shell:WindowChrome.IsHitTestVisibleInChrome="True"
-              MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
-              MouseMove="TitleBar_MouseMove"
-              MouseLeftButtonUp="TitleBar_MouseLeftButtonUp">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <!-- Полоса заголовка по макету2: свой токен шапки (Studio.TitleBarBackground → #202020),
+             без нижней линии — границу с полосой меню задаёт смена фона (#202020 → #1F2229). -->
+        <Border x:Name="TitleBarStrip"
+                Grid.Row="0"
+                Background="{DynamicResource Studio.TitleBarBackground}"
+                shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
+                MouseMove="TitleBar_MouseMove"
+                MouseLeftButtonUp="TitleBar_MouseLeftButtonUp">
+            <Grid Height="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <StackPanel Orientation="Horizontal"
-                        Margin="10,0,0,0"
-                        VerticalAlignment="Center">
-                <Image Source="/AiRpaStudio;component/airpa.ico"
-                       Width="16"
-                       Height="16"
-                       VerticalAlignment="Center"
-                       RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="AI-RPA"
-                           Margin="6,0,0,0"
+                <StackPanel Orientation="Horizontal"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+                    <Image Source="/AiRpaStudio;component/airpa.ico"
+                           Width="16"
+                           Height="16"
                            VerticalAlignment="Center"
-                           Foreground="{DynamicResource Studio.TitleBarForeground}" />
-            </StackPanel>
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="AI-RPA"
+                               Margin="6,0,0,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource Studio.TitleBarForeground}" />
+                </StackPanel>
 
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        Margin="0,0,5,0">
-                <Button ToolTip="Minimize"
-                        Style="{StaticResource TitleBarButtonStyle}"
-                        Click="TitleBarMinimize_Click">
-                    <materialIcons:MaterialIcon Kind="WindowMinimize"
-                                                Width="16"
-                                                Height="16" />
-                </Button>
-                <Button x:Name="MaximizeButton"
-                        ToolTip="Maximize"
-                        Style="{StaticResource TitleBarButtonStyle}"
-                        Click="TitleBarMaximize_Click">
-                    <materialIcons:MaterialIcon x:Name="MaximizeIcon"
-                                                Kind="WindowMaximize"
-                                                Width="16"
-                                                Height="16" />
-                </Button>
-                <Button ToolTip="Close"
-                        Style="{StaticResource TitleBarCloseButtonStyle}"
-                        Click="TitleBarClose_Click">
-                    <materialIcons:MaterialIcon Kind="WindowClose"
-                                                Width="16"
-                                                Height="16" />
-                </Button>
-            </StackPanel>
-        </Grid>
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Margin="0,0,5,0">
+                    <Button ToolTip="Minimize"
+                            Style="{StaticResource TitleBarButtonStyle}"
+                            Click="TitleBarMinimize_Click">
+                        <materialIcons:MaterialIcon Kind="WindowMinimize"
+                                                    Width="16"
+                                                    Height="16" />
+                    </Button>
+                    <Button x:Name="MaximizeButton"
+                            ToolTip="Maximize"
+                            Style="{StaticResource TitleBarButtonStyle}"
+                            Click="TitleBarMaximize_Click">
+                        <materialIcons:MaterialIcon x:Name="MaximizeIcon"
+                                                    Kind="WindowMaximize"
+                                                    Width="16"
+                                                    Height="16" />
+                    </Button>
+                    <Button ToolTip="Close"
+                            Style="{StaticResource TitleBarCloseButtonStyle}"
+                            Click="TitleBarClose_Click">
+                        <materialIcons:MaterialIcon Kind="WindowClose"
+                                                    Width="16"
+                                                    Height="16" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
         <!--#endregion TitleBar-->
 
         <!--#region Top-->
 
-        <Menu Grid.Row="1"
-              Margin="5,0,0,0"
-              FontFamily="{DynamicResource Studio.FontFamily}"
-              Background="{DynamicResource Studio.MenuBackground}">
-            <MenuItem Header="{DynamicResource lang_main_file}"
-                      Foreground="{DynamicResource Studio.MenuForeground}">
-                <MenuItem Header="{DynamicResource lang_main_new}">
-                    <MenuItem Header="{DynamicResource lang_main_new_process}"
-                              Command="{Binding Cmd}"
-                              CommandParameter="CmdWorkflowNewProcess" />
-                    <MenuItem Header="{DynamicResource lang_main_new_vs_template}"
-                              Command="{Binding Cmd}"
-                              CommandParameter="CmdVsNewProjectFromTemplate" />
-                    <Separator />
-                    <MenuItem Header="{DynamicResource lang_main_add_activity}"
-                              Command="{Binding Cmd}"
-                              CommandParameter="CmdAddNewActivityToProject" />
-                </MenuItem>
-                <MenuItem Header="{DynamicResource lang_main_open}">
-                    <MenuItem Header="{DynamicResource lang_main_load_project}"
-                              Command="{Binding Cmd}"
-                              CommandParameter="CmdTryLoadProject" />
-                    <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
-                              Command="{Binding Cmd}"
-                              CommandParameter="CmdVsOpenProject" />
-                    <MenuItem Header="{DynamicResource lang_main_recent_projects}"
-                              ItemsSource="{Binding RecentProjects}">
-                        <MenuItem.ItemContainerStyle>
-                            <Style TargetType="MenuItem">
-                                <Setter Property="Foreground" Value="{DynamicResource Studio.MenuForeground}" />
-                                <Setter Property="Header" Value="{Binding Name}" />
-                                <Setter Property="ToolTip" Value="{Binding Path}" />
-                                <EventSetter Event="Click" Handler="RecentProjectMenuItem_Click" />
-                            </Style>
-                        </MenuItem.ItemContainerStyle>
+        <!-- Полоса меню по макету2: свой токен шапки (Studio.MenuBackground → #1F2229), снизу
+             hairline Studio.Separator (#373737) от кромки до кромки окна. -->
+        <Border x:Name="MenuStrip"
+                Grid.Row="1"
+                Background="{DynamicResource Studio.MenuBackground}"
+                BorderBrush="{DynamicResource Studio.Separator}"
+                BorderThickness="0,0,0,1">
+            <Menu Margin="5,0,0,0"
+                  MinHeight="26"
+                  VerticalAlignment="Center"
+                  FontFamily="{DynamicResource Studio.FontFamily}"
+                  Background="{DynamicResource Studio.MenuBackground}">
+                <MenuItem Header="{DynamicResource lang_main_file}"
+                          Foreground="{DynamicResource Studio.MenuForeground}">
+                    <MenuItem Header="{DynamicResource lang_main_new}">
+                        <MenuItem Header="{DynamicResource lang_main_new_process}"
+                                  Command="{Binding Cmd}"
+                                  CommandParameter="CmdWorkflowNewProcess" />
+                        <MenuItem Header="{DynamicResource lang_main_new_vs_template}"
+                                  Command="{Binding Cmd}"
+                                  CommandParameter="CmdVsNewProjectFromTemplate" />
+                        <Separator />
+                        <MenuItem Header="{DynamicResource lang_main_add_activity}"
+                                  Command="{Binding Cmd}"
+                                  CommandParameter="CmdAddNewActivityToProject" />
+                    </MenuItem>
+                    <MenuItem Header="{DynamicResource lang_main_open}">
+                        <MenuItem Header="{DynamicResource lang_main_load_project}"
+                                  Command="{Binding Cmd}"
+                                  CommandParameter="CmdTryLoadProject" />
+                        <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
+                                  Command="{Binding Cmd}"
+                                  CommandParameter="CmdVsOpenProject" />
+                        <MenuItem Header="{DynamicResource lang_main_recent_projects}"
+                                  ItemsSource="{Binding RecentProjects}">
+                            <MenuItem.ItemContainerStyle>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Foreground" Value="{DynamicResource Studio.MenuForeground}" />
+                                    <Setter Property="Header" Value="{Binding Name}" />
+                                    <Setter Property="ToolTip" Value="{Binding Path}" />
+                                    <EventSetter Event="Click" Handler="RecentProjectMenuItem_Click" />
+                                </Style>
+                            </MenuItem.ItemContainerStyle>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="{DynamicResource lang_main_open_xaml}"
+                                  Command="{Binding Cmd}"
+                                  CommandParameter="CmdWorkflowOpen" />
                     </MenuItem>
                     <Separator />
-                    <MenuItem Header="{DynamicResource lang_main_open_xaml}"
+                    <MenuItem Header="{DynamicResource lang_main_save}"
                               Command="{Binding Cmd}"
-                              CommandParameter="CmdWorkflowOpen" />
+                              CommandParameter="CmdWorkflowSave" />
+                    <MenuItem Header="{DynamicResource lang_main_save_as}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdWorkflowSaveAs" />
+                    <Separator />
+                    <MenuItem Header="{DynamicResource lang_main_close_project}"
+                              Command="{Binding Cmd}"
+                              CommandParameter="CmdCloseProject" />
                 </MenuItem>
-                <Separator />
-                <MenuItem Header="{DynamicResource lang_main_save}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdWorkflowSave" />
-                <MenuItem Header="{DynamicResource lang_main_save_as}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdWorkflowSaveAs" />
-                <Separator />
-                <MenuItem Header="{DynamicResource lang_main_close_project}"
-                          Command="{Binding Cmd}"
-                          CommandParameter="CmdCloseProject" />
-            </MenuItem>
-            <MenuItem Header="{DynamicResource lang_main_settings}"
-                      Foreground="{DynamicResource Studio.MenuForeground}">
-                <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="{DynamicResource lang_main_save_layout_tooltip}"
-                          Header="{DynamicResource lang_main_save_layout}"
-                          Click="SaveWorkspaceLayoutToStringCommand_Click"/>
-                <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="{DynamicResource lang_main_reset_layout_tooltip}"
-                          Header="{DynamicResource lang_main_reset_layout}"
-                          Click="RestWorkspaceLayout_Click"/>
-                <MenuItem Command="{Binding ADLayout.LoadWorkspaceLayoutFromStringCommand}"
-                          SnapsToDevicePixels="True"
-                          ToolTip="{DynamicResource lang_main_load_layout_tooltip}"
-                          Header="{DynamicResource lang_main_load_layout}" />
-                <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="{DynamicResource lang_main_reset_caches_tooltip}"
-                          Header="{DynamicResource lang_main_reset_caches}"
-                          Click="ResetCachesMenuItem_Click" />
-                <Separator />
-                <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="{DynamicResource lang_main_start_script_tooltip}"
-                          Header="{DynamicResource lang_main_start_script}"
-                          Click="StartScriptMenuItem_Click" />
-                <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="{DynamicResource lang_main_locals_provider_mode_tooltip}"
-                          Header="{DynamicResource lang_main_locals_provider_mode}"
-                          Click="LocalsProviderModeMenuItem_Click" />
-                <MenuItem SnapsToDevicePixels="True"
-                          ToolTip="{DynamicResource lang_main_builtin_activities_tooltip}"
-                          Header="{DynamicResource lang_main_builtin_activities}"
-                          Click="BuiltinActivitiesMenuItem_Click" />
-            </MenuItem>
-            <MenuItem Header="{DynamicResource lang_main_tools}"
-                      Foreground="{DynamicResource Studio.MenuForeground}">
-                <MenuItem Header="{DynamicResource lang_main_nuget_manager}"
-                          Click="NuGetPanelMenuItem_Click" />
-                <MenuItem Header="{DynamicResource lang_main_check_activity_compat}"
-                          Click="CheckActivityCompatibilityMenuItem_Click" />
-                <MenuItem Header="{DynamicResource lang_main_locals}"
-                          Click="LocalsPanelMenuItem_Click" />
-            </MenuItem>
-           
-        </Menu>
+                <MenuItem Header="{DynamicResource lang_main_settings}"
+                          Foreground="{DynamicResource Studio.MenuForeground}">
+                    <MenuItem SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_save_layout_tooltip}"
+                              Header="{DynamicResource lang_main_save_layout}"
+                              Click="SaveWorkspaceLayoutToStringCommand_Click"/>
+                    <MenuItem SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_reset_layout_tooltip}"
+                              Header="{DynamicResource lang_main_reset_layout}"
+                              Click="RestWorkspaceLayout_Click"/>
+                    <MenuItem Command="{Binding ADLayout.LoadWorkspaceLayoutFromStringCommand}"
+                              SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_load_layout_tooltip}"
+                              Header="{DynamicResource lang_main_load_layout}" />
+                    <MenuItem SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_reset_caches_tooltip}"
+                              Header="{DynamicResource lang_main_reset_caches}"
+                              Click="ResetCachesMenuItem_Click" />
+                    <Separator />
+                    <MenuItem SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_start_script_tooltip}"
+                              Header="{DynamicResource lang_main_start_script}"
+                              Click="StartScriptMenuItem_Click" />
+                    <MenuItem SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_locals_provider_mode_tooltip}"
+                              Header="{DynamicResource lang_main_locals_provider_mode}"
+                              Click="LocalsProviderModeMenuItem_Click" />
+                    <MenuItem SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_builtin_activities_tooltip}"
+                              Header="{DynamicResource lang_main_builtin_activities}"
+                              Click="BuiltinActivitiesMenuItem_Click" />
+                </MenuItem>
+                <MenuItem Header="{DynamicResource lang_main_tools}"
+                          Foreground="{DynamicResource Studio.MenuForeground}">
+                    <MenuItem Header="{DynamicResource lang_main_nuget_manager}"
+                              Click="NuGetPanelMenuItem_Click" />
+                    <MenuItem Header="{DynamicResource lang_main_check_activity_compat}"
+                              Click="CheckActivityCompatibilityMenuItem_Click" />
+                    <MenuItem Header="{DynamicResource lang_main_locals}"
+                              Click="LocalsPanelMenuItem_Click" />
+                </MenuItem>
+               
+            </Menu>
+        </Border>
 
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <!--#region Верхние кнопки-->
-            <ToolBarTray Grid.Column="0"
-                         SnapsToDevicePixels="True">
-                <ToolBar  VerticalAlignment="Stretch"
-                          ToolBarTray.IsLocked="True"
-                          Margin="5 0 0 0">
-                    <ToolBar.Resources>
-                        <Style TargetType="materialIcons:MaterialIcon">
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource Studio.ToolbarForeground}" />
-                        </Style>
-                    </ToolBar.Resources>
-
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdAddNewActivityToProject"
-                            IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource IsStoppedConverter}}"
-                            Style="{StaticResource LogLevelButtonLastStyle}">
-                        <materialIcons:MaterialIcon Kind="FileDocumentPlusOutline"
-                                                    Width="20"
-                                                    Height="20" />
-                    </Button>
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdWorkflowSave"
-                            IsEnabled="{Binding CanSave}"
-                            Style="{StaticResource LogLevelButtonLastStyle}">
-                        <materialIcons:MaterialIcon Kind="ContentSaveOutline"
-                                                    Width="20"
+        <!-- Полоса кнопок по макету2: свой токен шапки (Studio.ToolbarBackground → #1B1C21, темнее
+             строки меню); снизу hairline Studio.Separator от кромки до кромки окна. -->
+        <Border x:Name="ToolbarStrip"
+                Grid.Row="2"
+                Background="{DynamicResource Studio.ToolbarBackground}"
+                BorderBrush="{DynamicResource Studio.Separator}"
+                BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!--#region Верхние кнопки-->
+                <ToolBarTray Grid.Column="0"
+                             SnapsToDevicePixels="True">
+                    <ToolBar  VerticalAlignment="Stretch"
+                              ToolBarTray.IsLocked="True"
+                              Margin="5 0 0 0">
+                        <ToolBar.Resources>
+                            <Style TargetType="materialIcons:MaterialIcon">
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource Studio.ToolbarForeground}" />
+                            </Style>
+                            <Style x:Key="{x:Static ToolBar.SeparatorStyleKey}"
+                                   TargetType="Separator">
+                                <!-- Родной шаблон Separator рисует системную рамку и не слушает
+                                     Foreground, поэтому разделитель групп рисуем сами: hairline
+                                     палитры (макет2: 1×~19 DIP, #3C3F46 на #1B1C21). -->
+                                <Setter Property="OverridesDefaultStyle"
+                                        Value="True" />
+                                <Setter Property="VerticalAlignment"
+                                        Value="Center" />
+                                <Setter Property="Margin"
+                                        Value="5,0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Separator">
+                                            <Border Width="1"
                                                     Height="20"
-                                                    Foreground="{DynamicResource Studio.Semantic.Save}" />
-                    </Button>
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdWorkflowSaveAll"
-                            IsEnabled="{Binding CanSaveAll}"
-                            Style="{StaticResource LogLevelButtonLastStyle}">
-                        <materialIcons:MaterialIcon Kind="ContentSaveAllOutline"
-                                                    Width="20"
-                                                    Height="20"
-                                                    Foreground="{DynamicResource Studio.Semantic.Save}" />
-                    </Button>
+                                                    Background="{DynamicResource Studio.Separator}"
+                                                    SnapsToDevicePixels="True" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ToolBar.Resources>
 
-                    <Separator Margin="5"
-                               Width="1"
-                               Height="28"
-                               Foreground="{DynamicResource Studio.ToolbarBorder}"/>
-                    
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdWorkflowRun"
-                            IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource CanRunConverter}}"
-                            Style="{StaticResource LogLevelButtonStyle}">
-                        <materialIcons:MaterialIcon Kind="Play"
-                                                    Width="24"
-                                                    Height="24"
-                                                    Foreground="{DynamicResource Studio.Semantic.Run}" />
-                    </Button>
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdWorkflowPause"
-                            IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource CanPauseConverter}}"
-                            Style="{StaticResource LogLevelButtonStyle}">
-                        <materialIcons:MaterialIcon Kind="Pause"
-                                                    Width="24"
-                                                    Height="24"
-                                                    Foreground="{DynamicResource Studio.Semantic.Pause}" />
-                    </Button>
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdWorkflowStop"
-                            IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource CanStopConverter}}"
-                            Style="{StaticResource LogLevelButtonLastStyle}">
-                        <materialIcons:MaterialIcon Kind="Stop"
-                                                    Width="24"
-                                                    Height="24"
-                                                    Foreground="{DynamicResource Studio.Semantic.Stop}" />
-                    </Button>
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdAddNewActivityToProject"
+                                IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource IsStoppedConverter}}"
+                                Style="{StaticResource LogLevelButtonLastStyle}">
+                            <materialIcons:MaterialIcon Kind="FileDocumentPlusOutline"
+                                                        Width="20"
+                                                        Height="20" />
+                        </Button>
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdWorkflowSave"
+                                IsEnabled="{Binding CanSave}"
+                                Style="{StaticResource LogLevelButtonLastStyle}">
+                            <materialIcons:MaterialIcon Kind="ContentSaveOutline"
+                                                        Width="20"
+                                                        Height="20"
+                                                        Foreground="{DynamicResource Studio.Semantic.Save}" />
+                        </Button>
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdWorkflowSaveAll"
+                                IsEnabled="{Binding CanSaveAll}"
+                                Style="{StaticResource LogLevelButtonLastStyle}">
+                            <materialIcons:MaterialIcon Kind="ContentSaveAllOutline"
+                                                        Width="20"
+                                                        Height="20"
+                                                        Foreground="{DynamicResource Studio.Semantic.Save}" />
+                        </Button>
 
-                    <Separator Margin="5"
-                               Width="1"
-                               Height="28"
-                               Foreground="{DynamicResource Studio.ToolbarBorder}"/>
-                    
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdUndo"
-                            IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource IsStoppedConverter}}"
-                            Style="{StaticResource LogLevelButtonStyle}">
-                        <materialIcons:MaterialIcon Kind="ArrowULeftTop"
-                                                    Width="20"
-                                                    Height="20" />
-                    </Button>
-                    <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
-                            Command="{Binding Cmd}"
-                            CommandParameter="CmdRedo"
-                            IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource IsStoppedConverter}}"
-                            Style="{StaticResource LogLevelButtonLastStyle}">
-                        <materialIcons:MaterialIcon Kind="ArrowURightTop"
-                                                    Width="20"
-                                                    Height="20" />
-                    </Button>
+                        <Separator />
+                        
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdWorkflowRun"
+                                IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource CanRunConverter}}"
+                                Style="{StaticResource LogLevelButtonStyle}">
+                            <materialIcons:MaterialIcon Kind="Play"
+                                                        Width="24"
+                                                        Height="24"
+                                                        Foreground="{DynamicResource Studio.Semantic.Run}" />
+                        </Button>
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdWorkflowPause"
+                                IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource CanPauseConverter}}"
+                                Style="{StaticResource LogLevelButtonStyle}">
+                            <materialIcons:MaterialIcon Kind="Pause"
+                                                        Width="24"
+                                                        Height="24"
+                                                        Foreground="{DynamicResource Studio.Semantic.Pause}" />
+                        </Button>
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdWorkflowStop"
+                                IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource CanStopConverter}}"
+                                Style="{StaticResource LogLevelButtonLastStyle}">
+                            <materialIcons:MaterialIcon Kind="Stop"
+                                                        Width="24"
+                                                        Height="24"
+                                                        Foreground="{DynamicResource Studio.Semantic.Stop}" />
+                        </Button>
 
-                    <Separator Margin="5"
-                               Width="1"
-                               Height="28"
-                               Foreground="{DynamicResource Studio.ToolbarBorder}" />
-                    <ComboBox ItemsSource="{Binding Langs}"
-                              Margin="3"
-                              SelectedValue="{Binding Language, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <ToggleButton x:Name="ThemeToggleButton"
-                                  Grid.Column="1"
-                                  Style="{StaticResource ThemeToggleButtonStyle}"
-                                  ToolTip="Toggle dark / light theme"
-                                  VerticalAlignment="Center"
-                                  Margin="5,0,5,0">
-                        <materialIcons:MaterialIcon Kind="ThemeLightDark"
-                                                    Width="20"
-                                                    Height="20"
-                                                    Foreground="{DynamicResource Studio.ToolbarForeground}" />
-                    </ToggleButton>
+                        <Separator />
+                        
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdUndo"
+                                IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource IsStoppedConverter}}"
+                                Style="{StaticResource LogLevelButtonStyle}">
+                            <materialIcons:MaterialIcon Kind="ArrowULeftTop"
+                                                        Width="20"
+                                                        Height="20" />
+                        </Button>
+                        <Button ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Command.Text}"
+                                Command="{Binding Cmd}"
+                                CommandParameter="CmdRedo"
+                                IsEnabled="{Binding CustomWfDesignerState, Converter={StaticResource IsStoppedConverter}}"
+                                Style="{StaticResource LogLevelButtonLastStyle}">
+                            <materialIcons:MaterialIcon Kind="ArrowURightTop"
+                                                        Width="20"
+                                                        Height="20" />
+                        </Button>
 
-                </ToolBar>
-            </ToolBarTray>
-            <!--#endregion Верхние кнопки-->
+                        <Separator />
+                        <ComboBox ItemsSource="{Binding Langs}"
+                                  Margin="3"
+                                  SelectedValue="{Binding Language, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Separator />
+                        <ToggleButton x:Name="ThemeToggleButton"
+                                      Grid.Column="1"
+                                      Style="{StaticResource ThemeToggleButtonStyle}"
+                                      ToolTip="Toggle dark / light theme"
+                                      VerticalAlignment="Center"
+                                      Margin="5,0,5,0">
+                            <materialIcons:MaterialIcon Kind="ThemeLightDark"
+                                                        Width="20"
+                                                        Height="20"
+                                                        Foreground="{DynamicResource Studio.ToolbarForeground}" />
+                        </ToggleButton>
 
-            
-        </Grid>
+                    </ToolBar>
+                </ToolBarTray>
+                <!--#endregion Верхние кнопки-->
+
+                
+            </Grid>
+        </Border>
 
         <!--#endregion Top-->
 

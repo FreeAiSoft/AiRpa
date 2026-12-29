@@ -294,11 +294,25 @@ public class DockingThemeBrushesTests
         Assert.That(ColorOf(target, DockingThemeBrushes.OverlayFillKey), Is.EqualTo(palette.OverlayFill));
         Assert.That(ColorOf(target, DockingThemeBrushes.OverlayStrokeKey), Is.EqualTo(palette.OverlayStroke));
 
-        // Ни одного акцента: красный — только у кнопки закрытия.
+        // Геометрия панелей по макету2: подложка, полоса заголовка, полоса вкладок, активная вкладка.
+        Assert.That(ColorOf(target, DockingThemeBrushes.BackdropKey), Is.EqualTo(palette.DockBackdrop));
+        Assert.That(ColorOf(target, DockingThemeBrushes.PanelHeaderKey), Is.EqualTo(palette.DockPanelHeader));
+        Assert.That(ColorOf(target, DockingThemeBrushes.TabStripKey), Is.EqualTo(palette.DockTabStrip));
+        Assert.That(ColorOf(target, DockingThemeBrushes.PanelTabActiveKey), Is.EqualTo(palette.DockTabActive));
+
+        // Ни одного акцента: красный — только у кнопки закрытия, холодная пилюля активной вкладки —
+        // только у PanelTabActive (макет2: #383E4C, chroma ≈ 20 — снято с макета попиксельно).
         foreach (string key in DockingThemeBrushes.AllKeys)
         {
             if (key == DockingThemeBrushes.CloseHoverBackgroundKey)
             {
+                continue;
+            }
+
+            if (key == DockingThemeBrushes.PanelTabActiveKey)
+            {
+                Assert.That(StudioPalette.Chroma(ColorOf(target, key)), Is.LessThanOrEqualTo(20),
+                    $"кисть {key} — холодная пилюля активной вкладки по макету");
                 continue;
             }
 

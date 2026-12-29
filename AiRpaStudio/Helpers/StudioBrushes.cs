@@ -32,6 +32,7 @@ namespace RPA.Helpers
     {
         // --- Алиасы-роли (обратная совместимость: на них ссылаются существующие представления). ---
         public const string WindowBackgroundKey = "Studio.WindowBackground";
+        /// <summary>Фон строки меню и выпадающих меню: полоса шапки по макету (#1F2229 в тёмной теме).</summary>
         public const string MenuBackgroundKey = "Studio.MenuBackground";
         public const string MenuForegroundKey = "Studio.MenuForeground";
         public const string ToolbarBackgroundKey = "Studio.ToolbarBackground";
@@ -200,11 +201,13 @@ namespace RPA.Helpers
 
         private static void SetAliases(ResourceDictionary target, StudioThemeColors palette)
         {
-            // Правило одного фона: все «фоны» — это Surface, различие зон передаёт только Separator.
+            // Фон окна — Surface; различие зон передаёт Separator.
+            // Шапка главного окна — три полосы макета2 (#202020 / #1F2229 / #1B1C21): у каждой свой
+            // токен палитры (StudioPalette.ChromeTokenNames), блок кнопок темнее строки меню.
             Set(target, WindowBackgroundKey, palette.Surface);
-            Set(target, MenuBackgroundKey, palette.Surface);
-            Set(target, ToolbarBackgroundKey, palette.Surface);
-            Set(target, TitleBarBackgroundKey, palette.Surface);
+            Set(target, MenuBackgroundKey, palette.MenuStrip);
+            Set(target, ToolbarBackgroundKey, palette.ToolbarStrip);
+            Set(target, TitleBarBackgroundKey, palette.TitleBarStrip);
 
             Set(target, MenuForegroundKey, palette.Foreground);
             Set(target, ToolbarForegroundKey, palette.Foreground);

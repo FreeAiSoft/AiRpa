@@ -71,6 +71,20 @@ namespace AvalonDock.Themes
         /// <summary>Текст кнопки закрытия под курсором.</summary>
         public const string CloseHoverForegroundKey = "AvalonDock_CloseHoverForeground";
 
+        // --- Ключи геометрии док-панелей (макет2: скруглённая плита на тёмной подложке). ---
+
+        /// <summary>Подложка под панелями: зазоры между ними и поле вокруг них (макет2: #141519).</summary>
+        public const string BackdropKey = "AvalonDock_Backdrop";
+
+        /// <summary>Полоса заголовка панели (макет2: #272A33).</summary>
+        public const string PanelHeaderKey = "AvalonDock_PanelHeader";
+
+        /// <summary>Полоса вкладок панели (макет2: #191C22).</summary>
+        public const string TabStripKey = "AvalonDock_TabStrip";
+
+        /// <summary>Активная вкладка панели (макет2: #383E4C).</summary>
+        public const string PanelTabActiveKey = "AvalonDock_PanelTabActive";
+
         /// <summary>Все ключи, которые обязан заполнять <see cref="Apply(ResourceDictionary, ResourceDictionary)"/>.</summary>
         public static readonly IReadOnlyList<string> Keys = new[]
         {
@@ -89,7 +103,11 @@ namespace AvalonDock.Themes
             NavigatorSelectedInactiveKey,
             NavigatorSelectedHoverKey,
             CloseHoverBackgroundKey,
-            CloseHoverForegroundKey
+            CloseHoverForegroundKey,
+            BackdropKey,
+            PanelHeaderKey,
+            TabStripKey,
+            PanelTabActiveKey
         };
 
         /// <summary>Нейтральные значения по умолчанию (тёмная палитра студии).</summary>
@@ -110,7 +128,11 @@ namespace AvalonDock.Themes
             [NavigatorSelectedInactiveKey] = Color.FromRgb(0x2E, 0x2E, 0x2F),
             [NavigatorSelectedHoverKey] = Color.FromRgb(0x33, 0x36, 0x38),
             [CloseHoverBackgroundKey] = Color.FromRgb(0xE8, 0x11, 0x23),
-            [CloseHoverForegroundKey] = Color.FromRgb(0xFF, 0xFF, 0xFF)
+            [CloseHoverForegroundKey] = Color.FromRgb(0xFF, 0xFF, 0xFF),
+            [BackdropKey] = Color.FromRgb(0x14, 0x15, 0x19),
+            [PanelHeaderKey] = Color.FromRgb(0x27, 0x2A, 0x33),
+            [TabStripKey] = Color.FromRgb(0x19, 0x1C, 0x22),
+            [PanelTabActiveKey] = Color.FromRgb(0x38, 0x3E, 0x4C)
         };
 
         /// <summary>Копирует кисти палитры из ресурсов приложения в <paramref name="target"/>.</summary>

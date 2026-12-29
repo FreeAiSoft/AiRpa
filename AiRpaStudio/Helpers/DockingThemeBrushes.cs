@@ -86,6 +86,20 @@ namespace RPA.Helpers
         /// <summary>Текст кнопки закрытия под курсором.</summary>
         public const string CloseHoverForegroundKey = "AvalonDock_CloseHoverForeground";
 
+        // --- Ключи геометрии док-панелей (макет2: панель — скруглённая плита на тёмной подложке). ---
+
+        /// <summary>Подложка под панелями: зазоры между ними и поле вокруг них (макет2: #141519).</summary>
+        public const string BackdropKey = "AvalonDock_Backdrop";
+
+        /// <summary>Полоса заголовка панели (макет2: #272A33 — светлее плиты панели).</summary>
+        public const string PanelHeaderKey = "AvalonDock_PanelHeader";
+
+        /// <summary>Полоса вкладок панели (макет2: #191C22 — темнее плиты панели).</summary>
+        public const string TabStripKey = "AvalonDock_TabStrip";
+
+        /// <summary>Активная вкладка панели (макет2: #383E4C — холодная пилюля на полосе вкладок).</summary>
+        public const string PanelTabActiveKey = "AvalonDock_PanelTabActive";
+
         // --- Legacy-алиасы темы Metro. ---
 
         public const string LegacyBaseColor1Key = "AvalonDock_ThemeMetro_BaseColor1";
@@ -122,7 +136,11 @@ namespace RPA.Helpers
             NavigatorSelectedInactiveKey,
             NavigatorSelectedHoverKey,
             CloseHoverBackgroundKey,
-            CloseHoverForegroundKey
+            CloseHoverForegroundKey,
+            BackdropKey,
+            PanelHeaderKey,
+            TabStripKey,
+            PanelTabActiveKey
         };
 
         /// <summary>Legacy-алиасы <c>BaseColor1..7</c>.</summary>
@@ -159,6 +177,10 @@ namespace RPA.Helpers
             NavigatorSelectedHoverKey,
             CloseHoverBackgroundKey,
             CloseHoverForegroundKey,
+            BackdropKey,
+            PanelHeaderKey,
+            TabStripKey,
+            PanelTabActiveKey,
             LegacyBaseColor1Key,
             LegacyBaseColor2Key,
             LegacyBaseColor3Key,
@@ -220,6 +242,12 @@ namespace RPA.Helpers
 
             Set(target, CloseHoverBackgroundKey, palette.CloseHoverBackground);
             Set(target, CloseHoverForegroundKey, palette.CloseHoverForeground);
+
+            // Геометрия панелей по макету: подложка, полоса заголовка, полоса вкладок, активная вкладка.
+            Set(target, BackdropKey, palette.DockBackdrop);
+            Set(target, PanelHeaderKey, palette.DockPanelHeader);
+            Set(target, TabStripKey, palette.DockTabStrip);
+            Set(target, PanelTabActiveKey, palette.DockTabActive);
 
             // Legacy-алиасы: те же нейтральные значения, без акцента.
             Set(target, LegacyBaseColor1Key, palette.Surface);

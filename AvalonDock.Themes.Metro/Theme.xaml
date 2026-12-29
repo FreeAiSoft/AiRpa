@@ -17,6 +17,7 @@
                     xmlns:avalonDockLayout="clr-namespace:AvalonDock.Layout;assembly=AvalonDock"
                     xmlns:avalonDockProperties="clr-namespace:AvalonDock.Properties;assembly=AvalonDock"
                     xmlns:localThemes="clr-namespace:AvalonDock.Themes"
+                    xmlns:avalonDockThemes="clr-namespace:AvalonDock.Themes;assembly=AvalonDock"
                     xmlns:shell="clr-namespace:Microsoft.Windows.Shell;assembly=AvalonDock">
 
     <Style x:Key="TitleTextBlockStyle"
@@ -139,12 +140,15 @@
                 Value="{DynamicResource AvalonDock_Separator}" />
         <Setter Property="Foreground"
                 Value="{Binding Model.Root.Manager.Foreground, RelativeSource={RelativeSource Self}}" />
+        <!--  Плита панели — Surface (в макете это плита панели); фон под панелями (зазоры) — AvalonDock_Backdrop.  -->
         <Setter Property="Background"
-                Value="{Binding Model.Root.Manager.Background, RelativeSource={RelativeSource Self}}" />
+                Value="{DynamicResource AvalonDock_Surface}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutAnchorablePaneControl}">
+                    <!--  Макет2: панель — скруглённая плита (радиус 3 DIP), содержимое обрезается по тому же контуру.  -->
                     <Grid ClipToBounds="true"
+                          avalonDockThemes:RoundedClip.Radius="3"
                           KeyboardNavigation.TabNavigation="Local"
                           SnapsToDevicePixels="true">
                         <Grid.RowDefinitions>
@@ -158,6 +162,7 @@
                                 Grid.Row="0"
                                 Grid.Column="0"
                                 Background="{TemplateBinding Background}"
+                                CornerRadius="3,3,0,0"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1"
                                 KeyboardNavigation.DirectionalNavigation="Contained"
@@ -171,8 +176,10 @@
                         <Border x:Name="HeaderStrip"
                                 Grid.Row="1"
                                 Panel.ZIndex="1"
+                                Background="{DynamicResource AvalonDock_TabStrip}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1,0,1,1">
+                                BorderThickness="1,0,1,1"
+                                CornerRadius="0,0,3,3">
                             <avalonDockControls:AnchorablePaneTabPanel x:Name="HeaderPanel"
                                                                        Margin="0"
                                                                        IsItemsHost="true"
@@ -190,6 +197,10 @@
                             <Setter TargetName="HeaderPanel"
                                     Property="Margin"
                                     Value="0" />
+                            <!--  Одна вкладка — полосы вкладок нет: скругляем все четыре угла плиты.  -->
+                            <Setter TargetName="ContentPanel"
+                                    Property="CornerRadius"
+                                    Value="3" />
                             <!--  Одна вкладка — полоса табов схлопнута в 0: её рамка дала бы 2px на нижней кромке  -->
                             <Setter TargetName="HeaderStrip"
                                     Property="BorderThickness"
@@ -233,12 +244,14 @@
                         <Setter.Value>
                             <ControlTemplate TargetType="{x:Type TabItem}">
                                 <Grid SnapsToDevicePixels="true">
-                                    <!--  Вкладка панели: неактивная — AvalonDock_Base, hover — AvalonDock_Hover, выбранная — AvalonDock_Active (светлее) + hairline.  -->
+                                    <!--  Макет2: вкладка ведёт себя как переключатель табов. Неактивная фона не рисует
+                                          (видна полоса вкладок), активная залита на всю высоту полосы — от кромки до
+                                          кромки, без отступов, скруглений и собственной рамки: сверху её ограничивает
+                                          hairline полосы, снизу — рамка панели.  -->
                                     <Border x:Name="Bd"
                                             Padding="{TemplateBinding Padding}"
-                                            Background="{DynamicResource AvalonDock_Base}"
-                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                            BorderThickness="1">
+                                            Background="Transparent"
+                                            BorderBrush="{TemplateBinding BorderBrush}">
                                         <ContentPresenter x:Name="Content"
                                                           HorizontalAlignment="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
                                                           VerticalAlignment="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
@@ -250,28 +263,24 @@
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="Selector.IsSelected"
                                              Value="true">
-                                        <Setter Property="BorderBrush"
-                                                TargetName="Bd"
-                                                Value="{DynamicResource AvalonDock_Separator}" />
                                         <Setter Property="Background"
                                                 TargetName="Bd"
-                                                Value="{DynamicResource AvalonDock_Active}" />
+                                                Value="{DynamicResource AvalonDock_PanelTabActive}" />
                                         <Setter Property="Panel.ZIndex"
                                                 Value="1" />
                                     </Trigger>
                                     <DataTrigger Binding="{Binding IsActive}"
                                                  Value="True">
-                                        <Setter Property="BorderBrush"
-                                                TargetName="Bd"
-                                                Value="{DynamicResource AvalonDock_Separator}" />
                                         <Setter Property="Background"
                                                 TargetName="Bd"
-                                                Value="{DynamicResource AvalonDock_Active}" />
+                                                Value="{DynamicResource AvalonDock_PanelTabActive}" />
                                         <Setter Property="Foreground"
                                                 Value="{DynamicResource AvalonDock_Foreground}" />
                                         <Setter Property="Panel.ZIndex"
                                                 Value="1" />
                                     </DataTrigger>
+                                    <!--  Hover неактивной вкладки — заливка на всю полосу, как у переключателя табов:
+                                          рамка у вкладки теперь нулевой толщины, поэтому подсветка только фоном.  -->
                                     <MultiTrigger>
                                         <MultiTrigger.Conditions>
                                             <Condition Property="IsMouseOver"
@@ -279,7 +288,8 @@
                                             <Condition Property="Selector.IsSelected"
                                                        Value="false" />
                                         </MultiTrigger.Conditions>
-                                        <Setter Property="BorderBrush"
+                                        <Setter TargetName="Bd"
+                                                Property="Background"
                                                 Value="{DynamicResource AvalonDock_Hover}" />
                                         <Setter Property="Panel.ZIndex"
                                                 Value="0" />
@@ -329,9 +339,11 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Border Background="{DynamicResource AvalonDock_Surface}"
+                    <!--  Макет2: полоса заголовка панели светлее плиты панели (Dock.PanelHeader против Surface).  -->
+                    <Border Background="{DynamicResource AvalonDock_PanelHeader}"
                             BorderBrush="{DynamicResource AvalonDock_Separator}"
-                            BorderThickness="{TemplateBinding BorderThickness}">
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="3,3,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -348,7 +360,13 @@
                                                   ContentTemplateSelector="{Binding Model.Root.Manager.AnchorableTitleTemplateSelector, RelativeSource={RelativeSource TemplatedParent}}"
                                                   TextElement.Foreground="{DynamicResource AvalonDock_Foreground}" />
                             </avalonDockControls:DropDownControlArea>
+                            <!--  Кнопки заголовка панели: плитка 20×20, глиф 11×11 (в 1,1 раза крупнее прежних 10 px),
+                                  зазор между плитками 4 px, от правой кромки панели — 6 px.
+                                  Иначе плашки ховера слипались, а крестик прилипал к рамке панели.  -->
                             <avalonDockControls:DropDownButton x:Name="MenuDropDownButton"
+                                                               Width="20"
+                                                               Height="20"
+                                                               Margin="0,0,4,0"
                                                                Grid.Column="1"
                                                                VerticalAlignment="Center"
                                                                DropDownContextMenu="{Binding Model.Root.Manager.AnchorableContextMenu, RelativeSource={RelativeSource TemplatedParent}}"
@@ -356,9 +374,12 @@
                                                                Focusable="False"
                                                                Style="{StaticResource AvalonDock_ThemeMetro_ToolButtonStyle}"
                                                                ToolTip="{x:Static avalonDockProperties:Resources.Anchorable_CxMenu_Hint}">
-                                <Path x:Name="PART_ImgMenuPin" Width="10" Height="10" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphMenu}" />
+                                <Path x:Name="PART_ImgMenuPin" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphMenu}" />
                             </avalonDockControls:DropDownButton>
                             <Button x:Name="PART_AutoHidePin"
+                                    Width="20"
+                                    Height="20"
+                                    Margin="0,0,4,0"
                                     Grid.Column="2"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
@@ -367,9 +388,12 @@
                                     Style="{StaticResource AvalonDock_ThemeMetro_ButtonStyle}"
                                     ToolTip="{x:Static avalonDockProperties:Resources.Anchorable_BtnAutoHide_Hint}"
                                     Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={avalonDockConverters:BoolToVisibilityConverter}}">
-                                <Path x:Name="PART_ImgAutoHidePin" Width="10" Height="10" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphPin}" />
+                                <Path x:Name="PART_ImgAutoHidePin" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphPin}" />
                             </Button>
                             <Button x:Name="PART_HidePin"
+                                    Width="20"
+                                    Height="20"
+                                    Margin="0,0,6,0"
                                     Grid.Column="3"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
@@ -378,7 +402,7 @@
                                     Style="{StaticResource AvalonDock_ThemeMetro_ButtonStyle}"
                                     ToolTip="{x:Static avalonDockProperties:Resources.Anchorable_BtnClose_Hint}"
                                     Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={avalonDockConverters:BoolToVisibilityConverter}}">
-                                <Path x:Name="PART_ImgHidePin" Width="10" Height="10" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphClose}" />
+                                <Path x:Name="PART_ImgHidePin" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Fill="{DynamicResource AvalonDock_ForegroundMuted}" Data="{StaticResource AvalonDock_GlyphClose}" />
                             </Button>
                         </Grid>
                     </Border>
@@ -935,12 +959,17 @@
                 Value="{DynamicResource AvalonDock_Foreground}" />
         <Setter Property="FontFamily"
                 Value="{DynamicResource Studio.FontFamily}" />
+        <!--  Плита панели документов — Surface (плита панели по макету); фон под панелями даёт AvalonDock_Backdrop.  -->
+        <Setter Property="Background"
+                Value="{DynamicResource AvalonDock_Surface}" />
         <Setter Property="BorderBrush"
                 Value="{DynamicResource AvalonDock_Separator}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutDocumentPaneControl}">
+                    <!--  Макет2: панель документов — такая же скруглённая плита (радиус 3 DIP).  -->
                     <Grid ClipToBounds="true"
+                          avalonDockThemes:RoundedClip.Radius="3"
                           KeyboardNavigation.TabNavigation="Local"
                           SnapsToDevicePixels="true">
                         <Grid.RowDefinitions>
@@ -952,8 +981,10 @@
                                 Background="Transparent" />
                         <Border x:Name="HeaderBorder"
                                 Panel.ZIndex="1"
+                                Background="{DynamicResource AvalonDock_TabStrip}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1,1,1,0"
+                                CornerRadius="3,3,0,0"
                                 Visibility="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type avalonDockControls:LayoutDocumentPaneControl}}, Path=Model.ShowHeader, Converter={avalonDockConverters:BoolToVisibilityConverter}}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -986,6 +1017,7 @@
                                 Grid.Row="1"
                                 Grid.Column="0"
                                 Padding="0"
+                                CornerRadius="0,0,3,3"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 Background="{TemplateBinding Background}"
@@ -1031,6 +1063,13 @@
                             <Setter TargetName="MenuDropDownButton"
                                     Property="Visibility"
                                     Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Model.ShowHeader}"
+                                     Value="False">
+                            <!--  Шапки нет — плита документов скругляется со всех сторон.  -->
+                            <Setter TargetName="ContentPanel"
+                                    Property="CornerRadius"
+                                    Value="3" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Model.SelectedContent.IsActive, RelativeSource={RelativeSource Self}}"
                                      Value="True">
@@ -1234,8 +1273,9 @@
     <!--  DockingManager  -->
     <Style x:Key="{x:Type avalonDock:DockingManager}"
            TargetType="{x:Type avalonDock:DockingManager}">
+        <!--  Макет2: между панелями и вокруг них видна тёмная подложка (AvalonDock_Backdrop), а не плита панели.  -->
         <Setter Property="Background"
-                Value="{DynamicResource AvalonDock_Surface}" />
+                Value="{DynamicResource AvalonDock_Backdrop}" />
         <Setter Property="DocumentPaneControlStyle"
                 Value="{StaticResource AvalonDock_ThemeMetro_DocumentPaneControlStyle}" />
         <Setter Property="AnchorablePaneControlStyle"
@@ -1262,10 +1302,11 @@
                 Value="{StaticResource AvalonDock_ThemeMetro_DocumentHeaderTemplate}" />
         <Setter Property="IconContentTemplate"
                 Value="{StaticResource AvalonDock_ThemeMetro_IconContentTemplate}" />
+        <!--  Макет2: зазор между панелями ≈8 px снимка ≈ 6 DIP — его и даёт невидимый ресайзер.  -->
         <Setter Property="GridSplitterWidth"
-                Value="5" />
+                Value="6" />
         <Setter Property="GridSplitterHeight"
-                Value="5" />
+                Value="6" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDock:DockingManager}">
@@ -1283,6 +1324,9 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
+                            <!--  Поле от края окна (макет2: ≈5 px снимка ≈ 4 DIP) дают пустые полосы
+                                  автоскрытия по сторонам, поэтому своего отступа у раскладки нет:
+                                  Margin сложился бы с ними и зазор стал бы вдвое больше макета.  -->
                             <ContentPresenter Grid.Row="1"
                                               Grid.Column="1"
                                               Content="{TemplateBinding LayoutRootPanel}" />

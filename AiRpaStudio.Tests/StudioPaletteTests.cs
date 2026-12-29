@@ -43,6 +43,12 @@ public class StudioPaletteTests
             Color color = StudioPalette.Dark.Get(token);
             Assert.That(StudioPalette.Luminance(color), Is.LessThan(0.5), $"dark: токен {token} должен быть тёмным");
         }
+
+        foreach (string token in StudioPalette.ChromeTokenNames)
+        {
+            Color color = StudioPalette.Dark.Get(token);
+            Assert.That(StudioPalette.Luminance(color), Is.LessThan(0.5), $"dark: токен шапки {token} должен быть тёмным");
+        }
     }
 
     [Test]
@@ -53,6 +59,74 @@ public class StudioPaletteTests
             Color color = StudioPalette.Light.Get(token);
             Assert.That(StudioPalette.Luminance(color), Is.GreaterThan(0.5), $"light: токен {token} должен быть светлым");
         }
+
+        foreach (string token in StudioPalette.ChromeTokenNames)
+        {
+            Color color = StudioPalette.Light.Get(token);
+            Assert.That(StudioPalette.Luminance(color), Is.GreaterThan(0.5), $"light: токен шапки {token} должен быть светлым");
+        }
+    }
+
+    [Test]
+    public void HeaderStripTokens_FollowTheMockup()
+    {
+        // макет2.jpg (2720x1530, снято попиксельно): полоса заголовка #202020, строка меню #1F2229
+        // (холодный серый), блок кнопок #1B1C21, линии #383C44/#393C45.
+        Assert.Multiple(() =>
+        {
+            Assert.That(StudioPalette.Dark.TitleBarStrip, Is.EqualTo(Color.FromRgb(0x20, 0x20, 0x20)),
+                "фон полосы заголовка — как в макете");
+            Assert.That(StudioPalette.Dark.MenuStrip, Is.EqualTo(Color.FromRgb(0x1F, 0x22, 0x29)),
+                "фон строки меню — как в макете");
+            Assert.That(StudioPalette.Dark.ToolbarStrip, Is.EqualTo(Color.FromRgb(0x1B, 0x1C, 0x21)),
+                "фон блока кнопок — как в макете");
+        });
+
+        // Блок кнопок темнее строки меню (в макете это две разные полосы) и совпадает с плитой панели:
+        // в макете поверхность (#1B1C21) — самая тёмная из «плит», а шапка (#202020, #1F2229) светлее её.
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.ToolbarStrip),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Dark.MenuStrip)),
+            "блок кнопок в макете темнее строки меню");
+        Assert.That(StudioPalette.Dark.ToolbarStrip, Is.EqualTo(StudioPalette.Dark.Surface),
+            "блок кнопок и плита панели в макете одного тона (#1B1C21)");
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.TitleBarStrip),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Dark.MenuStrip)),
+            "полоса заголовка в макете темнее строки меню");
+    }
+
+    [Test]
+    public void DockPanelTokens_FollowTheMockup()
+    {
+        // макет2.jpg (2720x1530, снято попиксельно): подложка под панелями #141519, плита панели
+        // #1B1C21, полоса заголовка панели #272A33, полоса вкладок #191C22, активная вкладка #383E4C.
+        Assert.Multiple(() =>
+        {
+            Assert.That(StudioPalette.Dark.Surface, Is.EqualTo(Color.FromRgb(0x1B, 0x1C, 0x21)),
+                "плита панели — как в макете");
+            Assert.That(StudioPalette.Dark.DockBackdrop, Is.EqualTo(Color.FromRgb(0x14, 0x15, 0x19)),
+                "подложка под панелями — как в макете");
+            Assert.That(StudioPalette.Dark.DockPanelHeader, Is.EqualTo(Color.FromRgb(0x27, 0x2A, 0x33)),
+                "полоса заголовка панели — как в макете");
+            Assert.That(StudioPalette.Dark.DockTabStrip, Is.EqualTo(Color.FromRgb(0x19, 0x1C, 0x22)),
+                "полоса вкладок панели — как в макете");
+            Assert.That(StudioPalette.Dark.DockTabActive, Is.EqualTo(Color.FromRgb(0x38, 0x3E, 0x4C)),
+                "активная вкладка панели — как в макете");
+        });
+
+        // Порядок яркостей по макету: подложка < плита панели < полоса заголовка.
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.DockBackdrop),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Dark.Surface)),
+            "подложка в макете темнее плиты панели");
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.Surface),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Dark.DockPanelHeader)),
+            "полоса заголовка в макете светлее плиты панели");
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.DockTabActive),
+            Is.GreaterThan(StudioPalette.Luminance(StudioPalette.Dark.DockTabStrip)),
+            "активная вкладка в макете светлее полосы вкладок");
+
+        // Единственный «цветной» фон палитры кроме кнопки закрытия: холодная пилюля активной вкладки.
+        Assert.That(StudioPalette.Chroma(StudioPalette.Dark.DockTabActive), Is.LessThanOrEqualTo(20),
+            "холодный сдвиг активной вкладки — как снято с макета (chroma ≈ 20)");
     }
 
     [Test]
@@ -67,6 +141,15 @@ public class StudioPaletteTests
                 int chroma = StudioPalette.Chroma(palette.Get(token));
                 Assert.That(chroma, Is.LessThanOrEqualTo(6),
                     $"{theme}: токен {token} должен быть серым без цветного сдвига (chroma {chroma})");
+            }
+
+            // Токены шапки: макет задаёт полосе меню холодный серый (#1F2229, chroma 10) — это chrome,
+            // а не акцент, поэтому допуск как у текстовых токенов.
+            foreach (string token in StudioPalette.ChromeTokenNames)
+            {
+                int chroma = StudioPalette.Chroma(palette.Get(token));
+                Assert.That(chroma, Is.LessThanOrEqualTo(12),
+                    $"{theme}: токен шапки {token} имеет слишком заметный цветной сдвиг (chroma {chroma})");
             }
 
             foreach (string token in StudioPalette.TextTokenNames)
@@ -137,6 +220,10 @@ public class StudioPaletteTests
         Assert.That(StudioPalette.ButtonCornerRadius, Is.EqualTo(4d));
         Assert.That(StudioPalette.MenuCornerRadius, Is.EqualTo(6d));
         Assert.That(RadiusOrder, Has.All.LessThan(StudioPalette.WindowCornerRadius));
+
+        // Док-панели (макет2): угол плиты ≈4 px снимка ≈ 3 DIP, зазор между панелями ≈8 px ≈ 6 DIP.
+        Assert.That(StudioPalette.PanelCornerRadius, Is.EqualTo(3d));
+        Assert.That(StudioPalette.DockGap, Is.EqualTo(6d));
     }
 
     [Test]
