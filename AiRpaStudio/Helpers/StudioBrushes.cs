@@ -259,7 +259,10 @@ namespace RPA.Helpers
             Set(target, SemanticLogInfoKey, Color.FromRgb(0x4E, 0x9A, 0x45));
             Set(target, SemanticLogWarningKey, Color.FromRgb(0xC0, 0x8A, 0x00));
             Set(target, SemanticLogErrorKey, Color.FromRgb(0xD1, 0x4B, 0x4B));
-            Set(target, SemanticLogFatalKey, Color.FromRgb(0xA6, 0x3A, 0x3A));
+            // Fatal — фиолетовый, как в макет2 (макет2.jpg, иконка-череп в строке фильтров панели;
+            // снято попиксельно, среднее по ядру глифа = #A74ABC). Второй красный рядом с Error
+            // на глаз не отличался.
+            Set(target, SemanticLogFatalKey, Color.FromRgb(0xA7, 0x4A, 0xBC));
         }
 
         private static void ApplySystemBrushes(ResourceDictionary target, StudioThemeColors palette)

@@ -276,7 +276,12 @@ namespace RPA.Helpers
             Add(values, WorkflowDesignerColors.PropertyInspectorBackgroundBrushKey, colors.Surface);
             Add(values, WorkflowDesignerColors.PropertyInspectorBorderBrushKey, colors.Separator);
             Add(values, WorkflowDesignerColors.PropertyInspectorCategoryCaptionTextBrushKey, colors.ForegroundMuted);
-            Add(values, WorkflowDesignerColors.PropertyInspectorPaneBrushKey, colors.SurfaceAlt);
+            // Плита инспектора (Pane) — та же поверхность: этим ключом WF рисует полосу имени типа
+            // (_typeLabel), полосу и жёлоб заголовка категории и подложку под строками свойств.
+            // На SurfaceAlt четыре зоны выглядели светлее плиты панели («фон не тот»), поэтому здесь
+            // Surface; границу блока категории после этого рисует студия —
+            // PropertyWindowStyleHelper.ApplyCategoryHairlines (hairline «Separator»).
+            Add(values, WorkflowDesignerColors.PropertyInspectorPaneBrushKey, colors.Surface);
             Add(values, WorkflowDesignerColors.PropertyInspectorPopupBrushKey, colors.Surface);
             Add(values, WorkflowDesignerColors.PropertyInspectorToolBarItemHoverBackgroundBrushKey, colors.Hover);
             Add(values, WorkflowDesignerColors.PropertyInspectorToolBarItemHoverBorderBrushKey, colors.SeparatorStrong);

@@ -23,12 +23,17 @@ namespace LogControlLibrary.Converters
         /// <summary>
         /// Ширина колонки уровня
         /// </summary>
-        private const double LevelColumnWidth = 80;
+        // Ровно Width колонки «Уровень» в LogViewerControl.xaml: расхождение (было 80 при колонке 60)
+        // давало пустую полосу справа от колонки «Сообщение», в которой просвечивала подложка панели.
+        // Страж — LogPanelThemeTests.MessageColumnWidth_MatchesColumnsAndScrollBar.
+        private const double LevelColumnWidth = 60;
 
         /// <summary>
         /// Запас для скроллбара и отступов
         /// </summary>
-        private const double ScrollbarMargin = 20;
+        // Плоский скролл студии — 10 px (AiRpaStudio\Themes\StudioScrollBar.xaml). Пока здесь было 20,
+        // колонки не доходили до скролла и справа оставался зазор с чужим фоном.
+        private const double ScrollbarMargin = 10;
 
         /// <summary>
         /// Преобразование ширины ListView в ширину колонки сообщений

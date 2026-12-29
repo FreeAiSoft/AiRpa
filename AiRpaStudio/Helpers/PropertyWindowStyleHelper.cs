@@ -43,6 +43,12 @@ namespace RPA.Helpers
         public const string AlphaViewButtonName = "PART_AlphaViewButton";
         public const string SearchClearButtonName = "PART_SearchClearButton";
 
+        /// <summary>Имя сетки заголовка категории в шаблоне WF (<c>stylescore.categorycontainer</c>).</summary>
+        public const string CategoryHeaderName = "ExpandedHeader";
+
+        /// <summary>Маркер волосяной линии, которую студия дорисовывает под заголовком категории.</summary>
+        public const string HairlineName = "StudioHairline";
+
         public const double ToolButtonSize = 28d;
         public const double ClearButtonSize = 24d;
         public const double SearchTextBoxHeight = 24d;
@@ -117,6 +123,7 @@ namespace RPA.Helpers
             ApplyValueEditors(propertyInspector);
             ApplyEditModeButtons(propertyInspector);
             ApplySeparators(propertyInspector);
+            ApplyCategoryHairlines(propertyInspector);
             ApplyFont(propertyInspector);
         }
 
@@ -493,6 +500,54 @@ namespace RPA.Helpers
             }
         }
 
+        /// <summary>
+        /// Волосяная линия под заголовком категории («Прочее» и т.п.). Заголовок категории WF — это
+        /// <c>Rectangle</c> на кисти <c>PropertyInspectorPaneBrushKey</c>; после перевода этого ключа на
+        /// <see cref="StudioThemeColors.Surface"/> (плита инспектора — один цвет, см. <see cref="WfDesignerTheme"/>)
+        /// полоса заголовка сливается с плитой и граница блока пропадает. Линию дорисовывает студия:
+        /// <c>Separator</c>, 1 px, по низу сетки <see cref="CategoryHeaderName"/>.
+        /// <para>
+        /// Проход идемпотентен: повторное применение (смена темы, <see cref="Attach"/>) только перекрашивает
+        /// уже добавленную линию, а отпечаток дерева (<see cref="ComputeSignature"/>) не меняет —
+        /// <c>Rectangle</c> не является ни <c>Control</c>, ни <c>TextBlock</c>, поэтому
+        /// <c>LayoutUpdated</c> не зацикливается.
+        /// </para>
+        /// </summary>
+        private void ApplyCategoryHairlines(DependencyObject propertyInspector)
+        {
+            SolidColorBrush separator = WfThemeStyles.Brush(Palette.Separator);
+
+            foreach (Grid header in FindVisualChildren<Grid>(propertyInspector))
+            {
+                if (!string.Equals(header.Name, CategoryHeaderName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                Rectangle line = header.Children.OfType<Rectangle>().FirstOrDefault(r => r.Name == HairlineName);
+                if (line == null)
+                {
+                    line = new Rectangle
+                    {
+                        Name = HairlineName,
+                        Height = 1,
+                        Fill = separator,
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        IsHitTestVisible = false
+                    };
+
+                    Grid.SetColumnSpan(line, Math.Max(1, header.ColumnDefinitions.Count));
+                    Grid.SetRowSpan(line, Math.Max(1, header.RowDefinitions.Count));
+                    header.Children.Add(line);
+                }
+                else
+                {
+                    line.Fill = separator;
+                }
+            }
+        }
+
         private static bool IsSeparator(string name, double width)
         {
             return (width > 0 && width <= 2) || (name != null
@@ -691,6 +746,8 @@ namespace RPA.Helpers
             foreach (Expander expander in FindVisualChildren<Expander>(propertyInspector))
             {
                 expander.Foreground = foreground;
+                // Плиту строк свойств рисует не WF (у его Expander фон белый), а этот сеттер:
+                // без него в инспекторе возвращается белая панель.
                 expander.Background = surface;
                 expander.FontFamily = WfThemeStyles.Font;
             }

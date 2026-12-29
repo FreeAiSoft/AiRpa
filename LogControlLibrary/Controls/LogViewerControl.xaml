@@ -47,8 +47,13 @@
                     Value="Normal" />
             <Setter Property="BorderThickness"
                     Value="1,1,0,1" />
+            <!-- Фон состояния: выключенный фильтр — приподнятая плашка Studio.SurfaceAlt,
+                 включённый — «вдавленная», та же плита, что у панели (Studio.Surface).
+                 Приёмка: раньше включённые кнопки были светлее выключенных (Studio.Selected) —
+                 сделано ровно наоборот. Чтобы включённая кнопка не растворялась в плите панели,
+                 её рамка ярче: Studio.SeparatorStrong. -->
             <Setter Property="Background"
-                    Value="Transparent" />
+                    Value="{DynamicResource Studio.SurfaceAlt}" />
             <Setter Property="BorderBrush"
                     Value="{DynamicResource Studio.Separator}" />
             <Setter Property="VerticalAlignment"
@@ -69,13 +74,27 @@
                 <Trigger Property="IsChecked"
                          Value="True">
                     <Setter Property="Background"
-                            Value="{DynamicResource Studio.Selected}" />
+                            Value="{DynamicResource Studio.Surface}" />
+                    <Setter Property="BorderBrush"
+                            Value="{DynamicResource Studio.SeparatorStrong}" />
                 </Trigger>
                 <Trigger Property="IsMouseOver"
                          Value="True">
                     <Setter Property="Background"
                             Value="{DynamicResource Studio.Hover}" />
                 </Trigger>
+                <!-- Наведение на включённую кнопку: подсветка на ступень светлее её «вдавленной»
+                     плиты, но не светлее выключенной (Studio.Hover). -->
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsChecked"
+                                   Value="True" />
+                        <Condition Property="IsMouseOver"
+                                   Value="True" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background"
+                            Value="{DynamicResource Studio.SurfaceAlt}" />
+                </MultiTrigger>
             </Style.Triggers>
         </Style>
 
@@ -98,6 +117,7 @@
         <!-- Стиль для обычных кнопок в стиле toggle -->
         <Style TargetType="Button"
                x:Key="LogLevelButtonStyle">
+            <Setter Property="Foreground" Value="{DynamicResource Studio.ForegroundMuted}" />
             <Setter Property="Width"
                     Value="28" />
             <Setter Property="Height"
@@ -215,9 +235,340 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+
+        <!-- ================================================================================
+             Стили контролов панели: свои шаблоны вместо неявных стилей MaterialDesign.
+
+             App.xaml подключает MaterialDesign2.Defaults.xaml, а там НЕЯВНЫЕ стили ListView,
+             TextBox, ComboBox, CheckBox, ScrollViewer. Их шаблоны красят фон, рамки, подчёркивание
+             поля и popup кистями палитры MaterialDesign — это не палитра студии. Отсюда и брались
+             «местами не тот фон»: у ListView вообще нет своей плиты (в зазоре под последней строкой
+             и в жёлобе скролла просвечивала подложка док-панели), у ComboBox popup и пункты списка
+             рисовались палитрой MaterialDesign, у поля поиска — своя подчёркивающая линия.
+
+             Здесь ни одной кисти MaterialDesign: только {DynamicResource Studio.*}
+             (ключи пишет StudioBrushes.ApplyToApplication) и семантика Studio.Semantic.*.
+             ================================================================================ -->
+
+        <!-- Ячейка строки: только текст. Рамка/подчёркивание/паддинги чужого шаблона давали
+             лишний chrome внутри каждой строки виртуализованного списка. -->
+        <Style x:Key="LogCellTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource Studio.Selected}"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      Focusable="False"
+                                      Background="Transparent"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Внутренние ToggleButton наших шаблонов (коробка ComboBox).
+             Стиль задаётся ЯВНО: неявный стиль ToggleButton из MaterialDesign2.Defaults.xaml —
+             это переключатель с жёстким Width = 34, из-за него коробка комбобокса становится
+             34 px и подпись в неё не влезает (правило зафиксировано в AiRpaStudio\AGENTS.md).
+             Width = Auto допустим, MinWidth = Auto — нет (NaN валит Style.Seal), поэтому 0. -->
+        <Style x:Key="LogStretchedToggleButtonStyle" TargetType="ToggleButton">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Width" Value="Auto"/>
+            <Setter Property="Height" Value="Auto"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="ClickMode" Value="Press"/>
+        </Style>
+
+        <!-- Пункт выпадающего списка фильтра по виду лога -->
+        <Style x:Key="LogComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBorder"
+                                Background="Transparent"
+                                CornerRadius="0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Studio.Hover}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Studio.Selected}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Фильтр по виду лога. И свёрнутая коробка, и popup — та же плита Studio.Surface с hairline-рамкой:
+             без этого список раскрывался карточкой MaterialDesign с тенью и чужими цветами. -->
+        <Style x:Key="LogComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="Background" Value="{DynamicResource Studio.Surface}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Studio.Separator}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource LogComboBoxItemStyle}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <!-- Всё содержимое ВНУТРИ ToggleButton: иначе прозрачный слой клика поверх
+                                 визуала отбирает у ComboBox захват мыши, IsChecked откатывается
+                                 в false и список не раскрывается. -->
+                            <ToggleButton x:Name="DropDownToggle"
+                                          Style="{StaticResource LogStretchedToggleButtonStyle}"
+                                          Focusable="False"
+                                          ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="ToggleBorder"
+                                                Background="{DynamicResource Studio.Surface}"
+                                                BorderBrush="{DynamicResource Studio.Separator}"
+                                                BorderThickness="1"
+                                                CornerRadius="0">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- TextBlock, а не ContentPresenter: у элементов-строк
+                                                     подпись — само значение, а Foreground внутри шаблона
+                                                     ToggleButton не наследуется, поэтому задан явно. -->
+                                                <TextBlock Grid.Column="0"
+                                                           Margin="6,0,4,0"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Left"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource Studio.Foreground}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
+
+                                                <materialIcons:MaterialIcon Grid.Column="1"
+                                                                            Kind="ChevronDown"
+                                                                            Width="12"
+                                                                            Height="12"
+                                                                            Margin="0,0,6,0"
+                                                                            VerticalAlignment="Center"
+                                                                            Foreground="{DynamicResource Studio.ForegroundMuted}"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="{DynamicResource Studio.SeparatorStrong}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="{DynamicResource Studio.SeparatorStrong}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <Popup x:Name="PART_Popup"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Placement="Bottom"
+                                   AllowsTransparency="False"
+                                   Focusable="False"
+                                   PopupAnimation="None">
+                                <Border Background="{DynamicResource Studio.Surface}"
+                                        BorderBrush="{DynamicResource Studio.SeparatorStrong}"
+                                        BorderThickness="1"
+                                        CornerRadius="0"
+                                        MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Поле ввода панели (поиск, «Макс. записей» в настройках): Studio.Surface + hairline вместо
+             подчёркивания MaterialDesign. -->
+        <Style x:Key="LogInputTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="{DynamicResource Studio.Surface}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource Studio.Selected}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Studio.Separator}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="TextBoxBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="0"
+                                Padding="{TemplateBinding Padding}">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Focusable="False"
+                                          Background="Transparent"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TextBoxBorder" Property="BorderBrush" Value="{DynamicResource Studio.SeparatorStrong}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Флажок панели («Автопрокрутка» в настройках) -->
+        <Style x:Key="LogCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="CheckBorder"
+                                    Width="14"
+                                    Height="14"
+                                    CornerRadius="0"
+                                    BorderBrush="{DynamicResource Studio.SeparatorStrong}"
+                                    BorderThickness="1"
+                                    Background="Transparent"
+                                    VerticalAlignment="Center">
+                                <Path x:Name="CheckGlyph"
+                                      Width="8"
+                                      Height="6"
+                                      Stretch="Fill"
+                                      Stroke="{DynamicResource Studio.Foreground}"
+                                      StrokeThickness="1.4"
+                                      Data="M 0,3 L 3,6 L 8,0"
+                                      Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource Studio.ForegroundMuted}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Список логов. Своя плита Studio.Surface на всю высоту панели (включая область под
+             последней строкой и жёлоб скролла) + шапка колонок вне ScrollViewer'а: она не уезжает
+             при прокрутке, а горизонтальной прокрутки у списка нет (Disabled), поэтому
+             синхронизация смещений шапки не нужна. -->
+        <Style x:Key="LogListViewStyle" TargetType="ListView">
+            <Setter Property="Background" Value="{DynamicResource Studio.Surface}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+            <Setter Property="VirtualizingPanel.IsContainerVirtualizable" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListView">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Шапка: колонки и их стиль берутся у GridView (View.Columns) -->
+                                <GridViewHeaderRowPresenter Grid.Row="0"
+                                                            Columns="{Binding Path=View.Columns, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}"
+                                                            ColumnHeaderContainerStyle="{Binding Path=View.ColumnHeaderContainerStyle, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}"
+                                                            AllowsColumnReorder="False"
+                                                            SnapsToDevicePixels="True"/>
+
+                                <ScrollViewer x:Name="PART_ScrollViewer"
+                                              Grid.Row="1"
+                                              Focusable="False"
+                                              Padding="0"
+                                              Background="{DynamicResource Studio.Surface}"
+                                              CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Неявный стиль заголовка: его получает служебный padding-заголовок, который
+             GridViewHeaderRowPresenter добавляет сам (ColumnHeaderContainerStyle к нему не
+             применяется). Без этого в конце шапки оставался чужой фон — системный градиент
+             Aero или кисти MaterialDesign. -->
+        <Style TargetType="GridViewColumnHeader" BasedOn="{StaticResource CustomGridViewColumnHeaderStyle}"/>
+
     </UserControl.Resources>
     
-    <Grid>
+    <Grid Background="{DynamicResource Studio.Surface}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Объединенная панель управления -->
             <RowDefinition Height="*"/>    <!-- Список логов -->
@@ -346,6 +697,7 @@
                                                Margin="0,0,10,0"
                                                MinWidth="80"/>
                                     <TextBox Text="{Binding MaxDisplayedEntries, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource LogInputTextBoxStyle}"
                                              Width="80"
                                              Height="25"
                                              VerticalAlignment="Center"/>
@@ -354,6 +706,7 @@
                                 <!-- Настройка автопрокрутки -->
                                 <StackPanel Orientation="Horizontal" Margin="0,5">
                                     <CheckBox IsChecked="{Binding AutoScroll}"
+                                              Style="{StaticResource LogCheckBoxStyle}"
                                               Content="Автопрокрутка"
                                               VerticalAlignment="Center"/>
                                 </StackPanel>
@@ -407,18 +760,17 @@
                     <!-- Фильтр по виду лога -->
                     <ComboBox ItemsSource="{Binding LogKinds}"
                               SelectedItem="{Binding SelectedLogKind}"
+                              Style="{StaticResource LogComboBoxStyle}"
                               Width="160" Height="25" VerticalAlignment="Center"
                               IsEditable="False"
                               MaxDropDownHeight="320"
-                              Foreground="{DynamicResource Studio.Foreground}"
-                              Background="{DynamicResource Studio.SurfaceAlt}"
                               ToolTip="Фильтр по виду лога ([тег] в начале строки)"
                               FontFamily="{DynamicResource Studio.FontFamily}"/>
                     
                     <Separator Margin="10,0"/>
                     
                     <!-- Поиск -->
-                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Foreground="{DynamicResource Studio.Foreground}" Background="{DynamicResource Studio.SurfaceAlt}" CaretBrush="{DynamicResource Studio.Foreground}"
+                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource LogInputTextBoxStyle}"
                              Width="150" Height="25" VerticalAlignment="Center"
                              ToolTip="Поиск по тексту сообщений"
                              FontFamily="{DynamicResource Studio.FontFamily}"/>
@@ -427,7 +779,7 @@
         </Border>
         
         <!-- Список логов с виртуализацией -->
-        <ListView Grid.Row="1" Foreground="{DynamicResource Studio.Foreground}"
+        <ListView Grid.Row="1" Style="{StaticResource LogListViewStyle}"
                   ItemsSource="{Binding FilteredLogs}"
                   ItemContainerStyle="{StaticResource LogEntryItemStyle}"
                   VirtualizingPanel.IsVirtualizing="True"
@@ -449,12 +801,7 @@
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBox Text="{Binding Timestamp, Converter={StaticResource DateTimeToStringConverter}}"
-                                         FontFamily="{DynamicResource Studio.FontFamily}"
-                                         FontSize="11"
-                                         IsReadOnly="True"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         IsTabStop="False"/>
+                                         Style="{StaticResource LogCellTextBoxStyle}"/>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
@@ -468,14 +815,9 @@
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBox Text="{Binding Level}"
-                                         FontWeight="Bold"
-                                         FontSize="11"
-                                         IsReadOnly="True"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         IsTabStop="False">
+                                         FontWeight="Bold">
                                     <TextBox.Style>
-                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource LogCellTextBoxStyle}">
                                             <!-- Trace/default: основной цвет текста панели, реагирует на смену темы. -->
                                             <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
                                             <Style.Triggers>
@@ -516,14 +858,9 @@
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBox Text="{Binding Message}"
+                                         Style="{StaticResource LogCellTextBoxStyle}"
                                          TextWrapping="Wrap"
-                                         FontFamily="{DynamicResource Studio.FontFamily}"
-                                         FontSize="11"
-                                         Margin="2,0"
-                                         IsReadOnly="True"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         IsTabStop="False"/>
+                                         Margin="2,0"/>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>

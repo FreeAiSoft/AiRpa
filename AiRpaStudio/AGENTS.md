@@ -171,6 +171,27 @@
   `WfThemeTests.PropertyHelper_StylesButtonsByName`, `.PropertyHelper_SearchClearButton_IsFramelessWithSmallerGlyph`,
   `.EditModeButton_IsFlatWithoutCornerRadiusAndShadow`,
   `.EditModeButton_WithoutBorderChrome_GetsFlatTemplateAndKeepsGlyph`, `.PropertyHelper_FlattensEditModeButtons`.
+- Плита панели «Свойства активности» — один цвет (правка по снимку приёмки «местами фон не тот»).
+  `WorkflowDesignerColors.PropertyInspectorPaneBrushKey` отдаётся `Surface`, а не `SurfaceAlt`: этим ключом
+  WF рисует сразу четыре зоны — полосу имени типа (`TextBlock #_typeLabel`), полосу (`Rectangle` в
+  `Grid #ExpandedHeader`) и жёлоб (13 px) заголовка категории и подложку (`Rectangle` ~349 px) за строками
+  свойств; на `SurfaceAlt` они выглядели светлее плиты панели. Сами строки тёмные не из-за этого ключа:
+  их плиту ставит `PropertyWindowStyleHelper.ApplyValueEditors` (`expander.Background = Surface`, у WF
+  по умолчанию белый) — этот сеттер не удалять. Вместе с полосами исчезают и швы 1 px между строками
+  (это была та же подложка) — так и задумано: панель однотонная, разделители строк не рисуются.
+  Границу блока категории возвращает `PropertyWindowStyleHelper.ApplyCategoryHairlines`: в
+  `Grid #ExpandedHeader` добавляется `Rectangle` 1 px (`Fill = Separator`, `Bottom`, `IsHitTestVisible =
+  false`, `Name = HairlineName` «StudioHairline»); проход идемпотентен (повторное применение и смена темы
+  только перекрашивают линию) и не меняет отпечаток дерева `ComputeSignature` — `Rectangle` не `Control`
+  и не `TextBlock`, иначе `Attach`/`LayoutUpdated` зациклились бы. Подложку `PropertyContainer` не
+  перекрашивать в `Separator` (проверено: вместо швов получаются сплошные полосы) — `BorderThickness`
+  шаблон строки не уважает. Проверка на живом `WorkflowDesigner`
+  (`tools\designer-ui-diagnostics\Inspect-PropertyPanel.ps1`, `-DumpTree` — какой ключ WF что рисует):
+  пикселей `SurfaceAlt` в отрендеренной панели 0, линия под
+  заголовком категории на месте. Тесты: `WfDesignerThemeTests.Resources_DeclarePropertyInspectorKeys`
+  (`Pane == Surface`), `WfThemeTests.PropertyHelper_CategoryHeaderGetsHairline`,
+  `.PropertyHelper_CategoryHairline_IsIdempotentAndFollowsTheme`,
+  `.PropertyHelper_CategoryHairline_DoesNotChangeTreeSignature`.
 - Тема — перечисление `Agent.Core.Models.StudioTheme` (`Dark`/`Light`), единственный источник истины.
   Активное значение хранит `StudioPalette.Current` (палитра темы — `StudioPalette.Active`); ставится только
   из `AppSettings.ApplyTheme(StudioTheme)` и **до** пересборки кистей (`StudioPalette.ApplyCurrent`).
@@ -384,13 +405,43 @@
     (`LogLevelToColorConverter`/`...HoverConverter`/`...BackgroundConverter`): средние тона и
     полупрозрачные накладки, чтобы читались и в тёмной, и в светлой теме.
     Иконки фильтров Debug…Fatal берут цвет из семантики `Studio.Semantic.Log.*` (входят в
-    `SemanticKeys`): приглушённые тона, согласованные с буквами уровня, цвета непрозрачные
-    (alpha 255) и одинаковы в обеих темах. Trace — не цвет, а основной текст панели: иконка и буквы
+    `SemanticKeys`): цвета непрозрачные
+    (alpha 255) и одинаковы в обеих темах. Debug/Info/Warning/Error — приглушённые тона, согласованные
+    с буквами уровня; **Fatal — фиолетовый #A74ABC** (макет2.jpg, глиф-череп в строке фильтров):
+    вторым красным он на глаз не отличался от Error. Trace — не цвет, а основной текст панели: иконка и буквы
     уровня красятся `Studio.Foreground` (белый `#F1F1F1` в тёмной теме, чёрный `#1F1F1F` в светлой),
     базовый цвет букв — `{DynamicResource Studio.Foreground}` в стиле ячейки (реагирует на смену темы), а Debug…Fatal — DataTrigger-ами на кисти `LogLevelToColorConverter`; строки
     Trace фона не получают вовсе — ни в покое, ни под курсором. Стражи — `LogAndChatThemeTests.
     LogViewer_FilterIconsUseSemanticLevelKeys`, `..._AreClassicSemanticsAndOpaque`, `..._DoNotDependOnTheme`,
     `LogViewer_TraceIconAndLettersUseStudioForeground`, `LogViewer_TraceRowsHaveNoBackgroundAtAll`.
+    Фон панели (макет2.jpg): список логов **сам красит свою плиту** — `LogListViewStyle` с
+    `Background = Studio.Surface`, шаблон = `GridViewHeaderRowPresenter` (вне ScrollViewer'а) +
+    `ScrollViewer PART_ScrollViewer` с тем же `Studio.Surface`, `HorizontalScrollBarVisibility=Disabled`;
+    корневая `Grid` панели тоже `Studio.Surface`. Причина: `App.xaml` подключает
+    `MaterialDesign2.Defaults.xaml`, где НЕЯВНЫЕ стили `ListView`/`ComboBox`/`TextBox`/`CheckBox`/
+    `ToggleButton`, и их шаблоны красят фон, рамки, подчёркивание поля и popup кистями палитры
+    MaterialDesign, а у `ListView` своей плиты нет вовсе (в зазоре под последней строкой и в жёлобе
+    скролла просвечивала подложка AvalonDock). Поэтому у `ComboBox`, `TextBox` (поиск, «Макс. записей»),
+    `CheckBox` («Автопрокрутка») и ячеек строк — свои стили (`LogComboBoxStyle`/`LogInputTextBoxStyle`/
+    `LogCheckBoxStyle`/`LogCellTextBoxStyle`), а внутренний `ToggleButton` шаблона комбобокса обязан
+    задавать `LogStretchedToggleButtonStyle` явно (иначе неявный MDI-переключатель с `Width = 34`).
+    Фон у свёрнутой коробки фильтра и у поля поиска — та же плита `Studio.Surface` + hairline: заливки
+    `SurfaceAlt` в макет2 у полей нет, зону даёт только рамка 1 px (`SurfaceAlt`-плашка читалась как
+    светлое пятно на плите панели).
+    Служебный padding-заголовок `GridViewHeaderRowPresenter` берёт НЕЯВНЫЙ стиль
+    `GridViewColumnHeader` — он объявлен `BasedOn CustomGridViewColumnHeaderStyle`. Ширины колонок
+    в XAML (100/60) и `ScrollbarMargin = 10` в `MessageColumnWidthConverter` обязаны совпадать с
+    плоским скроллом студии: расхождение (было 80/20) давало полосу с чужим фоном справа от
+    «Сообщения». Стражи — `AiRpaStudio.Tests\LogPanelThemeTests.cs` (в т.ч. живые: контрол хостится
+    в окне с палитрой, проверяются кисти, ширины колонок и пиксели кадра `RenderTargetBitmap`).
+    Кнопки фильтров по уровням (Trace…Fatal, `LogLevelToggleButtonStyle`) инвертированы по замечанию
+    приёмки: включённый фильтр — «вдавленная» плита `Studio.Surface`, выключенный — приподнятая
+    плашка `Studio.SurfaceAlt`; рамка включённого ярче (`Studio.SeparatorStrong`), иначе кнопка
+    растворяется в плите панели. Hover: выключенного — `Studio.Hover`, включённого — `Studio.SurfaceAlt`
+    (MultiTrigger). `Studio.Selected` в этом стиле не используется — прежняя раскраска (включённая
+    кнопка светлее выключенной) была признана ошибочной. Стражи — `LogPanelThemeTests.
+    Xaml_LevelFilterButtonsAreDarkerWhenChecked`, `..._Hosted_LevelFilterButtonsAreDarkerWhenChecked`,
+    `..._Rendered_LevelFilterButtonFillFollowsState`.
   * Чат (`RPA.Chat`): контрол чата — тулкитовый `AgentChatControl` (AgentToolkit.Wpf), вложенный через
     тонкий адаптер `RPA.Chat\Views\ChatHostView.xaml(.cs)`; цвета читаются по ключам `Theme.*`, которые
     ведёт `AgentThemeManager` (режим `Auto`). Собственные `ChatTheme.Dark.xaml`/`ChatTheme.Light.xaml` и

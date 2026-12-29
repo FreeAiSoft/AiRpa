@@ -105,6 +105,11 @@ public class WfDesignerThemeTests
             Assert.That(values.ContainsKey(WorkflowDesignerColors.PropertyInspectorToolBarSeparatorBrushKey), Is.True);
             Assert.That(ColorOf((Brush)values[WorkflowDesignerColors.PropertyInspectorSelectedBackgroundBrushKey]),
                 Is.EqualTo(StudioPalette.Dark.Selected), "выделение в инспекторе — яркость палитры, а не системный Highlight");
+            // Плита инспектора (Pane) — та же поверхность, что и Background: этим ключом WF рисует полосу
+            // имени типа, полосу и жёлоб заголовка категории и подложку под строками свойств. На SurfaceAlt
+            // эти четыре зоны выглядели светлее плиты панели («местами фон не тот» на снимке приёмки).
+            Assert.That(ColorOf((Brush)values[WorkflowDesignerColors.PropertyInspectorPaneBrushKey]),
+                Is.EqualTo(StudioPalette.Dark.Surface), "плита инспектора — Surface, а не SurfaceAlt");
         });
     }
 

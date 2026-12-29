@@ -465,6 +465,68 @@ public class WfThemeTests
     }
 
     [Test]
+    public void PropertyHelper_CategoryHeaderGetsHairline()
+    {
+        // Плита инспектора — один цвет (Surface, см. WfDesignerTheme: PropertyInspectorPaneBrushKey),
+        // поэтому границу блока категории рисует студия: hairline «Separator» по низу сетки заголовка.
+        (Panel root, Grid header) = BuildCategoryHeaderTree();
+
+        new PropertyWindowStyleHelper().SetPropertyStyles(root, StudioPalette.Dark);
+
+        List<System.Windows.Shapes.Rectangle> lines = header.Children
+            .OfType<System.Windows.Shapes.Rectangle>()
+            .Where(r => r.Name == PropertyWindowStyleHelper.HairlineName)
+            .ToList();
+
+        Assert.That(lines, Has.Count.EqualTo(1), "под заголовком категории ровно одна волосяная линия");
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines[0].Height, Is.EqualTo(1d), "линия — 1 px");
+            Assert.That(ColorOf(lines[0].Fill), Is.EqualTo(StudioPalette.Dark.Separator));
+            Assert.That(lines[0].VerticalAlignment, Is.EqualTo(VerticalAlignment.Bottom), "линия идёт по низу заголовка");
+            Assert.That(lines[0].IsHitTestVisible, Is.False, "линия не должна перехватывать клики по заголовку");
+        });
+    }
+
+    [Test]
+    public void PropertyHelper_CategoryHairline_IsIdempotentAndFollowsTheme()
+    {
+        (Panel root, Grid header) = BuildCategoryHeaderTree();
+        var helper = new PropertyWindowStyleHelper();
+
+        helper.SetPropertyStyles(root, StudioPalette.Dark);
+        helper.SetPropertyStyles(root, StudioPalette.Dark);
+        helper.SetPropertyStyles(root, StudioPalette.Light);
+
+        List<System.Windows.Shapes.Rectangle> lines = header.Children
+            .OfType<System.Windows.Shapes.Rectangle>()
+            .Where(r => r.Name == PropertyWindowStyleHelper.HairlineName)
+            .ToList();
+
+        Assert.That(lines, Has.Count.EqualTo(1), "повторное применение (смена темы, LayoutUpdated) не добавляет вторую линию");
+        Assert.That(ColorOf(lines[0].Fill), Is.EqualTo(StudioPalette.Light.Separator), "смена темы перекрашивает линию");
+    }
+
+    [Test]
+    public void PropertyHelper_CategoryHairline_DoesNotChangeTreeSignature()
+    {
+        // Отпечаток дерева, по которому Attach/LayoutUpdated решает, нужна ли повторная темизация,
+        // считает только Control и TextBlock: иначе добавленная линия меняла бы отпечаток и
+        // темизация уходила бы в бесконечную цепочку.
+        (Panel root, Grid header) = BuildCategoryHeaderTree();
+
+        int before = PropertyWindowStyleHelper.ComputeSignature(root);
+        header.Children.Add(new System.Windows.Shapes.Rectangle
+        {
+            Name = PropertyWindowStyleHelper.HairlineName,
+            Height = 1
+        });
+
+        Assert.That(PropertyWindowStyleHelper.ComputeSignature(root), Is.EqualTo(before),
+            "волосяная линия не должна менять отпечаток дерева инспектора");
+    }
+
+    [Test]
     public void EditModeButton_WithoutBorderChrome_GetsFlatTemplateAndKeepsGlyph()
     {
         // Хромировку может рисовать не Border, а системный ButtonChrome (Aero2): тогда единственный способ
@@ -833,6 +895,27 @@ public class WfThemeTests
 
         return (root, byCategory, decoy, toolBar, alpha, clear, search, separator, caption);
     }
+
+    /// <summary>
+    /// Синтетический заголовок категории из инспектора WF: <c>Grid</c> с именем
+    /// <see cref="PropertyWindowStyleHelper.CategoryHeaderName"/> (по нему проходит
+    /// <c>ApplyCategoryHairlines</c>), внутри — подпись категории и кнопка-экспандер.
+    /// </summary>
+    private static (Panel Root, Grid Header) BuildCategoryHeaderTree()
+    {
+        var root = new StackPanel();
+
+        var header = new Grid { Name = PropertyWindowStyleHelper.CategoryHeaderName };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.Children.Add(new ToggleButton { Name = "ExpandButton" });
+        header.Children.Add(new TextBlock { Text = "Прочее" });
+
+        root.Children.Add(header);
+
+        return (root, header);
+    }
+
 
     /// <summary>Шаблон, повторяющий ключевую часть шаблона Aero2: кнопка раскрытия со стрелкой (Path).</summary>
     private static ControlTemplate BuildComboBoxTemplate()
