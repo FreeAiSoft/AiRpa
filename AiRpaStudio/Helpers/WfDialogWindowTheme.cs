@@ -1,7 +1,11 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Shell;
 using RPA.Controls;
 
@@ -19,6 +23,10 @@ namespace RPA.Helpers
     /// <item>красит окно ключами палитры через <c>SetResourceReference</c> (переживает смену темы);</item>
     /// <item>оборачивает содержимое в <see cref="Grid"/> с полосой заголовка
     /// <see cref="StudioTitleBar"/> (32 px) — иначе окно нечем перетащить и нечем закрыть;</item>
+    /// <item>прибавляет высоту полосы к <c>Height</c>/<c>MinHeight</c>: WF ставит диалогу
+    /// <c>Height = MinHeight</c>, и без прибавки содержимое сжимается, а окно меняет высоту;</item>
+    /// <item>красит содержимое (<see cref="ThemeContent"/>): таблица аргументов, поля, кнопки — иначе
+    /// плашки и состояния остаются от системной темы Aero2;</item>
     /// <item>включает скругление <see cref="WindowCorner"/> (DWM + region-fallback теперь работает,
     /// потому что chrome у окна появился).</item>
     /// </list>
@@ -34,12 +42,63 @@ namespace RPA.Helpers
 
         private static readonly ConditionalWeakTable<Window, object> Applied = new ConditionalWeakTable<Window, object>();
 
+        /// <summary>Подписка класса на <see cref="FrameworkElement.LoadedEvent"/> (ставится один раз на процесс).</summary>
+        private static bool _hooked;
+
+        /// <summary>Общий проход по окнам WF подключён (диагностика и тесты).</summary>
+        public static bool IsHooked => _hooked;
+
+        /// <summary>
+        /// Подключает общий проход по окнам WF: окна диалогов создаёт сам WF внутри
+        /// <c>WorkflowElementDialog.Show</c> (<c>WorkflowElementDialogWindow</c>/<c>EditorDialog</c>), поэтому
+        /// до показа ссылки на окно у студии нет. Раньше тему ставил только редактор выражений при своей
+        /// загрузке, и окно аргументов (<c>DynamicArgumentDialog</c>) оставалось с системным заголовком,
+        /// пока в нём не появлялся <c>ExpressionTextBox</c> — то есть до первого клика по «Create Argument».
+        /// <para>
+        /// Обработчик класса ловит <see cref="FrameworkElement.LoadedEvent"/> любого <see cref="Window"/>
+        /// и применяет тему только к окнам WF (<see cref="IsWfDialog"/>). Идемпотентно: старт приложения и
+        /// каждая смена темы вызывают один и тот же метод.
+        /// </para>
+        /// </summary>
+        public static void Hook()
+        {
+            if (_hooked)
+            {
+                return;
+            }
+
+            _hooked = true;
+            EventManager.RegisterClassHandler(
+                typeof(Window),
+                FrameworkElement.LoadedEvent,
+                new RoutedEventHandler(OnWindowLoaded),
+                handledEventsToo: true);
+        }
+
+        private static void OnWindowLoaded(object sender, RoutedEventArgs args)
+        {
+            if (sender is Window window && IsWfDialog(window))
+            {
+                _ = Apply(window);
+            }
+        }
+
         /// <summary>
         /// Применяет тему студии к окну WF. Возвращает <c>true</c>, если окно было изменено этим вызовом
         /// (повторный вызов для того же окна — <c>false</c>). Исключения не выходят наружу: окно должно
         /// открыться в любом случае.
         /// </summary>
         public static bool Apply(Window window)
+        {
+            return Apply(window, StudioPalette.Active);
+        }
+
+        /// <summary>
+        /// Применяет тему студии к окну WF с явной палитрой. Возвращает <c>true</c>, если окно было
+        /// изменено этим вызовом (повторный вызов для того же окна — <c>false</c>). Исключения не выходят
+        /// наружу: окно должно открыться в любом случае.
+        /// </summary>
+        public static bool Apply(Window window, StudioThemeColors palette)
         {
             if (window == null)
             {
@@ -61,6 +120,8 @@ namespace RPA.Helpers
                 ApplyWindowChrome(window);
                 ApplyPalette(window);
                 WrapContent(window);
+                CompensateForTitleBar(window);
+                ThemeContent(window.Content as DependencyObject, palette ?? StudioPalette.Active);
                 _ = WindowCorner.Enable(window);
                 return true;
             }
@@ -110,13 +171,298 @@ namespace RPA.Helpers
                    || string.Equals(type.BaseType?.Name, "WorkflowElementDialog", StringComparison.Ordinal);
         }
 
+        /// <summary>
+        /// Компенсирует высоту окна под добавленную полосу заголовка: WF жёстко ставит диалогу
+        /// <c>Height = MinHeight</c> (у окна аргументов — 200), и без прибавки содержимое сжимается
+        /// ровно на высоту полосы, а окно «прыгает» при первом же клике.
+        /// </summary>
+        private static void CompensateForTitleBar(Window window)
+        {
+            if (!double.IsNaN(window.Height) && window.Height > 0)
+            {
+                window.Height += TitleBarHeight;
+            }
+
+            if (!double.IsNaN(window.MinHeight) && window.MinHeight > 0)
+            {
+                window.MinHeight += TitleBarHeight;
+            }
+
+            if (!double.IsNaN(window.MaxHeight) && !double.IsInfinity(window.MaxHeight))
+            {
+                window.MaxHeight += TitleBarHeight;
+            }
+        }
+
+        /// <summary>
+        /// Тема содержимого WF-диалога. Одного окна мало: <c>DynamicArgumentDesigner</c> собирается из
+        /// системной темы Aero2 (плита кнопки <c>#FFDDDDDD</c>, синяя рамка таблицы, светло-жёлтые
+        /// состояния наведения <c>#FFE8A6</c>), а <c>WorkflowElementDialogWindow</c> красит только свой
+        /// фон. Проходы идут в том же порядке, что и в дизайнере: сначала гашение светлых кистей
+        /// шаблонов, затем общий темизатор контролов, таблица (она красит и панель-контейнер) и кнопки.
+        /// Идемпотентно: повторный вызов только перекрашивает.
+        /// </summary>
+        internal static void ThemeContent(DependencyObject content, StudioThemeColors palette)
+        {
+            if (content == null || palette == null)
+            {
+                return;
+            }
+
+            // Неявные стили MaterialDesign из App.xaml перебивают нативную форму WF-контролов —
+            // в окне диалога кладутся те же заглушки, что и в дизайнере.
+            if (content is FrameworkElement element)
+            {
+                WfActivityTheme.UseNativeControlStyles(element.Resources, palette);
+            }
+
+            WfThemeStyles.NeutralizeLightBrushes(content, palette);
+            WfVisualTreeThemer.Apply(content, palette);
+            WfDataGridTheme.Apply(content, palette);
+            ThemeButtons(content, palette);
+        }
+
+        /// <summary>
+        /// На сколько пикселей кнопки диалога выше кнопок системной темы (поровну сверху и снизу).
+        /// </summary>
+        internal const double DialogButtonHeightDelta = 2d;
+
+        /// <summary>
+        /// На сколько пикселей текст кнопки диалога опускается ниже геометрического центра.
+        /// <para>
+        /// Замер рендером кнопки в битмап (кнопка 21 px, Roboto 12): чернила глифов занимают строки 5..13,
+        /// то есть зазор сверху 5 px, снизу 7 px — «по коробке» текст стоит ровно, а выглядит прижатым
+        /// кверху, потому что рамка строки включает выносные элементы шрифта, которых у прописных нет.
+        /// Сдвиг на 1 px даёт равные зазоры 6/6. Высота кнопки от сдвига не меняется: пиксель прибавляется
+        /// к верхнему отступу и убирается из нижнего.
+        /// </para>
+        /// </summary>
+        internal const double DialogButtonTextOffsetY = 1d;
+
+        /// <summary>Имя <c>Border</c> в шаблоне кнопки диалога (для тестов и диагностики).</summary>
+        internal const string DialogButtonBorderName = "StudioDialogButtonBorder";
+
+        /// <summary>Кнопки, которым уже поставлен наш шаблон и прибавка высоты (один раз на кнопку).</summary>
+        private static readonly ConditionalWeakTable<Button, object> ShapedButtons =
+            new ConditionalWeakTable<Button, object>();
+
+        /// <summary>Шаблон кнопки диалога: создаётся один раз, от палитры не зависит (цвета — привязками).</summary>
+        private static ControlTemplate _dialogButtonTemplate;
+
+        /// <summary>
+        /// Кнопки диалога (OK/Cancel). Плиту и состояния рисуют триггеры шаблона системной темы мимо
+        /// <c>TemplateBinding</c>, поэтому цвета ставятся локальными значениями по подписке на состояние.
+        /// Форму триггерами не задать (системный шаблон рисует прямые углы), поэтому кнопке ставится свой
+        /// шаблон — см. <see cref="ApplyButtonShape"/>.
+        /// </summary>
+        private static void ThemeButtons(DependencyObject content, StudioThemeColors palette)
+        {
+            foreach (Button button in Descendants<Button>(content))
+            {
+                ApplyButtonShape(button);
+
+                WfThemeStyles.WatchState(
+                    button,
+                    palette,
+                    ApplyButtonColors,
+                    UIElement.IsMouseOverProperty,
+                    ButtonBase.IsPressedProperty,
+                    UIElement.IsEnabledProperty);
+            }
+        }
+
+        /// <summary>
+        /// Форма кнопки диалога: скруглённые углы (радиус из палитры, как у кнопок студии) и высота +2 px.
+        /// <para>
+        /// Почему свой шаблон, а не правка системного: кнопка WF рисуется системной темой Aero2, её шаблон
+        /// даёт <c>Border</c> с <c>CornerRadius = 0</c> и хромировку триггерами мимо <c>TemplateBinding</c>
+        /// (замерено на живом окне: корень визуального дерева — <c>Border</c>, <c>CornerRadius = 0,0,0,0</c>,
+        /// <c>BorderThickness = 1,1,1,1</c>, <c>Padding = 1,1,1,1</c>, естественная высота 18,4 px при Roboto
+        /// 12 pt). Свой шаблон даёт одинаковую форму в любой системной теме, а цвета приходят привязками к
+        /// свойствам кнопки, которые ставит <see cref="ApplyButtonColors"/>.
+        /// </para>
+        /// <para>
+        /// Прибавка высоты идёт через <c>Padding</c> (по пикселю сверху и снизу): шаблон отдаёт его
+        /// <c>Border</c>, поэтому величина не зашита в шаблон, а отсчитывается от фактического отступа темы.
+        /// </para>
+        /// </summary>
+        private static void ApplyButtonShape(Button button)
+        {
+            if (button == null || ShapedButtons.TryGetValue(button, out _))
+            {
+                return;
+            }
+
+            ShapedButtons.Add(button, new object());
+            button.Template = DialogButtonTemplate;
+
+            // Текст по центру по вертикали (дефолт Control — Top) и на пиксель ниже центра: так чернила
+            // глифов встают ровно между кромками (см. DialogButtonTextOffsetY).
+            button.VerticalContentAlignment = VerticalAlignment.Center;
+            button.HorizontalContentAlignment = HorizontalAlignment.Center;
+
+            Thickness padding = button.Padding;
+            double half = DialogButtonHeightDelta / 2d;
+            button.Padding = new Thickness(
+                padding.Left,
+                padding.Top + half + DialogButtonTextOffsetY,
+                padding.Right,
+                padding.Bottom + half - DialogButtonTextOffsetY);
+        }
+
+        /// <summary>
+        /// Шаблон кнопки диалога: скруглённый <c>Border</c> с содержимым по центру. Цвета, рамка и отступы
+        /// берутся у самой кнопки (<c>Background</c>, <c>BorderBrush</c>, <c>Padding</c>), поэтому и смена
+        /// темы, и состояния (наведение/нажатие/недоступность) перекрашивают кнопку без пересоздания шаблона.
+        /// </summary>
+        internal static ControlTemplate DialogButtonTemplate
+        {
+            get
+            {
+                if (_dialogButtonTemplate != null)
+                {
+                    return _dialogButtonTemplate;
+                }
+
+                FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border), DialogButtonBorderName);
+                border.SetValue(Border.CornerRadiusProperty, new CornerRadius(StudioPalette.ButtonCornerRadius));
+                border.SetValue(Border.BorderThicknessProperty, new Thickness(1d));
+                border.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
+                border.SetBinding(Border.BackgroundProperty, TemplatedParentBinding("Background"));
+                border.SetBinding(Border.BorderBrushProperty, TemplatedParentBinding("BorderBrush"));
+                border.SetBinding(Border.PaddingProperty, TemplatedParentBinding("Padding"));
+
+                FrameworkElementFactory presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+                presenter.SetBinding(ContentPresenter.ContentProperty, TemplatedParentBinding("Content"));
+                presenter.SetBinding(ContentPresenter.ContentTemplateProperty, TemplatedParentBinding("ContentTemplate"));
+                presenter.SetBinding(
+                    FrameworkElement.HorizontalAlignmentProperty,
+                    TemplatedParentBinding("HorizontalContentAlignment"));
+                presenter.SetBinding(
+                    FrameworkElement.VerticalAlignmentProperty,
+                    TemplatedParentBinding("VerticalContentAlignment"));
+                border.AppendChild(presenter);
+
+                ControlTemplate template = new ControlTemplate(typeof(ButtonBase)) { VisualTree = border };
+                template.Seal();
+                _dialogButtonTemplate = template;
+                return _dialogButtonTemplate;
+            }
+        }
+
+        private static Binding TemplatedParentBinding(string path)
+        {
+            return new Binding(path) { RelativeSource = RelativeSource.TemplatedParent, Mode = BindingMode.OneWay };
+        }
+
+        private static void ApplyButtonColors(DependencyObject element, StudioThemeColors colors)
+        {
+            if (!(element is Button button))
+            {
+                return;
+            }
+
+            SolidColorBrush fill = WfThemeStyles.Brush(
+                button.IsPressed ? colors.Selected
+                : button.IsMouseOver ? colors.Hover
+                : colors.SurfaceAlt);
+            SolidColorBrush line = WfThemeStyles.Brush(colors.SeparatorStrong);
+            SolidColorBrush text = WfThemeStyles.Brush(button.IsEnabled ? colors.Foreground : colors.ForegroundMuted);
+
+            button.Background = fill;
+            button.BorderBrush = line;
+            button.Foreground = text;
+            button.FontFamily = WfThemeStyles.Font;
+
+            // Внутренний Border шаблона красится привязками к этим свойствам (см. DialogButtonTemplate):
+            // локальные значения на нём не нужны и разрывали бы привязку.
+        }
+
+        private static DependencyObject ParentOf(DependencyObject element)
+        {
+            if (element is Visual)
+            {
+                DependencyObject visualParent = VisualTreeHelper.GetParent(element);
+                if (visualParent != null)
+                {
+                    return visualParent;
+                }
+            }
+
+            return LogicalTreeHelper.GetParent(element);
+        }
+
+        /// <summary>
+        /// Обход поддерева по логическим и визуальным детям: до отрисовки дерево только логическое
+        /// (<c>WfDataGridTheme.FindTables</c> устроен так же). Внутрь полосы заголовка студии не заходим —
+        /// её кнопки уже на теме студии явным стилем.
+        /// </summary>
+        private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+        {
+            if (root == null)
+            {
+                yield break;
+            }
+
+            HashSet<DependencyObject> seen = new HashSet<DependencyObject>();
+            Stack<DependencyObject> pending = new Stack<DependencyObject>();
+            pending.Push(root);
+
+            while (pending.Count > 0)
+            {
+                DependencyObject current = pending.Pop();
+                if (!seen.Add(current))
+                {
+                    continue;
+                }
+
+                if (current is T match)
+                {
+                    yield return match;
+                }
+
+                if (current is StudioTitleBar)
+                {
+                    continue;
+                }
+
+                foreach (DependencyObject child in XamlHelper.Children(current))
+                {
+                    pending.Push(child);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Значение <c>WindowChrome.GlassFrameThickness</c>, при котором у окна остаётся системная тень DWM.
+        /// <para>
+        /// Замерено пробником на живом окне WF-диалога (Windows 10 21H2): при <c>Thickness(0)</c>
+        /// <c>DwmGetWindowAttribute(DWMWA_NCRENDERING_ENABLED)</c> возвращает <c>0</c>, extended frame
+        /// совпадает с <c>GetWindowRect</c> и снаружи окна ровный фон — тени нет. При <c>(0,0,0,1)</c>
+        /// NC rendering включён (<c>1</c>), снаружи видно затухание <c>0x64 → 0x80</c> на ~24 px.
+        /// </para>
+        /// <para>
+        /// Почему не «своя» тень: <c>DropShadowEffect</c> требует внешнего отступа, а WPF обрезает всё по
+        /// границе окна, поэтому без <c>AllowsTransparency</c> своя тень невозможна, а
+        /// <c>AllowsTransparency</c> нельзя выставить после показа окна (WF создаёт окно внутри
+        /// <c>WorkflowElementDialog.Show</c>, хук получает его уже показанным по <c>Loaded</c>).
+        /// </para>
+        /// <para>
+        /// Плата: при ненулевом glass WPF не включает region-скругление (<c>SetWindowRgn</c>), поэтому на
+        /// Windows 10 окно WF-диалога остаётся прямоугольным (на Windows 11 скругление даёт DWM независимо
+        /// от этого значения). У окон студии (<c>GlassFrameThickness="0"</c> в их XAML) тени по-прежнему
+        /// нет — это осознанное отличие диалогов WF.
+        /// </para>
+        /// </summary>
+        internal static readonly Thickness ShadowGlassFrame = new Thickness(0, 0, 0, 1);
+
         private static void ApplyWindowChrome(Window window)
         {
             if (WindowChrome.GetWindowChrome(window) is WindowChrome existing)
             {
-                // У окна уже есть chrome (диалог WF мог создать свой) — правим только caption.
+                // У окна уже есть chrome (диалог WF мог создать свой) — правим caption и glass.
                 existing.CaptionHeight = 0;
-                existing.GlassFrameThickness = new Thickness(0);
+                existing.GlassFrameThickness = ShadowGlassFrame;
                 return;
             }
 
@@ -124,7 +470,7 @@ namespace RPA.Helpers
             {
                 CaptionHeight = 0,
                 ResizeBorderThickness = new Thickness(ResizeBorderThickness),
-                GlassFrameThickness = new Thickness(0),
+                GlassFrameThickness = ShadowGlassFrame,
                 CornerRadius = new CornerRadius(StudioPalette.WindowCornerRadius),
                 UseAeroCaptionButtons = false
             });

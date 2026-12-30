@@ -317,6 +317,20 @@
   `Studio.WfLegacyTheming`). Панель «Свойства» и Toolbox
   подменой не покрыты. Страж: `AiRpaStudio.Tests\WfColorResourcesOverrideTests.cs`; живая проверка обоих
   режимов — пробник `tools\designer-ui-diagnostics` (аргумент `cache` / `legacy`).
+  Кнопки внутри активностей темизируются точечно — стилем в ресурсах дизайнера
+  (`RunScript.ActionButtonStyle` в `Activities.Flow\Designers\RunScriptDesigner.xaml`, кнопки «Изменить
+  аргументы»/«Импорт аргументов»): цвета только ключами `Studio.*` через `DynamicResource` и **собственный**
+  `ControlTemplate` с триггерами `IsMouseOver` → `Hover`, `IsPressed` → `Selected`, `IsEnabled = False` →
+  `Opacity 0.4`. Причина: общие проходы до кнопок внутри активностей не доходят (`WfActivityTheme` в режиме
+  кэша словаря WF выходит до пост-покраски, `WfVisualTreeThemer` знает только
+  `TreeView`/`TextBox`/`ScrollBar`/`ComboBox`), а заглушка `UseNativeControlStyles` снимает лишь
+  MaterialDesign — кнопка возвращается к шаблону Aero2: светлая плашка `ButtonNormalBackground` (не ключ
+  `SystemColors`, поэтому `StudioBrushes` её не переопределяет) и `Foreground` из
+  `SystemColors.ControlTextBrushKey` = `Studio.Foreground`, то есть в тёмной теме светлые буквы на светлой
+  кнопке. Свой шаблон обязателен: иначе хром Aero2 рисует плашку сам. Стражи —
+  `AiRpaStudio.Tests\RunScriptDesignerThemeTests.cs`, включая рендер в битмап: плита цвета `SurfaceAlt`, а
+  светлее плиты — только буквы. Кнопки прочих дизайнеров активностей не покрыты: если тот же дефект всплывёт
+  там, понадобится общий проход по `ButtonBase` в `WfActivityTheme`.
   Тесты: `AiRpaStudio.Tests\WfDesignerThemeTests.cs`.
   Комбобоксы WF-поверхностей (в дизайнере — масштаб в shell bar, `zoomPicker`) темизируются
   `WfVisualTreeThemer.ThemeComboBoxes` (вызывается из `WfVisualTreeThemer.Apply` и из
@@ -772,7 +786,51 @@
   достаёт. Тема ставится `AiRpaStudio\Helpers\WfDialogWindowTheme.cs`: `WindowChrome` с
   `CaptionHeight = 0`, ключи палитры через `SetResourceReference`, содержимое оборачивается в `Grid`
   с полосой `StudioTitleBar` 32 px, скругление — `WindowCorner.Enable`. Точка вызова —
-  `RoslynExpressionEditor.OnEditorLoadedForSize` (там же, где восстанавливается размер окна).
+  `WorkflowElementDialogWindow` — его создаёт сам WF внутри `WorkflowElementDialog.Show`, ссылки на окно
+  до показа нет. Подключение — `WfDialogWindowTheme.Hook()` (обработчик класса на `Window.Loaded`,
+  вызывается из `WfDesignerTheme.ApplyToApplication` рядом с `WfContextMenuTheme.Hook()`).
+  Раньше тему ставил только `RoslynExpressionEditor.OnEditorLoadedForSize`, поэтому окно аргументов
+  (`DynamicArgumentDialog`) оставалось с системным заголовком до первого `ExpressionTextBox`, то есть
+  до первого клика по «Create Argument». `Apply` прибавляет высоту полосы к `Height`/`MinHeight`
+  (WF ставит диалогу `Height = MinHeight` — окно «прыгало») и красит содержимое (`ThemeContent`:
+  `NeutralizeLightBrushes` → `WfVisualTreeThemer` → `WfDataGridTheme` → кнопки через `WatchState`),
+  иначе таблица, кнопки и состояния остаются от системной темы Aero2. Настройки
+  `ExpressionEditorWidth/Height` применяются только к `EditorDialog`, не к окну аргументов.
+  Кнопки OK/Cancel получают свой шаблон (`WfDialogWindowTheme.DialogButtonTemplate`): системный
+  шаблон Aero2 рисует прямые углы (`Border` с `CornerRadius = 0`, `Padding = 1,1,1,1`, высота 18,4 px
+  при Roboto 12 pt — замерено на живом окне). Наш шаблон даёт скругление радиусом
+  `StudioPalette.ButtonCornerRadius` (4) и высоту +2 px: прибавка идёт через `Padding` (по пикселю
+  сверху и снизу, шаблон отдаёт его `Border`), поэтому она отсчитывается от отступа темы, а не
+  зашита числом; повторный проход высоту не наращивает (`ConditionalWeakTable` по кнопке). Цвета
+  идут привязками к свойствам кнопки, которые ставит `WatchState`.
+  Стражи: `WfDialogWindowThemeTests.ThemeContent_RoundsAndGrowsDialogButtons`,
+  `ThemeContent_ButtonHeightGrowsOnce`, `ThemeContent_ButtonTextInkIsOpticallyCentered`.
+  Текст в кнопке центрируется по вертикали (`VerticalContentAlignment = Center`: дефолт `Control` —
+  `Top`) и опускается на 1 px ниже геометрического центра (`DialogButtonTextOffsetY`): рамка строки
+  Roboto включает выносные элементы, которых у прописных нет, поэтому «по коробке» зазоры были 3/3, а
+  чернила глифов — 5/7 (замер рендером кнопки 21 px в битмап). Сдвиг идёт через `Padding`
+  (пиксель прибавляется сверху и убирается снизу), поэтому высота кнопки не меняется; после сдвига
+  чернила стоят 6/6.
+  Ключи таблиц WF (`GridView*`, `ExtensionWindow*`, `DisabledTextBrush`) добавлены в
+  `WfColorResourcesOverride.OverrideTokens` — цвета приходят до первого кадра.
+- **Тень окна WF-диалога.** Тень вокруг окна рисует DWM, и её выключает нулевой
+  `WindowChrome.GlassFrameThickness` — поэтому у WF-диалогов `GlassFrameThickness = (0,0,0,1)`
+  (`WfDialogWindowTheme.ShadowGlassFrame`), в отличие от окон студии (`GlassFrameThickness="0"` в их
+  XAML, там тени нет). Замерено на живом окне (Windows 10 21H2): при `Thickness(0)`
+  `DwmGetWindowAttribute(DWMWA_NCRENDERING_ENABLED)` = 0, `extendedFrame` совпадает с `GetWindowRect`
+  и снаружи окна ровный фон; при `(0,0,0,1)` NC rendering = 1 и видно затухание `0x64 → 0x80` на ~24 px.
+  `DwmSetWindowAttribute(DWMWA_NCRENDERING_POLICY, ENABLED)` и `DwmExtendFrameIntoClientArea(1,1,1,1)`
+  после `WindowChrome` не помогают — WPF-хром перебивает. Своя тень (`DropShadowEffect`) невозможна:
+  WPF обрезает всё по границе окна, нужен внешний отступ и `AllowsTransparency`, а его нельзя выставить
+  после показа окна (хук получает окно уже показанным). Плата за тень: при ненулевом glass WPF не
+  включает region-скругление (`SetWindowRgn`), поэтому на Windows 10 окно WF-диалога прямоугольное
+  (на Windows 11 скругление даёт DWM независимо от этого значения). Блюр (acrylic) на Windows 10
+  доступен только недокументированным `SetWindowCompositionAttribute` (`WCA_ACCENT_POLICY = 19`,
+  `ACCENT_ENABLE_BLURBEHIND = 3` / `ACCENT_ENABLE_ACRYLICBLURBEHIND = 4`; проверено — фон за окном
+  размывается), но требует `AllowsTransparency` и полупрозрачного фона, то есть для окна WF-диалога
+  недостижим без перехвата до показа; на Windows 11 22H2+ есть официальный `DWMWA_SYSTEMBACKDROP_TYPE`.
+  Стражи: `WfDialogWindowThemeTests` (`Apply_KeepsDwmShadow`, `Apply_ExistingChrome_GetsShadowGlassFrame`)
+  и `LiveArgumentDialogProbe` (живой прогон, `[Explicit]`, проверяет NC rendering = 1).
   Хелпер идемпотентен и никогда не бросает исключений. Стражи:
   `AiRpaStudio.Tests\WfDialogWindowThemeTests.cs`.
 

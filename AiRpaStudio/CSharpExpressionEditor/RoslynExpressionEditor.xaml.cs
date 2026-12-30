@@ -1,4 +1,4 @@
-﻿#pragma warning disable
+#pragma warning disable
 using System;
 using System.Activities;
 using System.Activities.Presentation.Expressions;
@@ -1145,7 +1145,13 @@ namespace RPA.CSharpExpressionEditor
                         _perfLogger.Info($"[RoslynExpressionEditor] OnEditorLoadedForSize: Loaded saved size {savedWidth}x{savedHeight} in {sw.ElapsedMilliseconds}ms");
 
                         // Apply saved size to parent window if valid (greater than 0)
-                        if (savedWidth > 0 && savedHeight > 0)
+                        // Размер запоминается только у окна редактора выражений (EditorDialog): окно
+                        // аргументов (WorkflowElementDialogWindow) получает 700×200 от самого WF, и
+                        // ExpressionEditorWidth/Height к нему применять нельзя — иначе диалог меняет
+                        // высоту при первом ExpressionTextBox, а его размер утекает в настройки редактора.
+                        if (savedWidth > 0
+                            && savedHeight > 0
+                            && string.Equals(windowTypeName, "EditorDialog", StringComparison.Ordinal))
                         {
                             // Temporarily hide window to prevent flicker
                             bool wasVisible = parentWindow.IsVisible;
@@ -1169,7 +1175,11 @@ namespace RPA.CSharpExpressionEditor
                         }
 
                         // Subscribe to parent window's SizeChanged event
-                        parentWindow.SizeChanged += OnParentWindowSizeChanged;
+                        if (string.Equals(windowTypeName, "EditorDialog", StringComparison.Ordinal))
+                        {
+                            // Размер окна аргументов WF не должен попадать в настройки редактора выражений.
+                            parentWindow.SizeChanged += OnParentWindowSizeChanged;
+                        }
                         _perfLogger.Info($"[RoslynExpressionEditor] OnEditorLoadedForSize: Subscribed to SizeChanged in {sw.ElapsedMilliseconds}ms");
                     }
                 }

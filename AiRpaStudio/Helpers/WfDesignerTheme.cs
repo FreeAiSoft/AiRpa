@@ -89,6 +89,11 @@ namespace RPA.Helpers
             // подключается здесь — на старте приложения и на каждой смене темы (идемпотентно).
             WfContextMenuTheme.Hook();
 
+            // Окна диалогов WF (редактор выражений, редактор аргументов) создаёт сам WF внутри
+            // WorkflowElementDialog.Show — ссылки на окно до показа нет, поэтому ловится Loaded окна.
+            // Без этого окно аргументов оставалось с системным заголовком до первого ExpressionTextBox.
+            WfDialogWindowTheme.Hook();
+
             if (target == null || palette == null)
             {
                 return;

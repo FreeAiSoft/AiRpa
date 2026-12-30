@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Activities.Presentation;
 using System.Collections;
 using System.Collections.Generic;
@@ -129,7 +129,27 @@ namespace RPA.Helpers
                 ["ContextMenuTextSelectedBrush"] = StudioPalette.ForegroundToken,
                 ["ContextMenuTextDisabledBrush"] = StudioPalette.ForegroundMutedToken,
                 ["ContextMenuItemHoverBorderBrush"] = StudioPalette.SeparatorStrongToken,
-                ["ContextMenuSeparatorBrush"] = StudioPalette.SeparatorToken
+                ["ContextMenuSeparatorBrush"] = StudioPalette.SeparatorToken,
+
+                // Таблицы WF (DynamicArgumentDesigner, ArgumentDesigner, VariableDesigner, ImportDesigner,
+                // TypeCollectionDesigner и прочие): их стили baseDataRowStyle/baseDataCellStyle и
+                // defaultDataGridStyle берут цвета этих ключей. Ключи читаются таблицей окна аргументов —
+                // без них её шапка и строки оставались от системной темы.
+                ["GridViewHeaderBackgroundColor"] = StudioPalette.SurfaceAltToken,
+                ["GridViewHeaderForegroundColor"] = StudioPalette.ForegroundToken,
+                ["GridViewRowUnderlineColor"] = StudioPalette.SeparatorToken,
+                ["GridViewRowHoverColor"] = StudioPalette.HoverToken,
+                ["GridViewRowSelectedColor"] = StudioPalette.SelectedToken,
+                ["GridViewRowSelectedInactiveColor"] = StudioPalette.SurfaceAltToken,
+
+                // Окна расширений WF (ExtensionWindow*) — те же панели в док-окне.
+                ["ExtensionWindowBackground"] = StudioPalette.SurfaceToken,
+                ["ExtensionWindowBorderBrush"] = StudioPalette.SeparatorStrongToken,
+                ["ExtensionWindowHeaderForeground"] = StudioPalette.ForegroundToken,
+                ["ExtensionWindowSubtitleTextColor"] = StudioPalette.ForegroundMutedToken,
+
+                // Неактивный текст WF-контролов (DisabledTextBrush в словаре WF — системный серый).
+                ["DisabledTextBrush"] = StudioPalette.ForegroundMutedToken
             };
 
         /// <summary>

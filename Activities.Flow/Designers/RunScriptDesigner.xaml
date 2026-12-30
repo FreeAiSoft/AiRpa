@@ -14,6 +14,80 @@
             <sapc:ArgumentToExpressionConverter x:Key="ArgumentToExpressionConverter" />
             <conv:BoolConverter x:Key="BoolConverter" />
             <conv:BoolToColorConverter x:Key="BoolToColorConverter" />
+
+            <!--
+                Кнопки дизайнера («Изменить аргументы», «Импорт аргументов»).
+
+                Цвета — только ключи Studio.* через DynamicResource: сборки активностей не ссылаются на
+                RPA.Helpers, а StudioBrushes при смене темы переписывает словарь (Remove + Add), поэтому
+                DynamicResource перекрашивает кнопки без отдельного прохода темизации.
+
+                Собственный ControlTemplate обязателен. Без него кнопка остаётся на шаблоне Aero2: он рисует
+                светлую плашку ButtonNormalBackground (StudioBrushes её не переопределяет — это не ключ
+                SystemColors), а Foreground кнопка наследует от SystemColors.ControlTextBrushKey, которому
+                студия отдаёт Studio.Foreground. В тёмной теме получались светлые буквы на светлой кнопке.
+                Проходы темизации дизайнера до кнопок внутри активностей не доходят: WfActivityTheme в режиме
+                кэша словаря WF выходит раньше, а WfVisualTreeThemer знает только
+                TreeView/TextBox/ScrollBar/ComboBox. Поэтому стиль задан здесь явно.
+            -->
+            <Style x:Key="RunScript.ActionButtonStyle"
+                   TargetType="Button">
+                <Setter Property="Background"
+                        Value="{DynamicResource Studio.SurfaceAlt}" />
+                <Setter Property="Foreground"
+                        Value="{DynamicResource Studio.Foreground}" />
+                <Setter Property="BorderBrush"
+                        Value="{DynamicResource Studio.SeparatorStrong}" />
+                <Setter Property="BorderThickness"
+                        Value="1" />
+                <Setter Property="Padding"
+                        Value="8,2" />
+                <Setter Property="FontSize"
+                        Value="12" />
+                <Setter Property="Cursor"
+                        Value="Hand" />
+                <Setter Property="FocusVisualStyle"
+                        Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ButtonBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}"
+                                    CornerRadius="0">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver"
+                                         Value="True">
+                                    <Setter TargetName="ButtonBorder"
+                                            Property="Background"
+                                            Value="{DynamicResource Studio.Hover}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed"
+                                         Value="True">
+                                    <Setter TargetName="ButtonBorder"
+                                            Property="Background"
+                                            Value="{DynamicResource Studio.Selected}" />
+                                </Trigger>
+                                <!-- Выключенная активность (чекбокс в ActivityTop) гасит кнопки прозрачностью.
+                                     Foreground здесь не переопределяется: подпись кнопки — это TextBlock, которому
+                                     общий проход темизации дизайнера ставит цвет локальным значением. -->
+                                <Trigger Property="IsEnabled"
+                                         Value="False">
+                                    <Setter TargetName="ButtonBorder"
+                                            Property="Opacity"
+                                            Value="0.4" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
         </ResourceDictionary>
     </sap:ActivityDesigner.Resources>
 
@@ -59,10 +133,12 @@
                                     MaxLines="1"
                                     Grid.ColumnSpan="2" />
             <Button Content="{x:Static local:ActivitiesFlow.change_args}"
+                    Style="{StaticResource RunScript.ActionButtonStyle}"
                     Grid.Row="2"
                     Margin="0 5 2 0"
                     Click="Button_Click_Change"/>
             <Button Content="{x:Static local:ActivitiesFlow.import_args}"
+                    Style="{StaticResource RunScript.ActionButtonStyle}"
                     Grid.Row="2" 
                     Grid.Column="1"
                     Margin="2 5 0 0"
