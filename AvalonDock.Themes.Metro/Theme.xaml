@@ -1028,10 +1028,22 @@
                                 KeyboardNavigation.DirectionalNavigation="Contained"
                                 KeyboardNavigation.TabIndex="2"
                                 KeyboardNavigation.TabNavigation="Cycle">
-                            <ContentPresenter x:Name="PART_SelectedContentHost"
-                                              Margin="0"
-                                              ContentSource="SelectedContent"
-                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                            <Grid>
+                                <!--  Заглушка пустой панели документов (макет2.jpg, план —
+                                      AiRpaStudio\Docs\Designer_EmptyState_Plan.md). Разметку и шаблон даёт студия
+                                      (ключ Studio.EmptyDesigner.Template, Resources\DesignerEmptyState.xaml): тема
+                                      на RPA не ссылается. Слой лежит под ContentPresenter и включается только при
+                                      Model.ChildrenCount == 0, открытым документам он не мешает.  -->
+                                <ContentControl x:Name="EmptyStateHost"
+                                                Focusable="False"
+                                                Content="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type avalonDock:DockingManager}}}"
+                                                ContentTemplate="{DynamicResource Studio.EmptyDesigner.Template}"
+                                                Visibility="Collapsed" />
+                                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                  Margin="0"
+                                                  ContentSource="SelectedContent"
+                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                            </Grid>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -1065,6 +1077,13 @@
                             <Setter TargetName="MenuDropDownButton"
                                     Property="Visibility"
                                     Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Model.ChildrenCount}"
+                                     Value="0">
+                            <!--  Вкладок нет — вместо пустой плиты показываем заглушку студии.  -->
+                            <Setter TargetName="EmptyStateHost"
+                                    Property="Visibility"
+                                    Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Model.ShowHeader}"
                                      Value="False">

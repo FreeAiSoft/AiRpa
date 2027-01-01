@@ -38,7 +38,8 @@ public class DocsLocaleGuardTests
     private static readonly string[] AllowedRootDocs =
     {
         "Workflow_Agent_Contract.md",
-        "Designer_Variable_ContextMenu_Principles.md"
+        "Designer_Variable_ContextMenu_Principles.md",
+        "Designer_EmptyState_Plan.md"
     };
 
     /// <summary>

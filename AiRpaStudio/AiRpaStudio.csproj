@@ -261,6 +261,14 @@
     </None>
   </ItemGroup>
 
+  <!-- Рабочие (dev) документы проекта: план заглушки пустого дизайнера. В выходную папку не
+       копируются (в справку студии не входят — см. DocsLocaleGuardTests.AllowedRootDocs). -->
+  <ItemGroup>
+    <None Update="Docs\Designer_EmptyState_Plan.md">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <!-- WebView2 (MermaidDiagramControl): the native loader must sit next to the studio executable
        for .NET Framework P/Invoke to find it. RPA.Chat copies it into its own output during its
        build; copy it here so the chat can render mermaid diagrams. -->

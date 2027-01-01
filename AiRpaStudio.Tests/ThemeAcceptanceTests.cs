@@ -38,6 +38,7 @@ public class ThemeAcceptanceTests
         @"AiRpaStudio\Controls\LocalsControl.xaml",
         @"AiRpaStudio\CSharpExpressionEditor\RoslynExpressionEditor.xaml",
         @"AiRpaStudio\Resources\ButtonStyles.xaml",
+        @"AiRpaStudio\Resources\DesignerEmptyState.xaml",
         @"AiRpaStudio\Themes\StudioTheme.xaml",
         @"AiRpaStudio\Themes\StudioScrollBar.xaml",
         @"AvalonDock.Themes.Metro\Theme.xaml",

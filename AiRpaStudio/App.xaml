@@ -1,4 +1,4 @@
-﻿<Application x:Class="RPA.App"
+<Application x:Class="RPA.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:RPA"
@@ -24,6 +24,9 @@
                 <ResourceDictionary Source="Themes/StudioTheme.xaml" />
                 <!-- Плоские скроллы 10px: подключается последним, иначе неявный стиль MaterialDesign побеждает. -->
                 <ResourceDictionary Source="Themes/StudioScrollBar.xaml" />
+                <!--  Заглушка пустой панели документов (клеточка по макет2.jpg): ключ Studio.EmptyDesigner.Template
+                      читает тема AvalonDock (AvalonDock.Themes.Metro\Theme.xaml, панель документов).  -->
+                <ResourceDictionary Source="Resources/DesignerEmptyState.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

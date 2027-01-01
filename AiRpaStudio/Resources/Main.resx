@@ -434,4 +434,28 @@
   <data name="lang_builtin_activities_checkbox" xml:space="preserve">
     <value>Load built-in activities</value>
   </data>
+  <data name="lang_designer_empty_no_project_title" xml:space="preserve">
+    <value>No project open</value>
+  </data>
+  <data name="lang_designer_empty_no_project_hint" xml:space="preserve">
+    <value>Open a project or create a new one — the process designer will appear here.</value>
+  </data>
+  <data name="lang_designer_empty_no_document_title" xml:space="preserve">
+    <value>No file open</value>
+  </data>
+  <data name="lang_designer_empty_no_document_hint" xml:space="preserve">
+    <value>Select a file in the Projects panel or create an activity.</value>
+  </data>
+  <data name="lang_designer_empty_open_project" xml:space="preserve">
+    <value>Open project</value>
+  </data>
+  <data name="lang_designer_empty_new_project" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="lang_designer_empty_create_activity" xml:space="preserve">
+    <value>Create activity</value>
+  </data>
+  <data name="lang_designer_empty_open_xaml" xml:space="preserve">
+    <value>Open XAML</value>
+  </data>
 </root>

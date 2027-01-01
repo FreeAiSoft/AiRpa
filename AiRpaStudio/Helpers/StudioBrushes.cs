@@ -66,6 +66,20 @@ namespace RPA.Helpers
         public const string OverlayFillKey = "Studio.OverlayFill";
         public const string OverlayStrokeKey = "Studio.OverlayStroke";
 
+        // --- Заглушка пустой панели документов (клеточка по макет2.jpg). ---
+        /// <summary>
+        /// Тайловая кисть «клеточка»: полотно + линии сетки с шагом
+        /// <see cref="StudioPalette.EmptyDesignerGridCell"/>. Единственная не-сплошная кисть студии,
+        /// поэтому она живёт в <see cref="PatternKeys"/>, а не в <see cref="AliasKeys"/>.
+        /// </summary>
+        public const string EmptyDesignerGridKey = "Studio.EmptyDesigner.Grid";
+
+        /// <summary>
+        /// Сплошная подложка заглушки (то же полотно, что и в тайле): нужна как страховка для мест,
+        /// где тайл обрезался бы или ещё не отрисован (фон плиты заглушки, тесты).
+        /// </summary>
+        public const string EmptyDesignerCanvasKey = "Studio.EmptyDesigner.Background";
+
         // --- Семантические цвета (docs\Vs2026_Theme_Plan.md §1 п.2). ---
         // Не акцент: кодируют состояние (запуск/пауза/стоп) и тип файла. Значения одинаковы в обеих
         // темах, поэтому живут вне StudioPalette — её токены обязаны быть нейтральными (chroma <= 6).
@@ -122,6 +136,16 @@ namespace RPA.Helpers
             CloseHoverForegroundKey,
             OverlayFillKey,
             OverlayStrokeKey
+        };
+
+        /// <summary>
+        /// Кисти-рисунки (не сплошные). В <see cref="AliasKeys"/> их класть нельзя: там каждый ключ
+        /// обязан быть замороженным <see cref="SolidColorBrush"/>
+        /// (<c>StudioBrushesTests.Apply_FillsEveryAliasWithFrozenSolidBrush</c>).
+        /// </summary>
+        public static readonly IReadOnlyList<string> PatternKeys = new[]
+        {
+            EmptyDesignerGridKey
         };
 
         /// <summary>
@@ -204,6 +228,7 @@ namespace RPA.Helpers
 
             SetAliases(target, palette);
             SetSemanticBrushes(target);
+            SetPatternBrushes(target, palette);
             ApplySystemBrushes(target, palette);
         }
 
@@ -305,6 +330,59 @@ namespace RPA.Helpers
             Set(target, SystemColors.WindowFrameBrushKey, palette.SeparatorStrong);
             Set(target, SystemColors.InfoBrushKey, palette.SurfaceAlt);
             Set(target, SystemColors.InfoTextBrushKey, palette.Foreground);
+        }
+
+        /// <summary>
+        /// Тайловая кисть «клеточка» заглушки пустого дизайнера (макет2.jpg, §1 и §4.1 плана
+        /// AiRpaStudio\Docs\Designer_EmptyState_Plan.md): полотно + линии по верхней и левой кромке
+        /// клетки. Линии идут по кромкам (0 и cell), поэтому первая видимая линия отстоит от угла
+        /// ровно на клетку, как в макете; линия в (0,0) совпадает с рамкой панели 1 DIP.
+        /// </summary>
+        private static void SetPatternBrushes(ResourceDictionary target, StudioThemeColors palette)
+        {
+            double cell = StudioPalette.EmptyDesignerGridCell;
+
+            var lines = new GeometryGroup();
+            lines.Children.Add(new LineGeometry(new Point(0, 0), new Point(cell, 0)));
+            lines.Children.Add(new LineGeometry(new Point(0, 0), new Point(0, cell)));
+            lines.Freeze();
+
+            var pen = new Pen(FrozenBrush(palette.EmptyDesignerGridLine), StudioPalette.EmptyDesignerGridThickness);
+            pen.Freeze();
+
+            var drawing = new DrawingGroup();
+            drawing.Children.Add(new GeometryDrawing(FrozenBrush(palette.EmptyDesignerCanvas), null,
+                new RectangleGeometry(new Rect(0, 0, cell, cell))));
+            drawing.Children.Add(new GeometryDrawing(null, pen, lines));
+            drawing.Freeze();
+
+            var brush = new DrawingBrush(drawing)
+            {
+                TileMode = TileMode.Tile,
+                Viewport = new Rect(0, 0, cell, cell),
+                // Абсолютные единицы: шаг сетки не зависит от DPI-масштаба (125 %/150 % дают тот же
+                // шаг в DIP), а толщина линии остаётся 1 DIP и мягкой, как в макете.
+                ViewportUnits = BrushMappingMode.Absolute,
+                Stretch = Stretch.None,
+                AlignmentX = AlignmentX.Left,
+                AlignmentY = AlignmentY.Top
+            };
+            brush.Freeze();
+
+            // Remove + Add вместо простого присваивания: гарантирует уведомление
+            // DynamicResource-ссылок при смене темы.
+            target.Remove(EmptyDesignerGridKey);
+            target[EmptyDesignerGridKey] = brush;
+
+            // Сплошная подложка того же полотна — для мест, где тайл обрезался бы.
+            Set(target, EmptyDesignerCanvasKey, palette.EmptyDesignerCanvas);
+        }
+
+        private static SolidColorBrush FrozenBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
         }
 
         private static void Set(ResourceDictionary target, object key, Color color)

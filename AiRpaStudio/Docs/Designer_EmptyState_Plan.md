@@ -1,6 +1,11 @@
 # План: заглушка пустого дизайнера («клеточка» по макет2.jpg)
 
-Статус: **план** (не реализовано).
+Статус: **реализовано** (вариант Б: полотно в клеточку + плита-подсказка; стражи —
+`AiRpaStudio.Tests\DesignerEmptyStateTests.cs`, `StudioPaletteTests.EmptyDesignerTokens_FollowTheMockup`,
+`ThemeAcceptanceTests.ThemedXaml`).
+Место: `AiRpaStudio\Docs\Designer_EmptyState_Plan.md` — dev-документ проекта (в справку студии не входит,
+зарегистрирован в `AiRpaStudio.Tests\DocsLocaleGuardTests.AllowedRootDocs`; в сборке — элемент `<None>`,
+в выходную папку не копируется).
 Область: `AvalonDock.Themes.Metro\Theme.xaml` (плита панели документов),
 `AiRpaStudio\Helpers\StudioPalette.cs` + `StudioBrushes.cs`, новый `AiRpaStudio\Resources\DesignerEmptyState.xaml`,
 `AiRpaStudio\App.xaml`, `AiRpaStudio\ViewModels\MainViewModel.cs`, `Resources\Main.resx` / `Main.ru-RU.resx`,

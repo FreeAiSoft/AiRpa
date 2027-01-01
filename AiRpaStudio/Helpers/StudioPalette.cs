@@ -84,6 +84,16 @@ namespace RPA.Helpers
         /// <summary>Активная вкладка панели (макет2: #383E4C — холодная пилюля на полосе вкладок).</summary>
         public const string DockTabActiveToken = "Dock.TabActive";
 
+        // --- Токены заглушки пустой панели документов (клеточка по макет2.jpg, см.
+        // AiRpaStudio\Docs\Designer_EmptyState_Plan.md, §1). Полотно заглушки — самая тёмная
+        // поверхность палитры (совпадает с подложкой под панелями), линии клеточки — на несколько
+        // единиц ярче полотна: сетка обязана читаться, но не спорить с содержимым панели.
+        /// <summary>Полотно сетки пустого дизайнера (макет2: #141519).</summary>
+        public const string EmptyDesignerCanvasToken = "EmptyDesignerCanvas";
+
+        /// <summary>Линия сетки пустого дизайнера (макет2: #26272E — пик линии 37-40 на фоне 19-20).</summary>
+        public const string EmptyDesignerGridLineToken = "EmptyDesignerGridLine";
+
         /// <summary>Все токены, которые обязана содержать каждая палитра.</summary>
         public static readonly IReadOnlyList<string> TokenNames = new[]
         {
@@ -107,7 +117,9 @@ namespace RPA.Helpers
             DockBackdropToken,
             DockPanelHeaderToken,
             DockTabStripToken,
-            DockTabActiveToken
+            DockTabActiveToken,
+            EmptyDesignerCanvasToken,
+            EmptyDesignerGridLineToken
         };
 
         /// <summary>
@@ -134,7 +146,8 @@ namespace RPA.Helpers
             HoverToken,
             SelectedToken,
             TabActiveToken,
-            SeparatorToken
+            SeparatorToken,
+            EmptyDesignerCanvasToken
         };
 
         /// <summary>
@@ -145,7 +158,8 @@ namespace RPA.Helpers
         {
             ForegroundToken,
             ForegroundMutedToken,
-            SeparatorStrongToken
+            SeparatorStrongToken,
+            EmptyDesignerGridLineToken
         };
 
         // Скругления (правило 3 раздела §1 плана).
@@ -159,6 +173,12 @@ namespace RPA.Helpers
         // окна (≈5 px снимка) отдельного токена не требует: его дают пустые полосы автоскрытия.
         public const double PanelCornerRadius = 3d;
         public const double DockGap = 6d;
+
+        // Геометрия сетки заглушки пустого дизайнера (клеточка по макет2.jpg, §1 и §4.1 плана
+        // AiRpaStudio\Docs\Designer_EmptyState_Plan.md): шаг снят как 45.6 DIP, взято ровное 46
+        // (расхождение 0.9 %); линия — 1 DIP, потому что в макете она тоже мягкая, не «алиасная».
+        public const double EmptyDesignerGridCell = 46d;
+        public const double EmptyDesignerGridThickness = 1d;
 
         /// <summary>
         /// Токены док-панелей. В макет2 у них собственные значения, не производные от
@@ -198,7 +218,9 @@ namespace RPA.Helpers
             dockBackdrop: Rgb(0x14, 0x15, 0x19),
             dockPanelHeader: Rgb(0x27, 0x2A, 0x33),
             dockTabStrip: Rgb(0x19, 0x1C, 0x22),
-            dockTabActive: Rgb(0x38, 0x3E, 0x4C));
+            dockTabActive: Rgb(0x38, 0x3E, 0x4C),
+            emptyDesignerCanvas: Rgb(0x14, 0x15, 0x19),
+            emptyDesignerGridLine: Rgb(0x26, 0x27, 0x2E));
 
         /// <summary>Светлая палитра.</summary>
         public static StudioThemeColors Light { get; } = new StudioThemeColors(
@@ -221,7 +243,9 @@ namespace RPA.Helpers
             dockBackdrop: Rgb(0xED, 0xED, 0xED),
             dockPanelHeader: Rgb(0xF7, 0xF7, 0xF7),
             dockTabStrip: Rgb(0xF0, 0xF0, 0xF0),
-            dockTabActive: Rgb(0xE4, 0xE4, 0xE4));
+            dockTabActive: Rgb(0xE4, 0xE4, 0xE4),
+            emptyDesignerCanvas: Rgb(0xED, 0xED, 0xED),
+            emptyDesignerGridLine: Rgb(0xDC, 0xDD, 0xE0));
 
         /// <summary>
         /// Активная тема студии — единственная точка правды по теме, к ней привязаны все подсистемы.
@@ -355,7 +379,9 @@ namespace RPA.Helpers
             Color dockBackdrop,
             Color dockPanelHeader,
             Color dockTabStrip,
-            Color dockTabActive)
+            Color dockTabActive,
+            Color emptyDesignerCanvas,
+            Color emptyDesignerGridLine)
         {
             Theme = theme;
             _tokens = new Dictionary<string, Color>(StringComparer.Ordinal)
@@ -381,7 +407,9 @@ namespace RPA.Helpers
                 [StudioPalette.DockBackdropToken] = dockBackdrop,
                 [StudioPalette.DockPanelHeaderToken] = dockPanelHeader,
                 [StudioPalette.DockTabStripToken] = dockTabStrip,
-                [StudioPalette.DockTabActiveToken] = dockTabActive
+                [StudioPalette.DockTabActiveToken] = dockTabActive,
+                [StudioPalette.EmptyDesignerCanvasToken] = emptyDesignerCanvas,
+                [StudioPalette.EmptyDesignerGridLineToken] = emptyDesignerGridLine
             };
         }
 
@@ -456,6 +484,12 @@ namespace RPA.Helpers
 
         /// <summary>Активная вкладка док-панели (макет2: #383E4C — холодная пилюля).</summary>
         public Color DockTabActive => Get(StudioPalette.DockTabActiveToken);
+
+        /// <summary>Полотно сетки заглушки пустого дизайнера (макет2: #141519).</summary>
+        public Color EmptyDesignerCanvas => Get(StudioPalette.EmptyDesignerCanvasToken);
+
+        /// <summary>Линия сетки заглушки пустого дизайнера (макет2: #26272E).</summary>
+        public Color EmptyDesignerGridLine => Get(StudioPalette.EmptyDesignerGridLineToken);
 
         /// <summary>Все токены палитры (имя → цвет).</summary>
         public IReadOnlyDictionary<string, Color> Tokens => _tokens;

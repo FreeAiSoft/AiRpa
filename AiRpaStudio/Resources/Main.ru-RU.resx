@@ -434,4 +434,28 @@
   <data name="lang_builtin_activities_checkbox" xml:space="preserve">
     <value>Загружать встроенные активности</value>
   </data>
+  <data name="lang_designer_empty_no_project_title" xml:space="preserve">
+    <value>Проект не открыт</value>
+  </data>
+  <data name="lang_designer_empty_no_project_hint" xml:space="preserve">
+    <value>Откройте проект или создайте новый — здесь появится дизайнер процесса.</value>
+  </data>
+  <data name="lang_designer_empty_no_document_title" xml:space="preserve">
+    <value>Файл не открыт</value>
+  </data>
+  <data name="lang_designer_empty_no_document_hint" xml:space="preserve">
+    <value>Выберите файл в панели Проекты или создайте активность.</value>
+  </data>
+  <data name="lang_designer_empty_open_project" xml:space="preserve">
+    <value>Открыть проект</value>
+  </data>
+  <data name="lang_designer_empty_new_project" xml:space="preserve">
+    <value>Новый проект</value>
+  </data>
+  <data name="lang_designer_empty_create_activity" xml:space="preserve">
+    <value>Создать активность</value>
+  </data>
+  <data name="lang_designer_empty_open_xaml" xml:space="preserve">
+    <value>Открыть XAML</value>
+  </data>
 </root>

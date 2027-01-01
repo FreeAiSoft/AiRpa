@@ -301,6 +301,43 @@ public class StudioPaletteTests
         Assert.That(StudioPalette.Dark.TryGet("NoSuchToken", out _), Is.False);
     }
 
+    [Test]
+    public void EmptyDesignerTokens_FollowTheMockup()
+    {
+        // макет2.jpg (2720x1530, §1 плана AiRpaStudio\Docs\Designer_EmptyState_Plan.md): полотно
+        // пустой панели документов #141519, линии клеточки — пик 37-40 на фоне 19-20, то есть #26272E.
+        Assert.Multiple(() =>
+        {
+            Assert.That(StudioPalette.Dark.EmptyDesignerCanvas, Is.EqualTo(Color.FromRgb(0x14, 0x15, 0x19)),
+                "полотно заглушки — как в макете (#141519)");
+            Assert.That(StudioPalette.Dark.EmptyDesignerGridLine, Is.EqualTo(Color.FromRgb(0x26, 0x27, 0x2E)),
+                "линия клеточки — как в макете (#26272E)");
+        });
+
+        // Порядок яркостей: полотно темнее линии, линия не ярче усиленного hairline — сетка
+        // читается, но остаётся фоном и не спорит с содержимым панели.
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.EmptyDesignerCanvas),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Dark.EmptyDesignerGridLine)),
+            "линия клеточки светлее полотна");
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.EmptyDesignerGridLine),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Dark.SeparatorStrong)),
+            "линия клеточки не ярче усиленного hairline: сетка остаётся фоном, а не содержимым");
+        Assert.That(StudioPalette.Dark.EmptyDesignerCanvas, Is.EqualTo(StudioPalette.Dark.DockBackdrop),
+            "полотно заглушки совпадает с подложкой под панелями макета");
+
+        // Светлая тема: полотно светлое, линия темнее него.
+        Assert.That(StudioPalette.Luminance(StudioPalette.Light.EmptyDesignerCanvas), Is.GreaterThan(0.5),
+            "в светлой теме полотно светлое");
+        Assert.That(StudioPalette.Luminance(StudioPalette.Light.EmptyDesignerGridLine),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Light.EmptyDesignerCanvas)),
+            "в светлой теме линия темнее полотна");
+
+        // Шаг и толщина сетки — константы геометрии, а не цветовые токены.
+        Assert.That(StudioPalette.EmptyDesignerGridCell, Is.EqualTo(46d),
+            "шаг клеточки: 45.6 DIP макета округлены до ровного 46");
+        Assert.That(StudioPalette.EmptyDesignerGridThickness, Is.EqualTo(1d));
+    }
+
     private static ResourceDictionary DictionaryWithBackground(Color background)
     {
         return new ResourceDictionary
