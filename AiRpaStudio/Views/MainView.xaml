@@ -260,13 +260,20 @@
                            AllowsTransparency="True"
                            Focusable="False"
                            PopupAnimation="Fade">
-                        <Border Background="{DynamicResource Studio.MenuBackground}"
-                                BorderBrush="{DynamicResource Studio.ToolbarBorder}"
+                        <!-- Панель выпадающего списка — эталон StudioMenuTheme (Menu_Style_Unification_Plan.md,
+                             этап 4): поверхность Studio.Surface (#1B1C21), hairline Studio.SeparatorStrong
+                             (#48484F) 1 px, скругление 6, padding 4 — как у контекстного меню дизайнера.
+                             Пункты, вложенные подменю и разделители рисует барный слой
+                             StudioMenuTheme.ApplyBar (см. MainView.ApplyMainMenuTheme). -->
+                        <Border x:Name="MenuPanel"
+                                Background="{DynamicResource Studio.Surface}"
+                                BorderBrush="{DynamicResource Studio.SeparatorStrong}"
                                 BorderThickness="1"
-                                Padding="2">
+                                CornerRadius="6"
+                                Padding="4"
+                                SnapsToDevicePixels="True">
                             <ScrollViewer CanContentScroll="True">
                                 <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
-                                                Margin="2"
                                                 SnapsToDevicePixels="True" />
                             </ScrollViewer>
                         </Border>
@@ -324,108 +331,10 @@
             </ControlTemplate.Triggers>
         </ControlTemplate>
 
-        <!-- Пункт выпадающего меню с вложенным подменю -->
-        <ControlTemplate x:Key="MenuItemSubmenuHeaderTemplate"
-                         TargetType="MenuItem">
-            <Border x:Name="Border"
-                    Background="Transparent"
-                    SnapsToDevicePixels="True">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <ContentPresenter x:Name="HeaderHost"
-                                      Grid.Column="1"
-                                      ContentSource="Header"
-                                      RecognizesAccessKey="True"
-                                      VerticalAlignment="Center"
-                                      Margin="8,2,8,2" />
-                    <Path x:Name="Arrow"
-                          Grid.Column="2"
-                          Data="M 0 0 L 4 3.5 L 0 7 Z"
-                          Fill="{TemplateBinding Foreground}"
-                          Margin="4,0,8,0"
-                          VerticalAlignment="Center" />
-                    <Popup x:Name="PART_Popup"
-                           Placement="Right"
-                           HorizontalOffset="-1"
-                           IsOpen="{TemplateBinding IsSubmenuOpen}"
-                           AllowsTransparency="True"
-                           Focusable="False"
-                           PopupAnimation="Fade">
-                        <Border Background="{DynamicResource Studio.MenuBackground}"
-                                BorderBrush="{DynamicResource Studio.ToolbarBorder}"
-                                BorderThickness="1"
-                                Padding="2">
-                            <ScrollViewer CanContentScroll="True">
-                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
-                                                Margin="2"
-                                                SnapsToDevicePixels="True" />
-                            </ScrollViewer>
-                        </Border>
-                    </Popup>
-                </Grid>
-            </Border>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsHighlighted"
-                         Value="True">
-                    <Setter TargetName="Border"
-                            Property="Background"
-                            Value="{DynamicResource Studio.ToolbarHoverBackground}" />
-                </Trigger>
-                <Trigger SourceName="PART_Popup"
-                         Property="IsOpen"
-                         Value="True">
-                    <Setter TargetName="Border"
-                            Property="Background"
-                            Value="{DynamicResource Studio.ToolbarHoverBackground}" />
-                </Trigger>
-                <Trigger Property="IsEnabled"
-                         Value="False">
-                    <Setter Property="Opacity"
-                            Value="0.5" />
-                </Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate>
-
-        <!-- Обычный пункт выпадающего меню -->
-        <ControlTemplate x:Key="MenuItemSubmenuItemTemplate"
-                         TargetType="MenuItem">
-            <Border x:Name="Border"
-                    Background="Transparent"
-                    SnapsToDevicePixels="True">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <ContentPresenter x:Name="HeaderHost"
-                                      Grid.Column="1"
-                                      ContentSource="Header"
-                                      RecognizesAccessKey="True"
-                                      VerticalAlignment="Center"
-                                      Margin="8,2,8,2" />
-                </Grid>
-            </Border>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsHighlighted"
-                         Value="True">
-                    <Setter TargetName="Border"
-                            Property="Background"
-                            Value="{DynamicResource Studio.ToolbarHoverBackground}" />
-                </Trigger>
-                <Trigger Property="IsEnabled"
-                         Value="False">
-                    <Setter Property="Opacity"
-                            Value="0.5" />
-                </Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate>
-
-        <!-- Стиль MenuItem: тематический текст + выбор шаблона по роли -->
+        <!-- Стиль MenuItem: только вид шапок полосы (Файл / Настройки / Инструменты). Пункты
+             выпадающих списков, вложенных подменю и разделители рисует барный слой
+             StudioMenuTheme (эталон контекстного меню дизайнера), поэтому здесь остались
+             лишь роли TopLevelHeader/TopLevelItem. -->
         <Style TargetType="MenuItem">
             <Setter Property="Foreground"
                     Value="{DynamicResource Studio.MenuForeground}" />
@@ -433,8 +342,6 @@
                     Value="Transparent" />
             <Setter Property="SnapsToDevicePixels"
                     Value="True" />
-            <Setter Property="Template"
-                    Value="{StaticResource MenuItemSubmenuItemTemplate}" />
             <Style.Triggers>
                 <Trigger Property="Role"
                          Value="TopLevelHeader">
@@ -445,11 +352,6 @@
                          Value="TopLevelItem">
                     <Setter Property="Template"
                             Value="{StaticResource MenuItemTopLevelItemTemplate}" />
-                </Trigger>
-                <Trigger Property="Role"
-                         Value="SubmenuHeader">
-                    <Setter Property="Template"
-                            Value="{StaticResource MenuItemSubmenuHeaderTemplate}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -563,7 +465,8 @@
                 Background="{DynamicResource Studio.MenuBackground}"
                 BorderBrush="{DynamicResource Studio.Separator}"
                 BorderThickness="0,0,0,1">
-            <Menu Margin="5,0,0,0"
+            <Menu x:Name="MainMenu"
+                  Margin="5,0,0,0"
                   MinHeight="26"
                   VerticalAlignment="Center"
                   FontFamily="{DynamicResource Studio.FontFamily}"
@@ -589,11 +492,14 @@
                         <MenuItem Header="{DynamicResource lang_main_open_vs_project}"
                                   Command="{Binding Cmd}"
                                   CommandParameter="CmdVsOpenProject" />
-                        <MenuItem Header="{DynamicResource lang_main_recent_projects}"
+                        <MenuItem x:Name="RecentProjectsMenuItem"
+                                  Header="{DynamicResource lang_main_recent_projects}"
                                   ItemsSource="{Binding RecentProjects}">
                             <MenuItem.ItemContainerStyle>
+                                <!-- Эталонную базу (StudioMenuTheme.MenuItemStyle) подставляет код:
+                                     BasedOn="{DynamicResource …}" в XAML невозможен — BasedOn не
+                                     DependencyProperty. См. MainView.ApplyMainMenuTheme. -->
                                 <Style TargetType="MenuItem">
-                                    <Setter Property="Foreground" Value="{DynamicResource Studio.MenuForeground}" />
                                     <Setter Property="Header" Value="{Binding Name}" />
                                     <Setter Property="ToolTip" Value="{Binding Path}" />
                                     <EventSetter Event="Click" Handler="RecentProjectMenuItem_Click" />

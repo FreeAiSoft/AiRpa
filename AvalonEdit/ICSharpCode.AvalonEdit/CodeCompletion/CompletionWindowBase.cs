@@ -78,6 +78,12 @@ namespace ICSharpCode.AvalonEdit.CodeCompletion
 			this.TextArea = textArea;
 			parentWindow = Window.GetWindow(textArea);
 			this.Owner = parentWindow;
+			// Попап подсказок - отдельное окно: тема приложения (кисти Studio.*, проходы по дереву) до него не доходит.
+			// Фон, рамка и шрифт читаются по системным ключам, которые приложение подменяет своими кистями
+			// (студия: SystemColors.WindowBrushKey → поверхность, ActiveBorderBrushKey → линия-разделитель).
+			SetResourceReference(BackgroundProperty, SystemColors.WindowBrushKey);
+			SetResourceReference(BorderBrushProperty, SystemColors.ActiveBorderBrushKey);
+			BorderThickness = new Thickness(1);
 			this.AddHandler(MouseUpEvent, new MouseButtonEventHandler(OnMouseUp), true);
 
 			StartOffset = EndOffset = this.TextArea.Caret.Offset;

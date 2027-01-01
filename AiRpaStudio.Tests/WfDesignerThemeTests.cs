@@ -122,7 +122,9 @@ public class WfDesignerThemeTests
         {
             Assert.That(ColorOf((Brush)values["ContextMenuBackgroundBrush"]), Is.EqualTo(StudioPalette.Dark.Surface));
             Assert.That(ColorOf((Brush)values["ContextMenuBorderBrush"]), Is.EqualTo(StudioPalette.Dark.SeparatorStrong));
-            Assert.That(ColorOf((Brush)values["ContextMenuSeparatorBrush"]), Is.EqualTo(StudioPalette.Dark.Separator));
+            Assert.That(ColorOf((Brush)values["ContextMenuSeparatorBrush"]), Is.EqualTo(StudioPalette.Dark.MenuSeparator));
+            Assert.That(ColorOf((Brush)values["ContextMenuSeparatorBrush"]), Is.Not.EqualTo(StudioPalette.Dark.Separator),
+                "линия разделителя меню — токен MenuSeparator, а не обычный hairline Separator");
             Assert.That(ColorOf((Brush)values["ContextMenuTextBrush"]), Is.EqualTo(StudioPalette.Dark.Foreground));
         });
     }

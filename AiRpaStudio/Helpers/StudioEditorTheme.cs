@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -170,6 +170,31 @@ namespace RPA.Helpers
             editor.TextArea.TextView.LinkTextForegroundBrush = Brush(colors.Link);
         }
 
+/// <summary>
+        /// Фон попапа подсказок (окна <c>CompletionWindow</c>) редактора с Roslyn.
+        /// <para>
+        /// RoslynPad сразу после создания окна присваивает ему <c>Background</c> из своего
+        /// <c>CompletionBackground</c> (по умолчанию светлый <c>#F0F0F0</c>). Это локальное значение
+        /// перекрывает ключ темы, который ставит <c>CompletionWindowBase</c> (SystemColors.WindowBrushKey),
+        /// поэтому в тёмной теме вокруг списка подсказок оставалась светлая полоса рамки окна.
+        /// Фон попапа обязана задать студия — из палитры, как и фон списка.
+        /// </para>
+        /// </summary>
+        public static void ApplyCompletionBackground(RoslynPad.Editor.CodeTextEditor editor)
+        {
+            ApplyCompletionBackground(editor, StudioPalette.Current);
+        }
+
+        /// <summary>Фон попапа подсказок редактора с Roslyn под конкретную тему.</summary>
+        public static void ApplyCompletionBackground(RoslynPad.Editor.CodeTextEditor editor, StudioTheme theme)
+        {
+            if (editor == null)
+            {
+                return;
+            }
+
+            editor.CompletionBackground = Brush(StudioPalette.For(theme).Surface);
+        }
         private static IHighlightingDefinition CreateDefinition(string language, StudioTheme theme)
         {
             if (ResourceNames.TryGetValue(language, out string resourceName))

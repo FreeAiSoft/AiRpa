@@ -33,13 +33,19 @@
 	</Style>
 
 	<Style TargetType="{x:Type cc:CompletionList}">
+		<!-- Попап подсказок — своё окно: тема приложения до него не доходит, поэтому цвета читаются по системным ключам, которые приложение подменяет своими кистями. -->
+		<Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+		<Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+		<Setter Property="FontFamily" Value="{DynamicResource Studio.CodeFontFamily}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type cc:CompletionList}">
 					<cc:CompletionListBox x:Name="PART_ListBox"
 						ItemContainerStyle="{StaticResource CompletionListBoxItem}"
 						Background="{TemplateBinding Background}"
-						TextBlock.Foreground="{TemplateBinding Foreground}">
+						TextBlock.Foreground="{TemplateBinding Foreground}"
+						BorderThickness="0"
+						Padding="0">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate>
 								<StackPanel Orientation="Horizontal">

@@ -527,6 +527,114 @@ public class WfThemeTests
     }
 
     [Test]
+    public void PropertyHelper_RowOutlines_RestoreGridWithSeparator()
+    {
+        // Сетку строк свойств рисует сам WF: PropertyPanel.OnRender пером OutlineBrush — верх/низ/право
+        // строки и вертикальный разделитель колонок «имя свойства / значение». В шаблоне WF перо берёт
+        // ключ PaneBrushKey, который студия перевела на Surface (плита панели — один цвет), поэтому линии
+        // совпали с фоном и сетка пропала. Студия ставит перо локально — hairline «Separator».
+        Panel panel = CreateWfPropertyPanel();
+        var root = new Grid();
+        root.Children.Add(panel);
+
+        new PropertyWindowStyleHelper().SetPropertyStyles(root, StudioPalette.Dark);
+
+        Assert.That(ColorOf((Brush)panel.GetValue(PropertyWindowStyleHelper.PropertyPanelOutlineBrushProperty)),
+            Is.EqualTo(StudioPalette.Dark.Separator),
+            "сетка строки рисуется hairline'ом студии, а не цветом плиты панели");
+    }
+
+    [Test]
+    public void PropertyHelper_RowOutlines_AreIdempotentAndFollowTheme()
+    {
+        Panel panel = CreateWfPropertyPanel();
+        var root = new Grid();
+        root.Children.Add(panel);
+        var helper = new PropertyWindowStyleHelper();
+
+        helper.SetPropertyStyles(root, StudioPalette.Dark);
+        helper.SetPropertyStyles(root, StudioPalette.Dark);
+        helper.SetPropertyStyles(root, StudioPalette.Light);
+
+        Assert.That(ColorOf((Brush)panel.GetValue(PropertyWindowStyleHelper.PropertyPanelOutlineBrushProperty)),
+            Is.EqualTo(StudioPalette.Light.Separator), "смена темы перекрашивает перо сетки");
+    }
+
+    [Test]
+    public void PropertyHelper_RowOutlines_DoNotChangeTreeSignature()
+    {
+        // PropertyPanel — Panel, а не Control, поэтому отпечаток дерева (его считают по Control и TextBlock)
+        // не меняется и LayoutUpdated не уходит в бесконечную цепочку темизации.
+        Panel panel = CreateWfPropertyPanel();
+        var root = new Grid();
+        root.Children.Add(panel);
+
+        int before = PropertyWindowStyleHelper.ComputeSignature(root);
+        new PropertyWindowStyleHelper().SetPropertyStyles(root, StudioPalette.Dark);
+
+        Assert.That(PropertyWindowStyleHelper.ComputeSignature(root), Is.EqualTo(before),
+            "перо сетки строк не должно менять отпечаток дерева инспектора");
+    }
+
+    [Test]
+    public void PropertyHelper_CategoryGutter_UsesDockPanelHeader()
+    {
+        // Жёлоб слева от строк свойств (колонка 0 сетки списка категорий) в WF залит ключом PaneBrushKey,
+        // который студия перевела на Surface — полоса сливалась с плитой. В стоке она отличается от плиты,
+        // поэтому студия красит её локально токеном полосы заголовка док-панели AvalonDock.
+        (Panel root, System.Windows.Shapes.Rectangle gutter) = BuildCategoryListTree();
+
+        new PropertyWindowStyleHelper().SetPropertyStyles(root, StudioPalette.Dark);
+
+        Assert.That(ColorOf(gutter.Fill), Is.EqualTo(StudioPalette.Dark.DockPanelHeader),
+            "жёлоб обязан быть в цвете полосы заголовка док-панели");
+    }
+
+    [Test]
+    public void PropertyHelper_CategoryGutter_IsIdempotentAndFollowsTheme()
+    {
+        (Panel root, System.Windows.Shapes.Rectangle gutter) = BuildCategoryListTree();
+        var helper = new PropertyWindowStyleHelper();
+
+        helper.SetPropertyStyles(root, StudioPalette.Dark);
+        helper.SetPropertyStyles(root, StudioPalette.Dark);
+        helper.SetPropertyStyles(root, StudioPalette.Light);
+
+        Assert.That(ColorOf(gutter.Fill), Is.EqualTo(StudioPalette.Light.DockPanelHeader),
+            "смена темы перекрашивает жёлоб");
+    }
+
+    [Test]
+    public void Attach_HoldsLayoutUpdatedDelegate()
+    {
+        // LayoutUpdated хранит подписчика слабой ссылкой (LayoutEventList.ListItem : WeakReference),
+        // поэтому делегат обязан лежать в Attachment: иначе сборщик мусора уносит подписку и строки,
+        // созданные после первого прохода темы, остаются без пера сетки.
+        var root = new StackPanel();
+        root.Children.Add(new TextBlock { Text = "Activity" });
+
+        new PropertyWindowStyleHelper().SetPropertyStyles(root, StudioPalette.Dark);
+
+        Assert.That(PropertyWindowStyleHelper.IsAttached(root), Is.True);
+        Assert.That(PropertyWindowStyleHelper.IsLayoutSubscribed(root), Is.True,
+            "делегат LayoutUpdated должен удерживаться объектом наблюдения");
+    }
+
+    [Test]
+    public void Sources_LayoutUpdatedHandlerUsesClosureInspector()
+    {
+        // LayoutUpdated вызывает подписчиков как e(null, EventArgs.Empty) — sender всегда null
+        // (LayoutManager.fireLayoutUpdateEvent), поэтому инспектор обязан приходить замыканием:
+        // обработчик, читающий sender, молча не срабатывает.
+        string source = ReadSource(Path.Combine("AiRpaStudio", "Helpers", "PropertyWindowStyleHelper.cs"));
+
+        Assert.That(source, Does.Not.Contain("LayoutUpdated += OnInspectorLayoutUpdated"),
+            "голое += OnInspectorLayoutUpdated теряет подписку (слабая ссылка) и читает пустой sender");
+        Assert.That(source, Does.Contain("OnInspectorLayoutUpdated(propertyInspector"),
+            "инспектор должен передаваться в обработчик замыканием");
+    }
+
+    [Test]
     public void EditModeButton_WithoutBorderChrome_GetsFlatTemplateAndKeepsGlyph()
     {
         // Хромировку может рисовать не Border, а системный ButtonChrome (Aero2): тогда единственный способ
@@ -897,10 +1005,52 @@ public class WfThemeTests
     }
 
     /// <summary>
+    /// Панель строки свойств WF (<c>PropertyPanel</c>): тип внутренний, поэтому создаётся рефлексией —
+    /// им WF рисует сетку строки (перо <c>OutlineBrush</c>).
+    /// </summary>
+    private static Panel CreateWfPropertyPanel()
+    {
+        Assert.That(PropertyWindowStyleHelper.PropertyPanelType, Is.Not.Null,
+            "WF обязан отдавать PropertyPanel — иначе сетку строк рисовать нечем");
+        return (Panel)Activator.CreateInstance(PropertyWindowStyleHelper.PropertyPanelType, nonPublic: true);
+    }
+
+    /// <summary>
     /// Синтетический заголовок категории из инспектора WF: <c>Grid</c> с именем
     /// <see cref="PropertyWindowStyleHelper.CategoryHeaderName"/> (по нему проходит
     /// <c>ApplyCategoryHairlines</c>), внутри — подпись категории и кнопка-экспандер.
     /// </summary>
+    /// <summary>
+    /// Синтетический список категорий из инспектора WF (<c>stylescore.categorylist</c>): <c>_categoryList</c>
+    /// с сеткой, в которой колонка 0 — жёлоб слева от строк свойств (<c>Rectangle</c> с заливкой
+    /// <c>PaneBrushKey</c>), колонка 1 — полоса под строки, а список элементов — <c>StackPanel</c> хост.
+    /// </summary>
+    private static (Panel Root, System.Windows.Shapes.Rectangle Gutter) BuildCategoryListTree()
+    {
+        var root = new StackPanel();
+
+        var categoryList = new StackPanel { Name = PropertyWindowStyleHelper.CategoryListName };
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(13) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var gutter = new System.Windows.Shapes.Rectangle { Fill = Brushes.White };
+        Grid.SetColumn(gutter, 0);
+        var plate = new System.Windows.Shapes.Rectangle();
+        Grid.SetColumn(plate, 1);
+        Grid.SetColumnSpan(plate, 2);
+        var items = new StackPanel { IsItemsHost = true };
+
+        grid.Children.Add(gutter);
+        grid.Children.Add(plate);
+        grid.Children.Add(items);
+        categoryList.Children.Add(grid);
+
+        root.Children.Add(categoryList);
+
+        return (root, gutter);
+    }
+
     private static (Panel Root, Grid Header) BuildCategoryHeaderTree()
     {
         var root = new StackPanel();

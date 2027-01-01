@@ -7,8 +7,10 @@ using RPA.Helpers;
 namespace AiRpaStudio.Tests;
 
 /// <summary>
-/// Этап 9 плана (docs\Vs2026_Theme_Plan.md, §8 п.9 «Финал»): автоматическая часть чеклиста §9.
-/// Ручная часть (реальный запуск студии) описана в приложении A к dev-docs\Vs2026_Theme_Plan.md.
+/// Этап 9 плана темизации (§8 п.9 «Финал»): автоматическая часть чеклиста §9. Ручная часть (реальный
+/// запуск студии) ведётся вручную: план темизации `Vs2026_Theme_Plan.md` и каталог `dev-docs` из
+/// репозитория удалены — стражей «план помечен завершённым», «чеклист лежит в приложении A плана» и
+/// «AGENTS.md ссылается на план» больше нет: проверять нечего.
 /// <para>
 /// Здесь собраны сквозные стражи по ВСЕМ темизируемым XAML сразу: отсутствие зашитых цветов и
 /// named-цветов, отсутствие «третьей» палитры, единственный источник семантических цветов и
@@ -27,7 +29,6 @@ public class ThemeAcceptanceTests
         @"AiRpaStudio\Views\MainView.xaml",
         @"AiRpaStudio\Views\ActivityCreatorView.xaml",
         @"AiRpaStudio\Views\ProjectCreatorView.xaml",
-        @"AiRpaStudio\Views\VsProjectOpenView.xaml",
         @"AiRpaStudio\Views\VsTemplateProjectCreatorView.xaml",
         @"AiRpaStudio\Views\ErrorView.xaml",
         @"AiRpaStudio\Controls\SearchableComboBox.xaml",
@@ -305,7 +306,6 @@ public class ThemeAcceptanceTests
             @"AiRpaStudio\Views\MainView.xaml",
             @"AiRpaStudio\Views\ActivityCreatorView.xaml",
             @"AiRpaStudio\Views\ProjectCreatorView.xaml",
-            @"AiRpaStudio\Views\VsProjectOpenView.xaml",
             @"AiRpaStudio\Views\VsTemplateProjectCreatorView.xaml",
             @"AiRpaStudio\Views\ErrorView.xaml"
         };
@@ -365,43 +365,6 @@ public class ThemeAcceptanceTests
         Assert.That(body, Does.Contain("ReapplyWorkflowControlThemes()"),
             "после смены темы открытые документы и панели должны перекрашиваться (§9 п.5)");
     }
-
-    [Test]
-    public void ThemePlan_IsMarkedAsFinished()
-    {
-        string plan = Read(@"dev-docs\Vs2026_Theme_Plan.md");
-
-        Assert.That(plan, Does.Contain("этапы 1-10"), "статус плана должен фиксировать завершение этапов 1-10");
-        Assert.That(plan, Does.Contain("| 10."), "в таблице этапов нет строки 10 (рамка докпанелей)");
-        Assert.That(plan, Does.Contain("| 9."), "в таблице «Сделано по этапам» нет строки этапа 9");
-        Assert.That(plan, Does.Contain("Приложение A"), "чеклист ручной приёмки должен жить в приложении A плана");
-    }
-
-    [Test]
-    public void AcceptanceChecklist_LivesInThemePlanAppendix()
-    {
-        string checklist = Read(@"dev-docs\Vs2026_Theme_Plan.md");
-
-        for (int item = 1; item <= 12; item++)
-        {
-            Assert.That(checklist, Does.Contain($"### {item}."), $"в приложении A нет пункта {item} чеклиста приёмки");
-        }
-
-        Assert.That(checklist, Does.Contain("vstest.console.exe"), "в чеклисте должна быть команда прогона тестов");
-        Assert.That(checklist, Does.Contain("ThemeAcceptanceTests"), "чеклист должен ссылаться на автоматические стражи");
-    }
-
-    [Test]
-    public void AgentsMd_DocumentsSemanticBrushesAndChecklist()
-    {
-        string agents = Read("AGENTS.md");
-
-        Assert.That(agents, Does.Contain("Studio.Semantic."), "AGENTS.md должен описывать семантические кисти");
-        Assert.That(agents, Does.Contain("Vs2026_Theme_Plan.md"), "AGENTS.md должен ссылаться на план темы и чеклист приёмки");
-        Assert.That(agents, Does.Contain("StudioTheme.Dark.xaml"),
-            "AGENTS.md должен запрещать legacy-палитры (третью тему)");
-    }
-
 
     [Test]
     public void MetroThemeFallbacks_AreNeutral()

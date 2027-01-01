@@ -247,7 +247,6 @@ public class WindowCornerTests
                      "MainView.xaml.cs",
                      "ActivityCreatorView.xaml.cs",
                      "ProjectCreatorView.xaml.cs",
-                     "VsProjectOpenView.xaml.cs",
                      "VsTemplateProjectCreatorView.xaml.cs",
                      "ErrorView.xaml.cs"
                  })

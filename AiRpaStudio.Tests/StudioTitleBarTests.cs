@@ -14,7 +14,7 @@ namespace AiRpaStudio.Tests;
 /// <para>
 /// До задачи своя полоса заголовка была только у главного окна (<c>Views\MainView.xaml</c>,
 /// 32px, кисти <c>Studio.TitleBar*</c>, кнопки 46×32 на <c>MaterialIcon</c>). Диалоги
-/// («Создать активность», «Создать проект», «Открыть VS-проект», «Из VS-шаблона», окно ошибки)
+/// («Создать активность», «Создать проект», «Из VS-шаблона», окно ошибки)
 /// рисовали системный caption Windows: он белый в любой теме и не скругляется вместе с окном
 /// на Windows 10 (у диалогов не было <c>WindowChrome</c>, а region-fallback скругления работает
 /// только при наличии chrome).
@@ -35,7 +35,6 @@ public class StudioTitleBarTests
     {
         @"AiRpaStudio\Views\ActivityCreatorView.xaml",
         @"AiRpaStudio\Views\ProjectCreatorView.xaml",
-        @"AiRpaStudio\Views\VsProjectOpenView.xaml",
         @"AiRpaStudio\Views\VsTemplateProjectCreatorView.xaml",
         @"AiRpaStudio\Views\ErrorView.xaml",
         @"AiRpaStudio\Views\StartScriptView.xaml"
@@ -178,7 +177,6 @@ public class StudioTitleBarTests
         {
             new ActivityCreatorView(),
             new ProjectCreatorView(),
-            new VsProjectOpenView(),
             new VsTemplateProjectCreatorView(),
             new ErrorView(),
             new StartScriptView()

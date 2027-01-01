@@ -6,8 +6,8 @@ namespace AiRpaStudio.Tests;
 /// <summary>
 /// Этап 8 плана (docs\Vs2026_Theme_Plan.md, §8 п.8; W-02…W-05 + M-04).
 /// <para>
-/// Четыре диалога студии («Создать активность», «Создать проект», «Открыть VS-проект»,
-/// «Из VS-шаблона») до этапа не имели ни фона, ни foreground: в тёмной теме это белые окна
+/// Диалоги студии («Создать активность», «Создать проект», «Из VS-шаблона») до этапа
+/// не имели ни фона, ни foreground: в тёмной теме это белые окна
 /// со светлым системным заголовком. Требования этапа: фон и текст только из палитры
 /// (<c>Studio.Surface</c>/<c>Studio.Foreground</c>), ноль зашитых цветов, отступы 12,
 /// компактная кнопка обзора 28px, все <c>Grid.Row</c> существуют среди <c>RowDefinition</c>
@@ -26,7 +26,6 @@ public class StudioDialogWindowTests
     {
         @"AiRpaStudio\Views\ActivityCreatorView.xaml",
         @"AiRpaStudio\Views\ProjectCreatorView.xaml",
-        @"AiRpaStudio\Views\VsProjectOpenView.xaml",
         @"AiRpaStudio\Views\VsTemplateProjectCreatorView.xaml",
         @"AiRpaStudio\Views\ErrorView.xaml",
         @"AiRpaStudio\Views\StartScriptView.xaml"

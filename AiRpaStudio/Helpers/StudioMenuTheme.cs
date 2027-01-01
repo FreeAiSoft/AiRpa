@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -14,8 +14,10 @@ using System.Windows.Threading;
 namespace RPA.Helpers
 {
     /// <summary>
-    /// Оформление контекстных меню дизайнера: собственные шаблон меню, панель пунктов и стиль контейнера
-    /// пункта — на палитре <see cref="StudioPalette"/>.
+    /// Оформление меню студии: собственный шаблон меню, панель пунктов и стиль контейнера пункта — на
+    /// палитре <see cref="StudioPalette"/>. Единственная точка рецепта: контекстные меню дизайнера
+    /// (<see cref="Apply"/>), верхняя полоса (<see cref="ApplyBar"/>) и панели со своим XAML-шаблоном
+    /// (ключи <see cref="MenuItemStyleKey"/> / <see cref="MenuSeparatorStyleKey"/>).
     /// <para>
     /// Почему локальных <c>Background</c>/<c>Foreground</c> недостаточно (регресс «белое меню с белыми
     /// буквами» в таблицах «Переменные»/«Аргументы»):
@@ -44,8 +46,16 @@ namespace RPA.Helpers
     /// (<see cref="ContextMenu.HasDropShadow"/>) выключена: она даёт светлый прямоугольник поверх тёмной
     /// темы. Шаблоны кэшируются по палитре, поэтому повторное применение не пересоздаёт дерево.
     /// </para>
+    /// <para>
+    /// Геометрия эталона — открытые константы класса (<see cref="MenuPadding"/>,
+    /// <see cref="MenuCornerRadius"/>, <see cref="ItemPaddingHorizontal"/>, <see cref="ItemPaddingVertical"/>,
+    /// <see cref="ItemCornerRadius"/>, <see cref="GestureMargin"/>, <see cref="SubmenuArrowWidth"/>,
+    /// <see cref="SubmenuArrowHeight"/>): по ним же сверяются XAML-панели и тесты. Барный слой
+    /// (<see cref="ApplyBar"/>) шапки полосы не перестилизует — эталонный стиль получают
+    /// только выпадающие пункты, вложенные подменю и разделители.
+    /// </para>
     /// </summary>
-    internal static class WfContextMenuTheme
+    internal static class StudioMenuTheme
     {
         /// <summary>Имя корневой рамки меню в шаблоне (по нему части шаблона находят тесты и диагностика).</summary>
         internal const string MenuBorderPartName = "StudioContextMenuBorder";
@@ -56,28 +66,64 @@ namespace RPA.Helpers
         /// <summary>Часть шаблона пункта, в которую <see cref="MenuItem"/> помещает подменю.</summary>
         private const string MenuItemPopupPartName = "PART_Popup";
 
-        /// <summary>Внутренние отступы рамки меню (пункты не касаются hairline).</summary>
-
         /// <summary>Шеврон подменю: показывается справа у пунктов, имеющих вложенные элементы.</summary>
         internal const string SubmenuArrowPartName = "SubmenuArrow";
-        private const double MenuPadding = 4d;
+
+        /// <summary>
+        /// Ключ ресурса приложения с эталонным стилем пункта меню: на него ссылаются XAML-панели
+        /// (<c>BasedOn</c>) и меню, собранные кодом — см. <see cref="PublishResources(StudioThemeColors)"/>.
+        /// </summary>
+        internal const string MenuItemStyleKey = "Studio.MenuItemStyle";
+
+        /// <summary>Ключ ресурса приложения с эталонным стилем разделителя меню.</summary>
+        internal const string MenuSeparatorStyleKey = "Studio.MenuSeparatorStyle";
+
+        // Геометрия эталона: единый источник для шаблонов меню, барного слоя, XAML-панелей и стражей
+        // (замеры снимка контекстного меню WF-дизайнера — §1.2 плана Menu_Style_Unification_Plan.md).
+
+        /// <summary>Внутренние отступы рамки меню (пункты не касаются hairline).</summary>
+        internal const double MenuPadding = 4d;
+
+        /// <summary>Скругление рамки меню — как у панелей студии.</summary>
+        internal const double MenuCornerRadius = StudioPalette.MenuCornerRadius;
 
         /// <summary>Горизонтальный отступ пункта: текст не липнет к краю меню.</summary>
-        private const double ItemPaddingHorizontal = 12d;
+        internal const double ItemPaddingHorizontal = 12d;
 
         /// <summary>Вертикальный отступ пункта.</summary>
-        private const double ItemPaddingVertical = 6d;
+        internal const double ItemPaddingVertical = 6d;
+
+        /// <summary>Скругление подложки пункта (подсветка наведения).</summary>
+        internal const double ItemCornerRadius = StudioPalette.TabCornerRadius;
 
         /// <summary>Отступ текста жеста клавиатуры от заголовка.</summary>
-        private const double GestureMargin = 24d;
+        internal const double GestureMargin = 24d;
+
+        /// <summary>Ширина шеврона подменю.</summary>
+        internal const double SubmenuArrowWidth = 5d;
+
+        /// <summary>Высота шеврона подменю.</summary>
+        internal const double SubmenuArrowHeight = 7d;
 
         /// <summary>Шаблоны на палитру: заморожены и переиспользуются между меню и сменами темы.</summary>
         private static readonly ConditionalWeakTable<StudioThemeColors, MenuTheme> ThemeCache =
             new ConditionalWeakTable<StudioThemeColors, MenuTheme>();
 
+        /// <summary>Панели пунктов, у которых уже подписан <see cref="ItemContainerGenerator.ItemsChanged"/>.</summary>
+        private static readonly ConditionalWeakTable<ItemsControl, ItemsHook> ItemsHooks =
+            new ConditionalWeakTable<ItemsControl, ItemsHook>();
+
         /// <summary>Палитра, которой уже оформлено меню (повторное открытие не пересобирает шаблоны).</summary>
         private static readonly ConditionalWeakTable<ContextMenu, PaletteMark> Applied =
             new ConditionalWeakTable<ContextMenu, PaletteMark>();
+
+        /// <summary>
+        /// Палитра, которой оформлена верхняя полоса (<see cref="Menu"/>): общего прохода у полосы нет,
+        /// поэтому её палитра помнится отдельно — по ней поздние пункты и разделители подменю получают
+        /// тот же стиль (см. <see cref="ApplyBar"/>).
+        /// </summary>
+        private static readonly ConditionalWeakTable<Menu, PaletteMark> BarApplied =
+            new ConditionalWeakTable<Menu, PaletteMark>();
 
         private static bool _hooked;
 
@@ -96,7 +142,7 @@ namespace RPA.Helpers
             }
 
             StudioThemeColors colors = palette ?? StudioPalette.Dark;
-            MenuTheme theme = ThemeCache.GetValue(colors, key => new MenuTheme(key));
+            MenuTheme theme = ThemeFor(colors);
 
             menu.Background = WfThemeStyles.Brush(colors.Surface);
             menu.Foreground = WfThemeStyles.Brush(colors.Foreground);
@@ -112,8 +158,6 @@ namespace RPA.Helpers
             menu.Template = theme.MenuTemplate;
             menu.ItemsPanel = theme.ItemsPanel;
 
-            Style itemStyle = theme.ItemStyle;
-
             // ItemContainerStyle на меню ставить нельзя: ItemsControl применяет его к каждому
             // контейнеру, а Separator — свой контейнер, и стиль с TargetType=MenuItem роняет открытие
             // меню (InvalidOperationException «Стиль … не может применяться к …»). Поэтому стиль
@@ -121,25 +165,192 @@ namespace RPA.Helpers
             menu.ItemContainerStyle = null;
             menu.ItemContainerStyleSelector = theme.ItemSelector;
 
-            foreach (object item in menu.Items)
+            ApplyChildren(menu, theme, keepItemStyles: false);
+            HookItems(menu);
+
+            Mark(menu, colors, explicitPalette);
+        }
+
+        /// <summary>
+        /// Оформляет верхнюю полосу меню (<see cref="Menu"/>): шапки полосы остаются на своих
+        /// XAML-шаблонах (вид полосы не меняется), а выпадающие пункты, вложенные подменю и разделители
+        /// получают эталонный стиль.
+        /// <para>
+        /// <see cref="ItemsControl.ItemContainerStyleSelector"/> ставится не на само меню, а на каждый
+        /// пункт первого уровня: селектор меню раздал бы эталонный стиль и шапкам полосы, а у них
+        /// собственный вид (плоский hover, <c>ContentPresenter Margin 8,0,8,0</c>).
+        /// </para>
+        /// </summary>
+        internal static void ApplyBar(Menu menu, StudioThemeColors palette = null)
+        {
+            if (menu == null)
             {
-                if (item is MenuItem menuItem)
-                {
-                    if (!ReferenceEquals(menuItem.Style, itemStyle))
-                    {
-                        menuItem.Style = itemStyle;
-                    }
+                return;
+            }
 
-                    continue;
+            StudioThemeColors colors = ColorsOf(palette);
+            MenuTheme theme = ThemeFor(colors);
+
+            // Шапки полосы (пункты первого уровня) не перестилизуются: их вид задан XAML-шаблонами по роли.
+            ApplyChildren(menu, theme, keepItemStyles: true);
+            HookItems(menu);
+
+            MarkBar(menu, colors);
+        }
+
+        /// <summary>
+        /// Кладёт эталонные стили пункта и разделителя в ресурсы приложения под ключами
+        /// <see cref="MenuItemStyleKey"/> и <see cref="MenuSeparatorStyleKey"/>: по ним XAML-панели
+        /// (например «Недавние проекты» в верхнем меню) строят свои стили через <c>BasedOn</c>.
+        /// Вызывается из <see cref="WfDesignerTheme.ApplyToApplication()"/> — на старте и на каждой
+        /// смене темы.
+        /// </summary>
+        internal static void PublishResources(StudioThemeColors palette)
+        {
+            PublishResources(Application.Current?.Resources, palette);
+        }
+
+        /// <summary>Кладёт эталонные стили в указанный словарь (тесты и словари помимо ресурсов приложения).</summary>
+        internal static void PublishResources(ResourceDictionary target, StudioThemeColors palette)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            MenuTheme theme = ThemeFor(ColorsOf(palette));
+            target[MenuItemStyleKey] = theme.ItemStyle;
+            target[MenuSeparatorStyleKey] = theme.SeparatorStyle;
+        }
+
+
+        /// <summary>
+        /// Оборачивает стиль, объявленный в XAML (например контейнерный стиль «Недавних проектов»), в эталон:
+        /// база — стиль пункта текущей палитры, пользовательская часть — сеттеры и <see cref="EventSetter"/>
+        /// объявленного стиля.
+        /// <para>
+        /// Почему базу подставляет код, а не <c>BasedOn="{DynamicResource Studio.MenuItemStyle}"</c>:
+        /// <see cref="Style.BasedOn"/> — обычное свойство, а не <see cref="DependencyProperty"/>, и
+        /// DynamicResource в нём роняет разбор XAML («DynamicResourceExtension может быть задан только для
+        /// DependencyProperty»). Обёртка собирается заново на каждой смене темы: <see cref="Style.BasedOn"/>
+        /// у запечатанного стиля не меняется, а пункты обязаны перейти на кисти новой палитры.
+        /// </para>
+        /// <para>
+        /// В объявленном стиле допустимы сеттеры с привязками, литералами и обработчики событий: кисти
+        /// (в том числе <c>{DynamicResource …}</c>) задаёт база — эталон палитры.
+        /// </para>
+        /// </summary>
+        /// <param name="declared">Стиль из XAML; <c>null</c> — оборачивать нечего.</param>
+        /// <param name="palette">Палитра (<c>null</c> — активная тема студии).</param>
+        internal static Style Rebase(Style declared, StudioThemeColors palette)
+        {
+            if (declared == null)
+            {
+                return null;
+            }
+
+            MenuTheme theme = ThemeFor(ColorsOf(palette));
+            Style rebased = new Style(declared.TargetType ?? typeof(MenuItem), theme.ItemStyle);
+
+            foreach (SetterBase setterBase in declared.Setters)
+            {
+                if (setterBase is EventSetter eventSetter)
+                {
+                    rebased.Setters.Add(new EventSetter(eventSetter.Event, eventSetter.Handler));
                 }
-
-                if (item is Separator separator && !ReferenceEquals(separator.Style, theme.SeparatorStyle))
+                else if (setterBase is Setter setter)
                 {
-                    separator.Style = theme.SeparatorStyle;
+                    rebased.Setters.Add(new Setter(setter.Property, setter.Value));
                 }
             }
 
-            Mark(menu, colors, explicitPalette);
+            return rebased;
+        }
+
+        /// <summary>
+        /// Рамка выпадающей панели меню: поверхность, hairline, скругление и padding эталона. Живая копия
+        /// той части шаблонов, которую тесты сверяют с геометрией (<see cref="MenuPadding"/> и др.).
+        /// </summary>
+        internal static Border MenuPanel(StudioThemeColors palette)
+        {
+            Border panel = new Border();
+            ApplyPanelChrome(panel, ColorsOf(palette));
+            return panel;
+        }
+
+        /// <summary>Панель пунктов меню: вертикальная, <c>IsItemsHost</c>, одна на палитру.</summary>
+        internal static ItemsPanelTemplate MenuItemsPanel(StudioThemeColors palette)
+        {
+            return ThemeFor(ColorsOf(palette)).ItemsPanel;
+        }
+
+        /// <summary>Эталонный стиль пункта меню (тот же, что по ключу <see cref="MenuItemStyleKey"/>).</summary>
+        internal static Style MenuItemStyle(StudioThemeColors palette)
+        {
+            return ThemeFor(ColorsOf(palette)).ItemStyle;
+        }
+
+        /// <summary>Эталонный стиль разделителя меню (тот же, что по ключу <see cref="MenuSeparatorStyleKey"/>).</summary>
+        internal static Style MenuSeparatorStyle(StudioThemeColors palette)
+        {
+            return ThemeFor(ColorsOf(palette)).SeparatorStyle;
+        }
+
+        /// <summary>Селектор стиля контейнеров меню: пункт — эталон, разделитель — своя линия.</summary>
+        internal static StyleSelector MenuItemStyleSelector(StudioThemeColors palette)
+        {
+            return ThemeFor(ColorsOf(palette)).ItemSelector;
+        }
+
+        /// <summary>Палитра по умолчанию: явная, иначе активная тема студии.</summary>
+        private static StudioThemeColors ColorsOf(StudioThemeColors palette)
+        {
+            return palette ?? StudioPalette.Active ?? StudioPalette.Dark;
+        }
+
+        /// <summary>
+        /// Живая рамка панели меню: поверхность, hairline <c>SeparatorStrong</c> 1 px, скругление
+        /// <see cref="MenuCornerRadius"/> и padding <see cref="MenuPadding"/>.
+        /// </summary>
+        private static void ApplyPanelChrome(Border panel, StudioThemeColors palette)
+        {
+            panel.Background = WfThemeStyles.Brush(palette.Surface);
+            panel.BorderBrush = WfThemeStyles.Brush(palette.SeparatorStrong);
+            panel.BorderThickness = new Thickness(1);
+            panel.CornerRadius = new CornerRadius(MenuCornerRadius);
+            panel.Padding = new Thickness(MenuPadding);
+            panel.SnapsToDevicePixels = true;
+        }
+
+        /// <summary>
+        /// Та же рамка для шаблона (<see cref="FrameworkElementFactory"/>). Один набор констант и токенов
+        /// с <see cref="ApplyPanelChrome"/>: меню, подменю и тесты не разъезжаются по геометрии.
+        /// </summary>
+        private static FrameworkElementFactory CreatePanelFactory(StudioThemeColors palette, string name)
+        {
+            FrameworkElementFactory panel = string.IsNullOrEmpty(name)
+                ? new FrameworkElementFactory(typeof(Border))
+                : new FrameworkElementFactory(typeof(Border), name);
+
+            panel.SetValue(Border.BackgroundProperty, WfThemeStyles.Brush(palette.Surface));
+            panel.SetValue(Border.BorderBrushProperty, WfThemeStyles.Brush(palette.SeparatorStrong));
+            panel.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+            panel.SetValue(Border.CornerRadiusProperty, new CornerRadius(MenuCornerRadius));
+            panel.SetValue(Border.PaddingProperty, new Thickness(MenuPadding));
+            panel.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
+            return panel;
+        }
+
+        /// <summary>Палитра, которой оформлена верхняя полоса (для добранных пунктов и разделителей).</summary>
+        private static void MarkBar(Menu menu, StudioThemeColors palette)
+        {
+            if (BarApplied.TryGetValue(menu, out PaletteMark mark))
+            {
+                mark.Palette = palette;
+                return;
+            }
+
+            BarApplied.Add(menu, new PaletteMark { Palette = palette });
         }
 
         /// <summary>
@@ -163,7 +374,145 @@ namespace RPA.Helpers
             {
                 menu.Foreground = WfThemeStyles.Brush(palette.Foreground);
             }
+
+            // Последний проход по дереву меню: разделители, которых в момент Apply ещё не было (WF
+            // наполняет своё меню в ответ на Opened), и уже нарисованные чужим шаблоном линии — на
+            // кисть палитры. Тот же приём, что WfThemeStyles.NeutralizeLightBrushes для дерева дизайнера.
+            MenuTheme theme = ThemeFor(palette);
+            ApplyChildren(menu, theme, keepItemStyles: false);
+            PaintSeparatorLines(menu, theme);
         }
+
+        /// <summary>
+        /// Раздаёт эталонный стиль пунктам и разделителям, обходя дерево рекурсивно (вложенные подменю).
+        /// <c>keepItemStyles: true</c> — только для пунктов первого уровня верхней полосы: их вид задан
+        /// XAML-шаблонами по роли, поэтому их собственный стиль не подменяется (см. <see cref="ApplyBar"/>).
+        /// <para>
+        /// Явно, а не через <see cref="ItemsControl.ItemContainerStyleSelector"/>: <see cref="MenuItem"/> и
+        /// <see cref="Separator"/> — свои контейнеры (<c>IsItemItsOwnContainerOverride</c>), и WPF селектор
+        /// для них не спрашивает. Из-за этого разделитель вложенного подменю оставался на чужом неявном
+        /// стиле и рисовал линию цветом чужого делителя, а не палитрой.
+        /// </para>
+        /// </summary>
+        private static void ApplyChildren(ItemsControl parent, MenuTheme theme, bool keepItemStyles)
+        {
+            if (parent == null)
+            {
+                return;
+            }
+
+            foreach (object item in parent.Items)
+            {
+                if (item is MenuItem menuItem)
+                {
+                    // Шапки верхней полосы (keepItemStyles) сохраняют свои XAML-шаблоны по роли.
+                    if (!keepItemStyles && !ReferenceEquals(menuItem.Style, theme.ItemStyle))
+                    {
+                        menuItem.Style = theme.ItemStyle;
+                    }
+
+                    // Чужой ItemContainerStyle у подменю — та же мина, что и у меню: он применяется к
+                    // любому контейнеру, а разделитель — свой контейнер, и стиль с TargetType=MenuItem
+                    // роняет открытие подменю. Наш стиль не трогаем.
+                    if (menuItem.ItemContainerStyle != null
+                        && !WfThemeStyles.IsThemed(menuItem.ItemContainerStyle))
+                    {
+                        menuItem.ItemContainerStyle = null;
+                    }
+
+                    menuItem.ItemContainerStyleSelector = theme.ItemSelector;
+                    ApplyChildren(menuItem, theme, keepItemStyles: false);
+                    HookItems(menuItem);
+                    continue;
+                }
+
+                if (item is Separator separator && !ReferenceEquals(separator.Style, theme.SeparatorStyle))
+                {
+                    separator.Style = theme.SeparatorStyle;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Докрашивает линии разделителей, которые уже успели материализоваться: стиль ставится и после
+        /// отрисовки, но линию могли нарисовать чужим шаблоном, а у чужого типа-разделителя (WF мог бы
+        /// принести свой) стиль с <c>TargetType=Separator</c> вообще не применить — тогда красится только линия.
+        /// </summary>
+        private static void PaintSeparatorLines(ItemsControl parent, MenuTheme theme)
+        {
+            if (parent == null)
+            {
+                return;
+            }
+
+            foreach (object item in parent.Items)
+            {
+                if (item is MenuItem menuItem)
+                {
+                    PaintSeparatorLines(menuItem, theme);
+                    continue;
+                }
+
+                if (!IsSeparatorItem(item) || !(item is FrameworkElement element))
+                {
+                    continue;
+                }
+
+                foreach (Border line in VisualChildrenOf(element).OfType<Border>())
+                {
+                    if (!ReferenceEquals(line.Background, theme.SeparatorLineBrush))
+                    {
+                        line.Background = theme.SeparatorLineBrush;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Пункт-разделитель: штатный <see cref="Separator"/> или (страховка) чужой тип с «Separator» в
+        /// имени — WF мог бы принести собственный разделитель.
+        /// </summary>
+        private static bool IsSeparatorItem(object item)
+        {
+            return item is Separator
+                || (item != null
+                    && item.GetType().Name.IndexOf("Separator", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        /// <summary>Прямые визуальные дети элемента (части уже применённого шаблона).</summary>
+        private static IEnumerable<DependencyObject> VisualChildrenOf(DependencyObject element)
+        {
+            int count = element is Visual ? VisualTreeHelper.GetChildrenCount(element) : 0;
+
+            for (int index = 0; index < count; index++)
+            {
+                yield return VisualTreeHelper.GetChild(element, index);
+            }
+        }
+
+        /// <summary>
+        /// Подписка на изменение состава пунктов: WF наполняет меню в ответ на <c>Opened</c> — то есть
+        /// после того, как <see cref="Apply"/> уже отработал. Без подписки добавленный позже разделитель
+        /// остаётся на чужом стиле до следующего открытия меню.
+        /// </summary>
+        private static void HookItems(ItemsControl itemsControl)
+        {
+            if (itemsControl == null || ItemsHooks.TryGetValue(itemsControl, out _))
+            {
+                return;
+            }
+
+            var hook = new ItemsHook(itemsControl);
+            ItemsHooks.Add(itemsControl, hook);
+            itemsControl.ItemContainerGenerator.ItemsChanged += hook.OnItemsChanged;
+        }
+
+        /// <summary>Шаблоны палитры (создаются один раз на палитру).</summary>
+        private static MenuTheme ThemeFor(StudioThemeColors palette)
+        {
+            return ThemeCache.GetValue(palette, key => new MenuTheme(key));
+        }
+
 
         /// <summary>
         /// Подключает общий проход по контекстным меню поверхности дизайнера. Идемпотентно: ставится один
@@ -352,15 +701,9 @@ namespace RPA.Helpers
         }
 
         /// <summary>Шаблон меню: рамка палитры с hairline и <see cref="ItemsPresenter"/> внутри.</summary>
-        private static ControlTemplate CreateMenuTemplate()
+        private static ControlTemplate CreateMenuTemplate(StudioThemeColors palette)
         {
-            FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border), MenuBorderPartName);
-            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
-            border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
-            border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
-            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(StudioPalette.MenuCornerRadius));
-            border.SetValue(Border.PaddingProperty, new Thickness(MenuPadding));
-            border.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
+            FrameworkElementFactory border = CreatePanelFactory(palette, MenuBorderPartName);
 
             FrameworkElementFactory presenter = new FrameworkElementFactory(typeof(ItemsPresenter));
             presenter.SetValue(KeyboardNavigation.DirectionalNavigationProperty, KeyboardNavigationMode.Cycle);
@@ -403,7 +746,7 @@ namespace RPA.Helpers
             border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
             border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
             border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
-            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(StudioPalette.TabCornerRadius));
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(ItemCornerRadius));
             border.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
 
             FrameworkElementFactory grid = new FrameworkElementFactory(typeof(Grid));
@@ -445,13 +788,7 @@ namespace RPA.Helpers
                 new TemplateBindingExtension(MenuItem.IsSubmenuOpenProperty));
             // Вложенные пункты подменю рисуются ItemsPresenter внутри PART_Popup: пустой Popup
             // не показывает Items родительского MenuItem (регресс «подпункты точек останова/заметок исчезли»).
-            FrameworkElementFactory submenuBorder = new FrameworkElementFactory(typeof(Border));
-            submenuBorder.SetValue(Border.BackgroundProperty, WfThemeStyles.Brush(palette.Surface));
-            submenuBorder.SetValue(Border.BorderBrushProperty, WfThemeStyles.Brush(palette.SeparatorStrong));
-            submenuBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-            submenuBorder.SetValue(Border.PaddingProperty, new Thickness(MenuPadding));
-            submenuBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(StudioPalette.MenuCornerRadius));
-            submenuBorder.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
+            FrameworkElementFactory submenuBorder = CreatePanelFactory(palette, null);
 
             FrameworkElementFactory submenuScroll = new FrameworkElementFactory(typeof(ScrollViewer));
             submenuScroll.SetValue(ScrollViewer.CanContentScrollProperty, true);
@@ -500,10 +837,13 @@ namespace RPA.Helpers
         /// Стиль разделителя: hairline <c>Separator</c> высотой 1px. Системный <see cref="Separator"/>
         /// рисует светлую линию, которая на тёмной поверхности выглядит как зазор чужого шаблона.
         /// </summary>
-        private static Style CreateSeparatorStyle(StudioThemeColors palette)
+        private static Style CreateSeparatorStyle(StudioThemeColors palette, SolidColorBrush lineBrush)
         {
+            // Линия получает прямую кисть палитры (токен MenuSeparator), а не TemplateBinding на
+            // Control.Background: локальный Background, который выставит WF или чужой шаблон, иначе
+            // перекрашивает линию, и она перестаёт быть палитрой.
             FrameworkElementFactory line = new FrameworkElementFactory(typeof(Border));
-            line.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            line.SetValue(Border.BackgroundProperty, lineBrush);
             line.SetValue(FrameworkElement.HeightProperty, 1d);
             line.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 4, 0, 4));
 
@@ -512,7 +852,7 @@ namespace RPA.Helpers
 
             Style style = new Style(typeof(Separator));
             style.Setters.Add(new Setter(Control.TemplateProperty, template));
-            style.Setters.Add(new Setter(Control.BackgroundProperty, WfThemeStyles.Brush(palette.Separator)));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, lineBrush));
             style.Setters.Add(new Setter(UIElement.SnapsToDevicePixelsProperty, true));
 
             WfThemeStyles.MarkThemed(style, palette);
@@ -545,8 +885,8 @@ namespace RPA.Helpers
             arrow.SetValue(Grid.ColumnProperty, 3);
             arrow.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
             arrow.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            arrow.SetValue(FrameworkElement.WidthProperty, 5d);
-            arrow.SetValue(FrameworkElement.HeightProperty, 7d);
+            arrow.SetValue(FrameworkElement.WidthProperty, SubmenuArrowWidth);
+            arrow.SetValue(FrameworkElement.HeightProperty, SubmenuArrowHeight);
             arrow.SetBinding(
                 UIElement.VisibilityProperty,
                 new Binding
@@ -576,11 +916,12 @@ namespace RPA.Helpers
             public MenuTheme(StudioThemeColors palette)
             {
                 Palette = palette;
-                MenuTemplate = CreateMenuTemplate();
+                MenuTemplate = CreateMenuTemplate(palette);
                 ItemsPanel = CreateItemsPanel();
                 ItemStyle = CreateItemStyle(palette);
-                SeparatorStyle = CreateSeparatorStyle(palette);
-                ItemSelector = new MenuItemStyleSelector(ItemStyle);
+                SeparatorLineBrush = WfThemeStyles.Brush(palette.MenuSeparator);
+                SeparatorStyle = CreateSeparatorStyle(palette, SeparatorLineBrush);
+                ItemSelector = new MenuContainerStyleSelector(ItemStyle, SeparatorStyle);
             }
 
             public StudioThemeColors Palette { get; }
@@ -593,6 +934,9 @@ namespace RPA.Helpers
 
             public Style SeparatorStyle { get; }
 
+            /// <summary>Кисть линии разделителя: токен <c>MenuSeparator</c> (эталон — светлее прочих hairline).</summary>
+            public SolidColorBrush SeparatorLineBrush { get; }
+
             /// <summary>Стиль только для пунктов: <see cref="Separator"/> и прочие контейнеры не трогаются.</summary>
             public StyleSelector ItemSelector { get; }
         }
@@ -602,13 +946,16 @@ namespace RPA.Helpers
         /// тот применяется к любому контейнеру, включая <see cref="Separator"/>, и падает на несовпадении
         /// <see cref="Style.TargetType"/>.
         /// </summary>
-        private sealed class MenuItemStyleSelector : StyleSelector
+        private sealed class MenuContainerStyleSelector : StyleSelector
         {
             private readonly Style _itemStyle;
 
-            public MenuItemStyleSelector(Style itemStyle)
+            private readonly Style _separatorStyle;
+
+            public MenuContainerStyleSelector(Style itemStyle, Style separatorStyle)
             {
                 _itemStyle = itemStyle;
+                _separatorStyle = separatorStyle;
             }
 
             public override Style SelectStyle(object item, DependencyObject container)
@@ -619,6 +966,15 @@ namespace RPA.Helpers
                     // вложенные пункты получают чужой стиль (MaterialDesign/Aero2).
                     menuItem.ItemContainerStyleSelector = this;
                     return _itemStyle;
+                }
+
+                // Разделитель: раньше возвращался null, и он оставался на чужом неявном стиле — линию
+                // рисовал чужой делитель, а не палитра. Штатный Separator — свой контейнер, селектор
+                // для него не спрашивают (стиль ставит ApplyChildren), но разделитель-данные в меню на
+                // ItemsSource приходит именно сюда.
+                if (item is Separator || container is Separator)
+                {
+                    return _separatorStyle;
                 }
 
                 return null;
@@ -646,6 +1002,61 @@ namespace RPA.Helpers
             {
                 throw new NotSupportedException();
             }
+        }
+
+        /// <summary>
+        /// Реакция на изменение состава пунктов: WF наполняет меню в ответ на <c>Opened</c>, то есть уже
+        /// после <see cref="Apply"/>. Добранные пункты и разделители получают стиль и кисть палитры.
+        /// </summary>
+        private sealed class ItemsHook
+        {
+            private readonly ItemsControl _owner;
+
+            public ItemsHook(ItemsControl owner)
+            {
+                _owner = owner;
+            }
+
+            public void OnItemsChanged(object sender, ItemsChangedEventArgs e)
+            {
+                // Палитра берётся у владельца цепочки: контекстное меню дизайнера или верхняя полоса.
+                StudioThemeColors palette = PaletteOfOwner(_owner);
+                if (palette == null)
+                {
+                    return;
+                }
+
+                MenuTheme theme = ThemeFor(palette);
+                // Полоса (Menu) шапки не перестилизует: их вид задан XAML-шаблонами по роли.
+                ApplyChildren(_owner, theme, keepItemStyles: !(_owner is Menu));
+                PaintSeparatorLines(_owner, theme);
+            }
+        }
+
+        /// <summary>
+        /// Палитра владельца панели пунктов: контекстное меню дизайнера или верхняя полоса
+        /// (см. <see cref="ApplyBar"/>). <c>null</c> — панель ни тому, ни другому не принадлежит.
+        /// </summary>
+        private static StudioThemeColors PaletteOfOwner(DependencyObject element)
+        {
+            for (DependencyObject current = element; current != null; current = ParentOf(current))
+            {
+                if (current is Menu bar && BarApplied.TryGetValue(bar, out PaletteMark mark))
+                {
+                    return mark.Palette;
+                }
+
+                if (current is ContextMenu menu)
+                {
+                    StudioThemeColors palette = PaletteOf(menu);
+                    if (palette != null)
+                    {
+                        return palette;
+                    }
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Палитра, которой оформлено меню (смена темы пересобирает шаблоны).</summary>

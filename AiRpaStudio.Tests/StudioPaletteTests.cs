@@ -128,6 +128,47 @@ public class StudioPaletteTests
         Assert.That(StudioPalette.Chroma(StudioPalette.Dark.DockTabActive), Is.LessThanOrEqualTo(20),
             "холодный сдвиг активной вкладки — как снято с макета (chroma ≈ 20)");
     }
+    [Test]
+    public void MenuSeparator_IsBrighterLineWithMockupValue()
+    {
+        // Эталон меню WF-дизайнера (снимок «Безымянный2.png», 1:1): линия-разделитель пунктов #757575 —
+        // светлее обычного hairline зон (Separator #373737), но темнее текста пункта (Foreground #F1F1F1).
+        Assert.Multiple(() =>
+        {
+            Assert.That(StudioPalette.Dark.MenuSeparator, Is.EqualTo(Color.FromRgb(0x75, 0x75, 0x75)),
+                "линия разделителя меню в тёмной теме — как в эталоне (#757575)");
+            Assert.That(StudioPalette.Light.MenuSeparator, Is.EqualTo(Color.FromRgb(0xE0, 0xE0, 0xE0)),
+                "линия разделителя меню в светлой теме — #E0E0E0");
+            Assert.That(StudioPalette.Chroma(StudioPalette.Dark.MenuSeparator), Is.Zero,
+                "линия меню тёмной темы нейтральна (chroma 0)");
+            Assert.That(StudioPalette.Chroma(StudioPalette.Light.MenuSeparator), Is.Zero,
+                "линия меню светлой темы нейтральна (chroma 0)");
+        });
+
+        // Токен отдельный: им красится только линия меню, а не волосяные линии зон.
+        Assert.That(StudioPalette.Dark.MenuSeparator, Is.Not.EqualTo(StudioPalette.Dark.Separator),
+            "линия меню — отдельный токен, а не Separator");
+        Assert.That(StudioPalette.Light.MenuSeparator, Is.Not.EqualTo(StudioPalette.Light.Separator),
+            "в светлой теме линия меню тоже отдельный токен");
+
+        // Тёмная тема: светлее поверхности меню (#1B1C21) и темнее текста (#F1F1F1).
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.MenuSeparator),
+            Is.GreaterThan(StudioPalette.Luminance(StudioPalette.Dark.Surface)),
+            "в тёмной теме линия меню светлее поверхности");
+        Assert.That(StudioPalette.Luminance(StudioPalette.Dark.MenuSeparator),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Dark.Foreground)),
+            "в тёмной теме линия меню темнее текста");
+
+        // Светлая тема: порядок обратный — линия темнее поверхности и светлее текста.
+        Assert.That(StudioPalette.Luminance(StudioPalette.Light.MenuSeparator),
+            Is.LessThan(StudioPalette.Luminance(StudioPalette.Light.Surface)),
+            "в светлой теме линия меню темнее поверхности");
+        Assert.That(StudioPalette.Luminance(StudioPalette.Light.MenuSeparator),
+            Is.GreaterThan(StudioPalette.Luminance(StudioPalette.Light.Foreground)),
+            "в светлой теме линия меню светлее текста");
+    }
+
+
 
     [Test]
     public void StateTokens_AreMonochrome()

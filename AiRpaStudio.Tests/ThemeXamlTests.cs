@@ -471,6 +471,23 @@ public class ThemeXamlTests
     /// <summary>Имя рамки меню в шаблоне темы (по нему тест находит кромку для замера отступа).</summary>
     private const string AvalonDockMenuBorderPartName = "MenuBorder";
 
+    /// <summary>
+    /// Пустая колонка иконки эталонного пункта меню (<c>Margin 0,0,8,0</c> у презентера <c>Icon</c> в
+    /// <see cref="StudioMenuTheme"/>): у пунктов меню списка документов иконки нет, но отступ эталона
+    /// сохраняется — иначе подпись прилипала бы к кромке меню.
+    /// </summary>
+    private const double StudioMenuIconColumnGap = 8d;
+
+    /// <summary>
+    /// Отступ подписи пункта от внешней кромки меню: 1 px рамки + 4 px padding панели + 20 px padding
+    /// пункта (12 px эталонного пункта + <see cref="StudioMenuIconColumnGap"/>). Это те же 26 px чернил,
+    /// что на снимке эталона: 25 px сеттеров + 1 px свисания глифа.
+    /// </summary>
+    private static readonly double StudioMenuTextInset = 1d
+        + StudioMenuTheme.MenuPadding
+        + StudioMenuTheme.ItemPaddingHorizontal
+        + StudioMenuIconColumnGap;
+
     [Test]
     public void ThemeXaml_DocumentPaneChevronHasThreePixelRightInset()
     {
@@ -710,7 +727,7 @@ public class ThemeXamlTests
     }
 
     [Test]
-    public void ThemeXaml_DocumentPaneMenuTextStartsTenPixelsFromOuterEdge()
+    public void ThemeXaml_DocumentPaneMenuTextStartsAtStudioMenuInset()
     {
         ResourceDictionary dictionary = LoadThemeDictionary();
 
@@ -724,12 +741,13 @@ public class ThemeXamlTests
                        + ThicknessSetterOf(menuStyle, Control.PaddingProperty).Left
                        + ThicknessSetterOf(itemStyle, Control.PaddingProperty).Left;
 
-        Assert.That(inset, Is.EqualTo(10d),
-            "текст пункта обязан начинаться ровно в 10 px от внешней кромки меню (рамка меню + отступ пункта)");
+        Assert.That(inset, Is.EqualTo(StudioMenuTextInset),
+            "текст пункта обязан начинаться на отступе эталона от внешней кромки меню "
+            + "(1 px рамки + 4 px padding панели + 20 px padding пункта)");
     }
 
     [Test]
-    public void DocumentPaneMenu_TextStartsTenPixelsFromOuterEdge()
+    public void DocumentPaneMenu_TextStartsAtStudioMenuInset()
     {
         // Материализация: цифры выше относятся к сеттерам, а этот тест проверяет саму раскладку —
         // кромку рамки меню против левого края подписи пункта.
@@ -773,8 +791,92 @@ public class ThemeXamlTests
 
         Point captionOrigin = caption.TransformToAncestor(menuBorder).Transform(new Point(0, 0));
 
-        Assert.That(captionOrigin.X, Is.EqualTo(10d).Within(0.5d),
-            "текст пункта должен начинаться в 10 px от внешней кромки меню");
+        Assert.That(captionOrigin.X, Is.EqualTo(StudioMenuTextInset).Within(0.5d),
+            "текст пункта должен начинаться на отступе эталона от внешней кромки меню");
+    }
+
+    /// <summary>
+    /// Этап 7 плана «единый стиль меню»: меню списка документов и его пункты — той же геометрии и цвета,
+    /// что эталон студии (<see cref="StudioMenuTheme"/>, замеры снимка контекстного меню WF-дизайнера):
+    /// радиус панели 6, padding панели 4, пункт 20/6 (12 px пункта + 8 px пустой колонки иконки),
+    /// скругление подложки пункта 4, hover <c>Hover</c>, недоступный пункт <c>ForegroundMuted</c>.
+    /// </summary>
+    [Test]
+    public void DocumentPaneMenu_GeometryMatchesStudioMenu()
+    {
+        ResourceDictionary dictionary = LoadThemeDictionary();
+
+        var menuStyle = dictionary["AvalonDock_ThemeMetro_DocumentPaneContextMenuStyle"] as Style;
+        var itemStyle = dictionary["AvalonDock_ThemeMetro_DocumentPaneMenuItemStyle"] as Style;
+
+        Assert.That(menuStyle, Is.Not.Null, "в теме нет стиля меню списка документов");
+        Assert.That(itemStyle, Is.Not.Null, "в теме нет стиля пункта меню списка документов");
+
+        // Сеттеры против констант эталона: цифры в XAML и в шаблоне меню студии не разъезжаются.
+        Thickness itemPadding = ThicknessSetterOf(itemStyle, Control.PaddingProperty);
+
+        var menu = new AvalonDock.Controls.ContextMenuEx { Style = menuStyle, ItemContainerStyle = itemStyle };
+
+        foreach (string key in new[]
+                 {
+                     "AvalonDock_Surface",
+                     "AvalonDock_Foreground",
+                     "AvalonDock_ForegroundMuted",
+                     "AvalonDock_SeparatorStrong",
+                     "AvalonDock_Hover",
+                     "AvalonDock_Selection"
+                 })
+        {
+            menu.Resources[key] = FrozenBrush(Color.FromRgb(0x20, 0x20, 0x20));
+        }
+
+        // Шрифт — отдельный ключ (не кисть): значение берётся у студии, как и в рантайме.
+        menu.Resources["Studio.FontFamily"] = StudioFonts.UiFont;
+
+        _ = menu.Items.Add("Activity.xaml");
+
+        menu.Measure(new Size(320, 200));
+        menu.Arrange(new Rect(0, 0, 320, 200));
+
+        Border menuBorder = XamlHelper.FindVisualChildren<Border>(menu)
+            .FirstOrDefault(candidate => candidate.Name == AvalonDockMenuBorderPartName);
+        Border itemBorder = XamlHelper.FindVisualChildren<Border>(menu)
+            .FirstOrDefault(candidate => candidate.Name == "ItemBorder");
+
+        Assert.That(menuBorder, Is.Not.Null, "в шаблоне меню нет Border с именем " + AvalonDockMenuBorderPartName);
+        Assert.That(itemBorder, Is.Not.Null, "в шаблоне пункта нет Border с именем ItemBorder");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(menuBorder.CornerRadius, Is.EqualTo(new CornerRadius(StudioMenuTheme.MenuCornerRadius)),
+                "скругление панели меню должно совпадать с эталоном (6)");
+            Assert.That(menuBorder.Padding, Is.EqualTo(new Thickness(StudioMenuTheme.MenuPadding)),
+                "padding панели меню (4) обязан доезжать до содержимого: рамка отдаёт его через TemplateBinding");
+            Assert.That(itemBorder.CornerRadius, Is.EqualTo(new CornerRadius(StudioMenuTheme.ItemCornerRadius)),
+                "скругление подложки пункта должно совпадать с эталоном (4)");
+            Assert.That(itemPadding, Is.EqualTo(new Thickness(
+                    StudioMenuTheme.ItemPaddingHorizontal + StudioMenuIconColumnGap,
+                    StudioMenuTheme.ItemPaddingVertical,
+                    StudioMenuTheme.ItemPaddingHorizontal,
+                    StudioMenuTheme.ItemPaddingVertical)),
+                "padding пункта: 20 px слева (12 px пункта + 8 px пустая колонка иконки), 6 px по вертикали");
+        });
+
+        // Цвета — те же ключи, что у остальных меню студии (кисти AvalonDock_* пишет
+        // AppSettings.ReapplyDockManagerResources из токенов палитры).
+        string menuText = Segment(ReadTheme(),
+            "<Style x:Key=\"AvalonDock_ThemeMetro_DocumentPaneContextMenuStyle\"",
+            "</Style>");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(menuText, Does.Contain("Value=\"{DynamicResource AvalonDock_Surface}\""),
+                "поверхность меню — Surface палитры");
+            Assert.That(menuText, Does.Contain("Value=\"{DynamicResource AvalonDock_SeparatorStrong}\""),
+                "рамка меню — hairline SeparatorStrong палитры");
+            Assert.That(menuText, Does.Contain("Value=\"{DynamicResource AvalonDock_Foreground}\""),
+                "текст меню — Foreground палитры");
+        });
     }
 
     /// <summary>Значение <see cref="Thickness"/> из сеттера стиля.</summary>

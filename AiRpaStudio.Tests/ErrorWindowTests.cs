@@ -30,7 +30,6 @@ public class ErrorWindowTests
     {
         @"AiRpaStudio\Views\ActivityCreatorView.xaml.cs",
         @"AiRpaStudio\Views\ProjectCreatorView.xaml.cs",
-        @"AiRpaStudio\Views\VsProjectOpenView.xaml.cs",
         @"AiRpaStudio\Views\VsTemplateProjectCreatorView.xaml.cs"
     };
 

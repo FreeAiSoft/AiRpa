@@ -303,7 +303,9 @@ namespace RPA.Helpers
             {
                 _errorBanners.Clear();
                 _pendingErrors.Clear();
-                docGroup.Children.Clear();
+                // Панель документов чистит явный шаг закрытия проекта (MainView.CloseAllDocumentTabs),
+                // а не bulk-очистка: Children.Clear() выбрасывал вкладки, не сняв их содержимое из
+                // логического дерева менеджера и не подняв Closed.
                 syncWFControlsDelegate(null);
             }
             else if (e.Action == NotifyCollectionChangedAction.Move)
@@ -404,6 +406,17 @@ namespace RPA.Helpers
             });
 
             doc?.Close();
+        }
+
+        /// <summary>
+        /// Сбрасывает состояние вкладок, привязанное к проекту (баннеры и ожидающие ошибки загрузки),
+        /// при закрытии проекта: иначе ошибки прошлого проекта всплывали бы на вкладках нового.
+        /// Сами вкладки закрывает явный шаг закрытия проекта (<c>MainView.CloseAllDocumentTabs</c>).
+        /// </summary>
+        internal void ClearProjectState()
+        {
+            _errorBanners.Clear();
+            _pendingErrors.Clear();
         }
     }
 }

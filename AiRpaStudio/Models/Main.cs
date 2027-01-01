@@ -425,7 +425,9 @@ namespace RPA.Models
 
         public void CmdRemoveDesigner(string loadedFile)
         {
-            CustomWfDesigner.RemoveDesignerByLoadedFile(loadedFile, stashUnsaved: true);
+            // При закрытии проекта буфер не стэшится: правки уже сохраняются на диск или в
+            // per-project буфер (<see cref="CloseProjectCore"/>), «воскрешать» их в общей коллекции нельзя.
+            CustomWfDesigner.RemoveDesignerByLoadedFile(loadedFile, stashUnsaved: !_isClosingProject);
         }
 
         public void CmdSetActiveDesigner(string loadedFile)
@@ -639,7 +641,9 @@ namespace RPA.Models
 
             if (document != null)
             {
-                if (document.IsDirty)
+                // При закрытии проекта буфер не стэшится: судьбой правок уже распорядился диалог
+                // «Сохранить / Сохранить в буфер / Отмена», а закрытие проекта — это выгрузка.
+                if (document.IsDirty && !_isClosingProject)
                 {
                     try
                     {
@@ -866,21 +870,30 @@ namespace RPA.Models
         }
 
         /// <summary>
-        /// Opens a .sln/.csproj file (dialog) and either opens it in VS or loads it into the studio.
+        /// Фильтр диалога «Открыть VS-проект»: те же расширения, что понимает <see cref="IsVsProjectPath"/>.
+        /// </summary>
+        internal const string VsProjectFileFilter =
+            "Visual Studio project (*.sln;*.csproj;*.vbproj)|*.sln;*.csproj;*.vbproj|All files (*.*)|*.*";
+
+        /// <summary>
+        /// Открывает VS-проект (.sln/.csproj) в студии: обычный диалог выбора файла с фильтром по типу
+        /// файлов — как у «Открыть проект» для нативного проекта, без выбора «в VS или в студию».
+        /// Открыть решение в Visual Studio можно из контекстного меню дерева проекта.
         /// </summary>
         public void CmdVsOpenProject()
         {
-            VsProjectOpen model = new VsProjectOpen();
-            MvvmFactory.CreateWindow(model, new VsProjectOpenViewModel(), new VsProjectOpenView(), ViewMode.ShowDialog);
-            if (model.IsLoadIntoStudio)
+            string vsProjectFilePath = IOHelper.GetFilePath(VsProjectFileFilter);
+            if (string.IsNullOrWhiteSpace(vsProjectFilePath))
             {
-                if (!CloseProject())
-                {
-                    return;
-                }
-
-                LoadVsProjectIntoStudio(model.FilePath);
+                return;
             }
+
+            if (!CloseProject())
+            {
+                return;
+            }
+
+            LoadVsProjectIntoStudio(vsProjectFilePath);
         }
 
         /// <summary>
@@ -1219,6 +1232,14 @@ namespace RPA.Models
             _isClosingProject = true;
             try
             {
+                // Явное закрытие всех вкладок панели документов: реакция моделей на Clear() и на
+                // Reset коллекций вкладки не закрывает (вкладка NuGet, безымянные и откреплённые
+                // вкладки оставались, а bulk-очистка панели не поднимала Closed и не снимала контент
+                // из логического дерева менеджера). Закрытие идёт до очистки моделей и без уведомления
+                // их обработчиков, поэтому буферы документов при закрытии проекта не стэшатся:
+                // судьбой правок уже распорядился диалог «Сохранить / Сохранить в буфер / Отмена».
+                (ViewModel?.View as MainView)?.CloseAllDocumentTabs();
+
                 OpenCodeDocuments.Clear();
                 CustomWfDesigner.ClearProject();
             }
@@ -1352,6 +1373,11 @@ namespace RPA.Models
         /// Восстанавливает сохранённые вкладки: открывает документы тем же путём, что и дерево проекта
         /// (<see cref="CmdTryLoadFile"/>), возвращает порядок вкладок дизайнера и активирует сохранённую.
         /// Несуществующие файлы и файлы чужого проекта отбрасывает <see cref="WorkflowSessionState"/>.
+        /// <para>
+        /// Вкладки предыдущего проекта не восстанавливаются: после закрытия проекта его сессия остаётся
+        /// под своим ключом, а здесь читается только сессия открываемого проекта
+        /// (<see cref="WorkflowSessionState.BelongsToProject"/> отсекает fallback с чужим проектом).
+        /// </para>
         /// </summary>
         internal void RestoreSessionState(string projectPath)
         {
@@ -1360,7 +1386,11 @@ namespace RPA.Models
                 string sessionJson;
                 if (!ProjectSessionStore.TryGet(Properties.Settings.Default.ProjectSessions, projectPath, out sessionJson))
                 {
-                    sessionJson = Properties.Settings.Default.DesignerFiles;
+                    // Fallback на одиночную настройку DesignerFiles оставлен только для миграции: в ней
+                    // может лежать сессия предыдущего проекта, и возвращать его вкладки в открытый или
+                    // созданный проект нельзя.
+                    string legacy = Properties.Settings.Default.DesignerFiles;
+                    sessionJson = WorkflowSessionState.BelongsToProject(legacy, projectPath) ? legacy : null;
                 }
 
                 WorkflowSessionState state = WorkflowSessionState.Deserialize(sessionJson, projectPath);

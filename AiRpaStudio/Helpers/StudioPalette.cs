@@ -40,6 +40,14 @@ namespace RPA.Helpers
         public const string TabActiveToken = "TabActive";
         public const string SeparatorToken = "Separator";
         public const string SeparatorStrongToken = "SeparatorStrong";
+
+        /// <summary>
+        /// Линия-разделитель внутри меню. Отдельный токен, потому что в эталоне (<c>Безымянный2.png</c>)
+        /// линия меню заметно светлее обычного hairline между зонами: <c>#757575</c> против
+        /// <c>Separator</c> = <c>#373737</c>. До этого токена линию рисовал чужой шаблон (делитель
+        /// MaterialDesign ровно того же цвета), поэтому цвет не был виден в палитре.
+        /// </summary>
+        public const string MenuSeparatorToken = "MenuSeparator";
         public const string ForegroundToken = "Foreground";
         public const string ForegroundMutedToken = "ForegroundMuted";
         public const string CloseHoverBackgroundToken = "CloseHoverBackground";
@@ -86,6 +94,7 @@ namespace RPA.Helpers
             TabActiveToken,
             SeparatorToken,
             SeparatorStrongToken,
+            MenuSeparatorToken,
             ForegroundToken,
             ForegroundMutedToken,
             CloseHoverBackgroundToken,
@@ -178,6 +187,7 @@ namespace RPA.Helpers
             tabActive: Rgb(0x3A, 0x3B, 0x3E),
             separator: Rgb(0x37, 0x37, 0x37),
             separatorStrong: Rgb(0x48, 0x48, 0x4F),
+            menuSeparator: Rgb(0x75, 0x75, 0x75),
             foreground: Rgb(0xF1, 0xF1, 0xF1),
             foregroundMuted: Rgb(0x9D, 0xA0, 0xA6),
             closeHoverBackground: Rgb(0xE8, 0x11, 0x23),
@@ -200,6 +210,7 @@ namespace RPA.Helpers
             tabActive: Rgb(0xFF, 0xFF, 0xFF),
             separator: Rgb(0xE4, 0xE4, 0xE4),
             separatorStrong: Rgb(0xCF, 0xCF, 0xCF),
+            menuSeparator: Rgb(0xE0, 0xE0, 0xE0),
             foreground: Rgb(0x1F, 0x1F, 0x1F),
             foregroundMuted: Rgb(0x5F, 0x63, 0x68),
             closeHoverBackground: Rgb(0xE8, 0x11, 0x23),
@@ -333,6 +344,7 @@ namespace RPA.Helpers
             Color tabActive,
             Color separator,
             Color separatorStrong,
+            Color menuSeparator,
             Color foreground,
             Color foregroundMuted,
             Color closeHoverBackground,
@@ -355,6 +367,7 @@ namespace RPA.Helpers
                 [StudioPalette.TabActiveToken] = tabActive,
                 [StudioPalette.SeparatorToken] = separator,
                 [StudioPalette.SeparatorStrongToken] = separatorStrong,
+                [StudioPalette.MenuSeparatorToken] = menuSeparator,
                 [StudioPalette.ForegroundToken] = foreground,
                 [StudioPalette.ForegroundMutedToken] = foregroundMuted,
                 [StudioPalette.CloseHoverBackgroundToken] = closeHoverBackground,
@@ -398,6 +411,12 @@ namespace RPA.Helpers
 
         /// <summary>Усиленный hairline: внешняя граница плавающего окна, hover ресайзера.</summary>
         public Color SeparatorStrong => Get(StudioPalette.SeparatorStrongToken);
+
+        /// <summary>
+        /// Линия-разделитель меню: светлее <see cref="Separator"/> (эталон — <c>#757575</c> в тёмной теме).
+        /// Именно этой кистью рисуется линия разделителя в меню студии, а не <c>Separator</c>.
+        /// </summary>
+        public Color MenuSeparator => Get(StudioPalette.MenuSeparatorToken);
 
         /// <summary>Основной текст.</summary>
         public Color Foreground => Get(StudioPalette.ForegroundToken);

@@ -131,7 +131,7 @@ else
 }
 $wd.Load($activity)
 $modelService = $wd.Context.Services.GetService([System.Activities.Presentation.Services.ModelService])
-[System.Activities.Presentation.View.Selection]::SelectOnly($wd.Context, $modelService.Root)
+# Выбор корня отложен до первого прохода темы: в студии строки свойств строятся уже после него.
 $inspector = $wd.PropertyInspectorView
 
 $window = New-Object System.Windows.Window
@@ -231,7 +231,11 @@ if ($DumpTree)
     Walk $inspector 0
 }
 
-# 3) Темизация панели боевым помощником студии (дважды — как Attach по LayoutUpdated).
+# 3) Темизация панели боевым помощником студии — ДО того, как построены строки свойств: именно так это
+#    происходит в студии при загрузке документа. Строки появляются позже (выбор активности), и их доводит
+#    повторный проход по LayoutUpdated (Attach). Если подписка потеряна, у строк не будет пера сетки —
+#    это и есть регресс «в тёмной теме сетки нет, после смены темы появляется». Поэтому повторное
+#    применение здесь вручную НЕ выполняется: скрипт проверяет именно автоматический путь.
 $helperType = $asm.GetType('RPA.Helpers.PropertyWindowStyleHelper')
 $helper = [System.Activator]::CreateInstance($helperType, $true)
 $setStyles = $helperType.GetMethod(
@@ -245,8 +249,11 @@ if ($null -eq $setStyles) { throw 'PropertyWindowStyleHelper.SetPropertyStyles(U
 $setStyles.Invoke($helper, @($inspector, $dark))
 Pump 8
 $window.UpdateLayout()
-$setStyles.Invoke($helper, @($inspector, $dark))
-Pump 4
+
+# Выбор корня строит строки свойств (категории, значения) — уже после первого прохода темы. Дальше
+# панель никто не темизирует вручную: перо сетки строкам обязан поставить проход по LayoutUpdated.
+[System.Activities.Presentation.View.Selection]::SelectOnly($wd.Context, $modelService.Root)
+Pump 24
 $window.UpdateLayout()
 
 # 4) Рендер и подсчёт пикселей.
@@ -302,7 +309,138 @@ foreach ($header in $headers)
 $window.Close()
 $app.Shutdown()
 
+# 6) Сетка строк: её рисует сам WF — PropertyPanel.OnRender пером OutlineBrush (верх/низ/право строки
+# и вертикальный разделитель колонок «имя свойства / значение»). В шаблоне WF перо берёт ключ
+# PaneBrushKey, который студия перевела на Surface (плита панели — один цвет), поэтому студия ставит
+# перу Separator локально (PropertyWindowStyleHelper.ApplyRowOutlines).
+$script:rowPanels = New-Object 'System.Collections.Generic.List[object]'
+function Find-RowPanels($element)
+{
+    if ($null -eq $element) { return }
+    if ($element.GetType().Name -eq 'PropertyPanel') { $script:rowPanels.Add($element) }
+    if ($element -isnot [System.Windows.Media.Visual]) { return }
+    $count = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($element)
+    for ($i = 0; $i -lt $count; $i++)
+    {
+        Find-RowPanels ([System.Windows.Media.VisualTreeHelper]::GetChild($element, $i))
+    }
+}
+Find-RowPanels $inspector
+
+$outlined = 0
+foreach ($panel in $script:rowPanels)
+{
+    $brush = $panel.GetType().GetProperty('OutlineBrush').GetValue($panel, $null)
+    if ($null -ne $brush -and $brush -is [System.Windows.Media.SolidColorBrush])
+    {
+        $color = $brush.Color
+        if ($color.R -eq 0x37 -and $color.G -eq 0x37 -and $color.B -eq 0x37) { $outlined++ }
+    }
+}
+Write-Host ("строк свойств (PropertyPanel): {0}, из них с пером сетки Separator: {1}" -f $script:rowPanels.Count, $outlined)
+
+$divider = 0
+foreach ($panel in $script:rowPanels)
+{
+    $panelDivider = $panel.GetType().GetProperty('LastChildWidth').GetValue($panel, $null)
+    if ($panelDivider -gt $divider) { $divider = $panelDivider }
+}
+Write-Host ("ширина колонки значений (LastChildWidth): {0}" -f $divider)
+
+# Горизонтальные линии — строки рендера, где Separator занимает больше половины ширины; вертикальные —
+# столбцы, где он занимает высоту строк (разделитель колонок и правое ребро строки).
+$hLines = 0
+for ($y = 0; $y -lt $image.Height; $y++)
+{
+    $count = 0
+    for ($x = 0; $x -lt $image.Width; $x++)
+    {
+        $pixel = $image.GetPixel($x, $y)
+        if ($pixel.R -eq 0x37 -and $pixel.G -eq 0x37 -and $pixel.B -eq 0x37) { $count++ }
+    }
+    if ($count -gt ($image.Width / 2)) { $hLines++ }
+}
+$vLines = 0
+for ($x = 0; $x -lt $image.Width; $x++)
+{
+    $count = 0
+    for ($y = 0; $y -lt $image.Height; $y++)
+    {
+        $pixel = $image.GetPixel($x, $y)
+        if ($pixel.R -eq 0x37 -and $pixel.G -eq 0x37 -and $pixel.B -eq 0x37) { $count++ }
+    }
+    if ($count -gt ($hLines + 8)) { $vLines++ }
+}
+Write-Host ("линий сетки в рендере: горизонтальных {0}, вертикальных {1}" -f $hLines, $vLines)
+$image.Dispose()
+
+
+# 7) Жёлоб слева от строк свойств: полоса должна быть цвета полосы заголовка док-панели AvalonDock
+# (Dock.PanelHeader), а не сливаться с плитой. В шаблоне WF это Rectangle в колонке 0 сетки CategoryList.
+$gutterBrush = $null
+$script:categoryList = $null
+function Find-CategoryList($element)
+{
+    if ($null -eq $element) { return }
+    if ($element -is [System.Windows.FrameworkElement] -and $element.Name -eq '_categoryList') { $script:categoryList = $element }
+    if ($element -isnot [System.Windows.Media.Visual]) { return }
+    $count = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($element)
+    for ($i = 0; $i -lt $count; $i++)
+    {
+        Find-CategoryList ([System.Windows.Media.VisualTreeHelper]::GetChild($element, $i))
+    }
+}
+Find-CategoryList $inspector
+if ($null -ne $script:categoryList)
+{
+    for ($i = 0; $i -lt [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($script:categoryList); $i++)
+    {
+        $child = [System.Windows.Media.VisualTreeHelper]::GetChild($script:categoryList, $i)
+        if ($child -is [System.Windows.Controls.Grid])
+        {
+            foreach ($r in $child.Children)
+            {
+                if ($r -is [System.Windows.Shapes.Rectangle] -and [System.Windows.Controls.Grid]::GetColumn($r) -eq 0)
+                {
+                    $gutterBrush = $r.Fill
+                }
+            }
+            break
+        }
+    }
+}
+$header = $dark.DockPanelHeader
+$gutterOk = $false
+if ($gutterBrush -is [System.Windows.Media.SolidColorBrush])
+{
+    $c = $gutterBrush.Color
+    $gutterOk = ($c.R -eq $header.R -and $c.G -eq $header.G -and $c.B -eq $header.B)
+    Write-Host ("жёлоб (колонка 0 списка категорий): #{0:X2}{1:X2}{2:X2}, ожидался Dock.PanelHeader #{3:X2}{4:X2}{5:X2}" -f $c.R, $c.G, $c.B, $header.R, $header.G, $header.B)
+}
+else
+{
+    Write-Host 'жёлоб не найден в сетке списка категорий'
+}
 if ($surfaceAlt -ne 0)
 {
     throw ("в панели «Свойства активности» остались пиксели SurfaceAlt: {0} — см. {1}" -f $surfaceAlt, $png)
+}
+
+# Сетка строк: перо сетки обязано быть у каждой строки свойств, а в рендере — быть и горизонтальные
+# линии (между строками), и вертикальная (разделитель колонок «имя свойства / значение»).
+if ($script:rowPanels.Count -eq 0)
+{
+    throw 'в инспекторе не нашлось ни одной строки свойств (PropertyPanel) — проверьте, что выбран корень'
+}
+if ($outlined -ne $script:rowPanels.Count)
+{
+    throw ("строкам свойств не поставлено перо сетки: {0} из {1} — см. {2}" -f $outlined, $script:rowPanels.Count, $png)
+}
+if ($hLines -lt $script:rowPanels.Count -or $vLines -lt 1)
+{
+    throw ("сетка строк пропала: горизонтальных линий {0}, вертикальных {1} — см. {2}" -f $hLines, $vLines, $png)
+}
+if (-not $gutterOk)
+{
+    throw ("жёлоб слева от строк свойств не в цвете полосы заголовка док-панели: см. {0}" -f $png)
 }

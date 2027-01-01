@@ -867,10 +867,10 @@
         Меню списка открытых документов (шеврон в шапке панели документов).
         Раньше меню и его пункты рисовали неявные стили MaterialDesign из App.xaml: у пункта
         Padding="24,0,24,0", поэтому между кромкой меню и названием документа оставалась широкая
-        пустая полоса. Теперь у меню своя рамка 1 px и нулевой паддинг, а отступ подписи задаёт
-        Padding пункта — 9 px: ровно 10 px от внешней кромки меню до начала текста (1 px рамки + 9 px).
-        Иконка документа в пункте не рисуется: колонка иконки шаблона MaterialDesign и была вторым
-        источником пустого места, а IconSource у документов студии не задан.
+        пустая полоса. Теперь геометрия — эталон студии (StudioMenuTheme, замеры снимка контекстного
+        меню WF-дизайнера): скругление панели 6, padding панели 4, скругление подложки пункта 4,
+        padding пункта 20/6 (= 12 px пункта + 8 px пустой колонки иконки), hover AvalonDock_Hover,
+        недоступный пункт — AvalonDock_ForegroundMuted. До текста 1 + 4 + 20 = 25 px, с 1 px свисания глифа — 26 px, как на эталоне.
     -->
     <Style x:Key="AvalonDock_ThemeMetro_DocumentPaneContextMenuStyle"
            TargetType="{x:Type avalonDockControls:ContextMenuEx}">
@@ -882,9 +882,9 @@
                 Value="{DynamicResource AvalonDock_SeparatorStrong}" />
         <Setter Property="BorderThickness"
                 Value="1" />
-        <!--  Нулевой паддинг меню: весь отступ слева задаёт пункт (см. цифру 10 px выше).  -->
+        <!--  Padding панели 4 — как у эталонного меню студии (StudioMenuTheme.MenuPadding).  -->
         <Setter Property="Padding"
-                Value="0" />
+                Value="4" />
         <Setter Property="FontFamily"
                 Value="{DynamicResource Studio.FontFamily}" />
         <Setter Property="SnapsToDevicePixels"
@@ -896,7 +896,8 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}"
+                            CornerRadius="6"
                             SnapsToDevicePixels="True">
                         <StackPanel IsItemsHost="True"
                                     KeyboardNavigation.DirectionalNavigation="Cycle" />
@@ -908,9 +909,9 @@
 
     <Style x:Key="AvalonDock_ThemeMetro_DocumentPaneMenuItemStyle"
            TargetType="{x:Type avalonDockControls:MenuItemEx}">
-        <!--  10 px от внешней кромки меню: 1 px рамки меню + 9 px отступа пункта.  -->
+        <!--  20 px слева = 12 px padding эталонного пункта + 8 px пустой колонки иконки (иконки у пункта нет); 6 px — шаг пунктов эталона.  -->
         <Setter Property="Padding"
-                Value="9,4,12,4" />
+                Value="20,6,12,6" />
         <Setter Property="Foreground"
                 Value="{DynamicResource AvalonDock_Foreground}" />
         <Setter Property="FontFamily"
@@ -927,6 +928,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:MenuItemEx}">
                     <Border x:Name="ItemBorder"
+                            CornerRadius="4"
                             Background="Transparent"
                             SnapsToDevicePixels="True">
                         <ContentPresenter Margin="{TemplateBinding Padding}"

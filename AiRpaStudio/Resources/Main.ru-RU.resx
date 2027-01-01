@@ -253,14 +253,8 @@
   <data name="lang_cm_build_msbuild" xml:space="preserve">
     <value>Собрать (MSBuild)</value>
   </data>
-  <data name="lang_load_into_studio" xml:space="preserve">
-    <value>Загрузить в студию</value>
-  </data>
   <data name="lang_create_vs_template_title" xml:space="preserve">
     <value>Создание WF-библиотеки активностей</value>
-  </data>
-  <data name="lang_open_vs_project_title" xml:space="preserve">
-    <value>Открытие проекта Visual Studio</value>
   </data>
   <data name="lang_vs_project_created" xml:space="preserve">
     <value>Проект создан</value>
@@ -287,9 +281,6 @@
     <value>Папка {0} не пуста. Проект можно создать только в пустой папке.</value>
   </data>
 
-  <data name="lang_msg_specify_project_file" xml:space="preserve">
-    <value>Укажите файл проекта (.sln или .csproj).</value>
-  </data>
   <data name="lang_msg_specify_path" xml:space="preserve">
     <value>Укажите путь к файлу проекта.</value>
   </data>

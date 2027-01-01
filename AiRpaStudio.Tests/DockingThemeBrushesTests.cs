@@ -358,6 +358,31 @@ public class DockingThemeBrushesTests
     }
 
 
+    /// <summary>
+    /// Этап 7 плана «единый стиль меню»: контекстные меню панелей (<c>DockingManager.DocumentContextMenu</c>
+    /// и <c>AnchorableContextMenu</c>) ставятся на эталон студии, а не остаются на неявных стилях
+    /// MaterialDesign. Делает это тот же проход, что и кисти докинга —
+    /// <see cref="AppSettings.ReapplyDockManagerResources"/> (старт, смена темы, новые плавающие окна).
+    /// </summary>
+    [Test]
+    public void AppSettings_DockContextMenusGoThroughStudioMenuTheme()
+    {
+        string source = File.ReadAllText(
+            Path.Combine(FindRepositoryRoot(), "AiRpaStudio", "Models", "AppSettings.cs"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(source, Does.Contain("ApplyDockManagerMenuTheme(theme);"),
+                "ReapplyDockManagerResources обязан ставить меню панелей на эталон студии");
+            Assert.That(source, Does.Contain("StudioMenuTheme.Apply(_dockManager.DocumentContextMenu, palette);"),
+                "меню панели документов должно идти через StudioMenuTheme.Apply");
+            Assert.That(source, Does.Contain("StudioMenuTheme.Apply(_dockManager.AnchorableContextMenu, palette);"),
+                "меню панели инструментов должно идти через StudioMenuTheme.Apply");
+            Assert.That(source, Does.Contain("StudioPalette.For(theme)"),
+                "палитра меню панелей берётся из активной темы студии");
+        });
+    }
+
     private static string FindRepositoryRoot()
     {
         DirectoryInfo directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);

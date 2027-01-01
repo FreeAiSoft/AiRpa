@@ -247,6 +247,28 @@ public class StudioBrushesTests
         Assert.That(ColorOf(target, StudioBrushes.OverlayStrokeKey), Is.EqualTo(StudioPalette.Dark.SeparatorStrong));
     }
 
+    [Test]
+    public void Apply_MenuSeparatorAlias_ComesFromPalette()
+    {
+        var dark = new ResourceDictionary();
+
+        StudioBrushes.ApplyPalette(dark, StudioPalette.For(StudioTheme.Dark));
+
+        // Алиас нужен XAML-шаблонам меню: линия разделителя меню светлее обычного hairline зон.
+        Assert.That(ColorOf(dark, StudioBrushes.MenuSeparatorKey), Is.EqualTo(Color.FromRgb(0x75, 0x75, 0x75)));
+        Assert.That(ColorOf(dark, StudioBrushes.MenuSeparatorKey), Is.Not.EqualTo(ColorOf(dark, StudioBrushes.SeparatorKey)),
+            "Studio.MenuSeparator — отдельный алиас, а не Studio.Separator");
+
+        var light = new ResourceDictionary();
+
+        StudioBrushes.ApplyPalette(light, StudioPalette.For(StudioTheme.Light));
+
+        Assert.That(ColorOf(light, StudioBrushes.MenuSeparatorKey), Is.EqualTo(StudioPalette.Light.MenuSeparator),
+            "алиас следует за палитрой при смене темы");
+        Assert.That(ColorOf(light, StudioBrushes.MenuSeparatorKey), Is.Not.EqualTo(ColorOf(light, StudioBrushes.SeparatorKey)));
+    }
+
+
     private static Color ColorOf(ResourceDictionary target, object key)
     {
         Assert.That(target.Contains(key), Is.True, $"не заполнена кисть {key}");

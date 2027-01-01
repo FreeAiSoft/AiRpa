@@ -129,7 +129,7 @@ namespace RPA.Helpers
                 ["ContextMenuTextSelectedBrush"] = StudioPalette.ForegroundToken,
                 ["ContextMenuTextDisabledBrush"] = StudioPalette.ForegroundMutedToken,
                 ["ContextMenuItemHoverBorderBrush"] = StudioPalette.SeparatorStrongToken,
-                ["ContextMenuSeparatorBrush"] = StudioPalette.SeparatorToken,
+                ["ContextMenuSeparatorBrush"] = StudioPalette.MenuSeparatorToken,
 
                 // Таблицы WF (DynamicArgumentDesigner, ArgumentDesigner, VariableDesigner, ImportDesigner,
                 // TypeCollectionDesigner и прочие): их стили baseDataRowStyle/baseDataCellStyle и

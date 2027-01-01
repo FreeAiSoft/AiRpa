@@ -253,14 +253,8 @@
   <data name="lang_cm_build_msbuild" xml:space="preserve">
     <value>Build (MSBuild)</value>
   </data>
-  <data name="lang_load_into_studio" xml:space="preserve">
-    <value>Load into studio</value>
-  </data>
   <data name="lang_create_vs_template_title" xml:space="preserve">
     <value>Create WF Activity Library</value>
-  </data>
-  <data name="lang_open_vs_project_title" xml:space="preserve">
-    <value>Open Visual Studio Project</value>
   </data>
   <data name="lang_vs_project_created" xml:space="preserve">
     <value>Project created</value>
@@ -287,9 +281,6 @@
     <value>Folder {0} is not empty. A project can only be created in an empty folder.</value>
   </data>
 
-  <data name="lang_msg_specify_project_file" xml:space="preserve">
-    <value>Specify a project file (.sln or .csproj).</value>
-  </data>
   <data name="lang_msg_specify_path" xml:space="preserve">
     <value>Specify the project file path.</value>
   </data>

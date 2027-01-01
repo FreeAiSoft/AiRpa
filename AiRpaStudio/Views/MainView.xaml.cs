@@ -343,8 +343,49 @@ namespace RPA.Views
             }
         }
 
+        /// <summary>Стиль «Недавних проектов», объявленный в XAML: эталонную базу ему подставляет код.</summary>
+        private Style recentProjectsDeclaredStyle;
+
+        /// <summary>
+        /// Верхнее меню на эталонном стиле студии (Menu_Style_Unification_Plan.md, этап 4): выпадающая
+        /// панель и её пункты — как у контекстного меню WF-дизайнера, шапки полосы (Файл / Настройки /
+        /// Инструменты) сохраняют свои XAML-шаблоны.
+        /// <para>
+        /// «Недавние проекты» наполняются привязкой и объявляют свой контейнерный стиль, поэтому его
+        /// база (<see cref="StudioMenuTheme.MenuItemStyle"/>) подставляется здесь: <c>BasedOn</c> не
+        /// принимает <c>{DynamicResource …}</c>, а на каждой смене темы обёртка собирается заново —
+        /// иначе пункты остались бы на кистях прежней палитры.
+        /// </para>
+        /// </summary>
+        private void ApplyMainMenuTheme()
+        {
+            StudioThemeColors palette = StudioPalette.Active ?? StudioPalette.Dark;
+
+            if (RecentProjectsMenuItem != null)
+            {
+                if (recentProjectsDeclaredStyle == null)
+                {
+                    recentProjectsDeclaredStyle = RecentProjectsMenuItem.ItemContainerStyle;
+                }
+
+                Style rebased = StudioMenuTheme.Rebase(recentProjectsDeclaredStyle, palette);
+                if (rebased != null)
+                {
+                    RecentProjectsMenuItem.ItemContainerStyle = rebased;
+                }
+            }
+
+            StudioMenuTheme.ApplyBar(MainMenu, palette);
+        }
+
         private void ReapplyWorkflowControlThemes()
         {
+            ApplyMainMenuTheme();
+
+            // Дерево проекта: шесть его контекстных меню — ресурсы контрола, поэтому тему ставит сам
+            // контрол (Menu_Style_Unification_Plan.md, этап 5); смена темы обязана пересобрать и их.
+            projectManagerControl?.ApplyMenuTheme();
+
             _wfToolbox?.ApplyTheme();
 
             // Поверхность каждого открытого дизайнера (F-04): ключи палитры + дефолтные цвета WF,
@@ -1240,6 +1281,7 @@ namespace RPA.Views
         private void MainView_Loaded(object sender, RoutedEventArgs e)
         {
             ApplyMaximizeMargin();
+            ApplyMainMenuTheme();
             // Создаём панели и готовим раскладку ДО создания DocGroupHelper: он фиксирует ссылку на
             // docGroup, а docGroup окончательно определяется при десериализации/построении раскладки.
             EnsureShellInitialized();
@@ -1282,6 +1324,108 @@ namespace RPA.Views
 
             return DocumentTabsCloseCoordinator.PathOf(
                 DocumentTabsCloseCoordinator.FindActive(docGroup.Children.OfType<LayoutDocument>()));
+        }
+
+        /// <summary>
+        /// Явное закрытие <b>всех</b> вкладок панели документов — шаг закрытия проекта
+        /// (<c>Main.CloseProjectCore</c>). Раньше вкладки «закрывались» как побочный эффект реакции
+        /// моделей на очистку коллекций (<c>OpenCodeDocuments.Clear()</c>, <c>WorkflowDesigners.Clear()</c>
+        /// → <c>DocGroupHelper</c> делал <c>docGroup.Children.Clear()</c>): вкладки редактора кода/XAML
+        /// закрывались только по совпадению типа содержимого, панель NuGet, безымянные вкладки и
+        /// откреплённые окна оставались, а bulk-очистка не снимала вкладки штатным путём.
+        /// <para>
+        /// Здесь вкладки закрываются по одной (<see cref="LayoutDocument.Close()"/>), предварительно
+        /// отписываясь от обработчиков студии: закрытие проекта — это выгрузка, а не «пользователь закрыл
+        /// вкладку», поэтому модель не должна получать <c>Closed</c> и стэшить буферы документов.
+        /// </para>
+        /// </summary>
+        internal void CloseAllDocumentTabs()
+        {
+            tabsCloseCoordinator?.Reset();
+
+            List<LayoutDocument> paneDocuments = docGroup?.Children.OfType<LayoutDocument>().ToList()
+                                                 ?? new List<LayoutDocument>();
+
+            // Вкладки вне панели документов (откреплённые окна) координатор не видит — закрываем их сами.
+            List<LayoutDocument> layoutDocuments = dockManager?.Layout?.Descendents()
+                                                       .OfType<LayoutDocument>()
+                                                       .ToList()
+                                                   ?? new List<LayoutDocument>();
+
+            foreach (LayoutDocument document in layoutDocuments.Where(d => !paneDocuments.Contains(d)).ToList())
+            {
+                DetachStudioTabHandlers(document);
+                document.Close();
+            }
+
+            IReadOnlyList<LayoutDocument> remaining = tabsCloseCoordinator != null
+                ? tabsCloseCoordinator.CloseAll(DetachStudioTabHandlers)
+                : ClosePaneDocumentsWithoutCoordinator(paneDocuments);
+
+            foreach (LayoutDocument document in remaining)
+            {
+                Log.Write($"WARNING: вкладка {document?.Title} не закрылась при закрытии проекта — снимаем из панели документов принудительно.");
+                document?.Close();
+                (document?.Parent as ILayoutContainer)?.RemoveChild(document);
+            }
+
+            // Состояние вкладок, привязанное к проекту (баннеры и ожидающие ошибки загрузки),
+            // уезжает вместе с проектом.
+            docGroupHelper?.ClearProjectState();
+
+            int left = docGroup?.Children.OfType<LayoutDocument>().Count() ?? 0;
+            if (left > 0)
+            {
+                Log.Write($"WARNING: после закрытия проекта в панели документов осталось вкладок: {left}.");
+            }
+        }
+
+        /// <summary>Закрытие вкладок панели, когда координатор ещё не создан (окно не загружено).</summary>
+        private static IReadOnlyList<LayoutDocument> ClosePaneDocumentsWithoutCoordinator(IEnumerable<LayoutDocument> documents)
+        {
+            List<LayoutDocument> remaining = new List<LayoutDocument>();
+            foreach (LayoutDocument document in documents.ToList())
+            {
+                document.Close();
+                if (document.Parent != null)
+                {
+                    remaining.Add(document);
+                }
+            }
+
+            return remaining;
+        }
+
+        /// <summary>
+        /// Снимает студийные обработчики вкладки перед её закрытием при закрытии проекта: иначе
+        /// <c>Closed</c> уходит в модель (<c>CmdRemoveDesigner</c>/<c>CmdCloseCodeDocument</c>) и
+        /// стэшит буфер только что выгруженного документа.
+        /// </summary>
+        private void DetachStudioTabHandlers(LayoutDocument document)
+        {
+            if (document == null)
+            {
+                return;
+            }
+
+            if (DocumentTabsCloseCoordinator.IsCodeTab(document))
+            {
+                DetachCodeTabHandlers(document);
+                return;
+            }
+
+            if (document.ContentId == NuGetContentId)
+            {
+                document.Closed -= NuGetDocument_Closed;
+                if (ReferenceEquals(nuGetContent, document))
+                {
+                    nuGetContent = null;
+                }
+
+                return;
+            }
+
+            docGroupHelper?.DetachDesignerTabHandlers(document);
         }
 
         private void OpenCodeDocuments_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)

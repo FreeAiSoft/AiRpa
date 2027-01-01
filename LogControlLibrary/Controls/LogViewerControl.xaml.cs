@@ -4,6 +4,8 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using LogControlLibrary.Models;
@@ -104,6 +106,13 @@ namespace LogControlLibrary.Controls
             }
 
             DataContext = ViewModel;
+            BindMenuDataContext();
+
+            // Правый клик по полю панели (ячейка строки, поиск, «Макс. записей»): меню наше, но штатные
+            // команды TextBox (Копировать/Вырезать/Вставить/Выделить всё) доступны только полю с фокусом,
+            // а правый клик фокуса не переносит — без этого все пункты меню неактивны (серые).
+            AddHandler(FrameworkElement.ContextMenuOpeningEvent, new ContextMenuEventHandler(OnTextContextMenuOpening));
+
             Loaded += OnLoaded;
         }
 
@@ -294,6 +303,116 @@ namespace LogControlLibrary.Controls
         }
 
         /// <summary>
+        /// Правый клик по полю панели переносит фокус в это поле и ставит каретку в точку клика (если
+        /// пользователь не выделял текст).
+        /// <para>
+        /// Зачем: команды <c>ApplicationCommands</c> («Вырезать», «Копировать», «Вставить», «Выделить всё»)
+        /// у <see cref="TextBox"/> доступны только полю с клавиатурным фокусом, а правый клик в WPF фокуса
+        /// не переносит — без этого меню открывалось целиком серым (все пункты <c>IsEnabled = false</c>).
+        /// Текст выделения не сбрасывается: правый клик по выделенному слову обязан работать с ним.
+        /// </para>
+        /// </summary>
+        private void OnTextContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            TextBox field = FindField(e.OriginalSource as DependencyObject);
+            if (field == null)
+            {
+                return;
+            }
+
+            // Agent.Toolkit.Wpf подменяет меню полей своим (см. EnsureStudioMenu) — возвращаем наше.
+            EnsureStudioMenu(field);
+
+            if (field.IsKeyboardFocusWithin)
+            {
+                return;
+            }
+
+            field.Focus();
+
+            // Каретка — в точку клика, но только когда ничего не выделено: иначе выделение теряется.
+            if (field.SelectionLength == 0)
+            {
+                Point point = Mouse.GetPosition(field);
+                if (point.X >= 0d && point.Y >= 0d && point.X <= field.ActualWidth && point.Y <= field.ActualHeight)
+                {
+                    int index = field.GetCharacterIndexFromPoint(point, true);
+                    if (index >= 0)
+                    {
+                        field.CaretIndex = index;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Возвращает полю меню панели как ЛОКАЛЬНОЕ значение (<c>ContextMenuProperty</c> через
+        /// <c>SetValue</c>), а не сеттером стиля.
+        /// <para>
+        /// Зачем: <c>Agent.Toolkit.Wpf</c> (класс <c>TextBoxContextMenuTheme</c>) вешает обработчик класса
+        /// на <c>TextBoxBase.ContextMenuOpeningEvent</c> и делает так: если
+        /// <c>ReadLocalValue(FrameworkElement.ContextMenuProperty)</c> равно <c>UnsetValue</c>, полю
+        /// назначается СВОЁ меню — три пункта «Вырезать/Копировать/Вставить» на палитре тулкита
+        /// (<c>Theme.Panel</c> #252526, <c>Theme.Border</c> #3F3F46). Сеттер стиля
+        /// (<c>LogCellTextBoxStyle</c>/<c>LogInputTextBoxStyle</c>) локального значения НЕ создаёт, поэтому
+        /// меню панели затиралось при каждом правом клике. Обработчик класса вызывается раньше
+        /// экземплярного, так что здесь меню ставится ещё раз — уже перед самым показом.
+        /// </para>
+        /// </summary>
+        private void EnsureStudioMenu(TextBox field)
+        {
+            string key = field.IsReadOnly ? "LogCellContextMenu" : "LogTextContextMenu";
+            if (!(TryFindResource(key) is ContextMenu menu))
+            {
+                return;
+            }
+
+            if (ReferenceEquals(field.ReadLocalValue(FrameworkElement.ContextMenuProperty), menu))
+            {
+                return;
+            }
+
+            field.ContextMenu = menu;
+        }
+
+        /// <summary>Ближайшее текстовое поле вверх по визуальному дереву (меню открывают ячейки и поля панели).</summary>
+        private static TextBox FindField(DependencyObject element)
+        {
+            // OriginalSource — не обязательно Visual (например, Run внутри TextBlock), а
+            // VisualTreeHelper.GetParent для такого элемента бросает исключение.
+            for (DependencyObject current = element;
+                 current != null;
+                 current = current is Visual ? VisualTreeHelper.GetParent(current) : null)
+            {
+                if (current is TextBox field)
+                {
+                    return field;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Отдаёт меню ячеек DataContext панели (ViewModel).
+        /// <para>
+        /// Меню объявлено ресурсом и живёт в popup вне визуального дерева панели, поэтому DataContext
+        /// сам в него не приходит (та же причина, что у попапа настроек в SettingsButton_Click): без
+        /// явной привязки пункт «Копировать всё» не находит команду ViewModel. Само меню — на эталоне
+        /// меню студии (план Menu_Style_Unification_Plan.md): рамка Surface + hairline SeparatorStrong,
+        /// скругление 6, padding 4, пункт 12/6, подсветка Hover, недоступный пункт ForegroundMuted,
+        /// линия разделителя — токен MenuSeparator.
+        /// </para>
+        /// </summary>
+        private void BindMenuDataContext()
+        {
+            if (TryFindResource("LogCellContextMenu") is ContextMenu menu)
+            {
+                menu.SetBinding(FrameworkElement.DataContextProperty, new Binding(nameof(ViewModel)) { Source = this });
+            }
+        }
+
+        /// <summary>
         /// Обработчик нажатия кнопки настроек
         /// </summary>
         /// <param name="sender">Источник события</param>
@@ -455,6 +574,18 @@ namespace LogControlLibrary.Controls
             
             return null;
         }
+
+        /// <summary>
+        /// Отдаёт меню ячеек DataContext панели (ViewModel).
+        /// <para>
+        /// Меню объявлено ресурсом и живёт в popup вне визуального дерева панели, поэтому DataContext
+        /// сам в него не приходит (та же причина, что у попапа настроек в SettingsButton_Click): без
+        /// явной привязки пункт «Копировать всё» не находит команду ViewModel. Само меню — на эталоне
+        /// меню студии (план Menu_Style_Unification_Plan.md): рамка Surface + hairline SeparatorStrong,
+        /// скругление 6, padding 4, пункт 12/6, подсветка Hover, недоступный пункт ForegroundMuted,
+        /// линия разделителя — токен MenuSeparator.
+        /// </para>
+        /// </summary>
 
         #endregion
     }

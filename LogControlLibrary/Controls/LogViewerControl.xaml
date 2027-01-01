@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="LogControlLibrary.Controls.LogViewerControl"
+<UserControl x:Class="LogControlLibrary.Controls.LogViewerControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -175,6 +175,200 @@
             <Setter Property="Margin" Value="5,2"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+
+        <!-- ================================================================================
+             Контекстные меню панели — на эталоне меню студии: контекстное меню WF-дизайнера
+             (AiRpaStudio\Helpers\StudioMenuTheme.cs; план Menu_Style_Unification_Plan.md, §1.2).
+
+             Зачем свои стили: у ячейки строки и у поля ввода WPF показывает СВОЁ меню — его строит
+             TextBoxBase, когда ContextMenu не задан. Рисуют его шаблоны MaterialDesign2 из App.xaml
+             (светлая плашка с тенью, подсветка от Foreground), поэтому на тёмной плите панели меню
+             выглядело чужим.
+
+             Панель живёт в сторонней сборке и не ссылается на RPA.Helpers, поэтому эталон
+             продублирован в XAML на ключах Studio.* (как меню панелей AvalonDock): геометрия — те же
+             числа, что у констант StudioMenuTheme (4 — padding панели, 6 — скругление панели,
+             12/6 — padding пункта, 4 — скругление подложки пункта, 24 — отступ колонки жестов),
+             цвета — только токены палитры (Surface, SeparatorStrong, Hover, Foreground,
+             ForegroundMuted, MenuSeparator). Совпадение чисел с эталоном стережёт
+             LogPanelMenuThemeTests.MenuGeometry_MatchesStudioMenuTheme.
+             ================================================================================ -->
+
+        <!-- Рамка меню: поверхность Surface, hairline SeparatorStrong, скругление 6, padding 4.
+             Тень выключена: она даёт светлый прямоугольник поверх тёмной темы. -->
+        <Style x:Key="LogMenuContextMenuStyle" TargetType="ContextMenu">
+            <Setter Property="Background" Value="{DynamicResource Studio.Surface}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Studio.SeparatorStrong}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HasDropShadow" Value="False"/>
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <!-- Своя панель пунктов: без IsItemsHost ItemsPresenter не рисует пункты вовсе
+                         (панель пришла бы из неявного стиля MaterialDesign). -->
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical" IsItemsHost="True"/>
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border x:Name="StudioContextMenuBorder"
+                                Background="{DynamicResource Studio.Surface}"
+                                BorderBrush="{DynamicResource Studio.SeparatorStrong}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="4"
+                                SnapsToDevicePixels="True">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Пункт меню: Grid эталона из четырёх колонок (иконка | заголовок | жест | шеврон подменю;
+             четвёртая колонка пуста — пункты панели плоские, подменю у них нет), padding 12/6,
+             подложка со скруглением 4, наведение и клавиатурная подсветка — Studio.Hover,
+             недоступный пункт — приглушённый текст Studio.ForegroundMuted (не прозрачность).
+             Свой шаблон обязателен: в шаблонах MaterialDesign/Aero2 подсветка строится от Foreground,
+             и в тёмной теме наведение давало светлую накладку с белыми буквами. -->
+        <Style x:Key="LogMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6,12,6"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="StudioMenuItemBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <ContentPresenter Grid.Column="0"
+                                                  ContentSource="Icon"
+                                                  Margin="0,0,8,0"
+                                                  VerticalAlignment="Center"/>
+
+                                <ContentPresenter Grid.Column="1"
+                                                  ContentSource="Header"
+                                                  RecognizesAccessKey="True"
+                                                  HorizontalAlignment="Left"
+                                                  VerticalAlignment="Center"/>
+
+                                <!-- Колонка жестов: место зарезервировано (Margin 24), заголовок не сдвигается
+                                     у пунктов без жеста — как у пунктов WF-меню. -->
+                                <ContentPresenter Grid.Column="2"
+                                                  ContentSource="InputGestureText"
+                                                  Margin="24,0,0,0"
+                                                  HorizontalAlignment="Right"
+                                                  VerticalAlignment="Center"
+                                                  TextElement.Foreground="{DynamicResource Studio.ForegroundMuted}"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="StudioMenuItemBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource Studio.Hover}"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="StudioMenuItemBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource Studio.Hover}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource Studio.ForegroundMuted}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Разделитель меню: линия 1 px со сдвигом 4/4 токеном MenuSeparator — он светлее обычных
+             волосяных линий панели. Кисть задана прямо в шаблоне: локальный Background от чужого
+             шаблона (MaterialDesign отдаёт разделителям меню свою линию) её не перекрасит. -->
+        <Style x:Key="LogMenuSeparatorStyle" TargetType="Separator">
+            <Setter Property="Background" Value="{DynamicResource Studio.MenuSeparator}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Background="{DynamicResource Studio.MenuSeparator}"
+                                Height="1"
+                                Margin="0,4,0,4"
+                                SnapsToDevicePixels="True"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Меню ячейки строки лога. Стиль пункта задан КАЖДОМУ пункту явно: ItemContainerStyle с
+             TargetType=MenuItem роняет открытие меню на разделителе (Separator — свой контейнер).
+             Штатные команды TextBox нацелены на поле, где открыли меню (CommandTarget=PlacementTarget):
+             команда обязана работать с выделением именно этой ячейки — независимо от того, где фокус. -->
+        <ContextMenu x:Key="LogCellContextMenu" Style="{StaticResource LogMenuContextMenuStyle}">
+            <MenuItem Style="{StaticResource LogMenuItemStyle}"
+                      Header="Копировать"
+                      InputGestureText="Ctrl+C"
+                      Command="ApplicationCommands.Copy"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Style="{StaticResource LogMenuItemStyle}"
+                      Header="Выделить всё"
+                      InputGestureText="Ctrl+A"
+                      Command="ApplicationCommands.SelectAll"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <Separator Style="{StaticResource LogMenuSeparatorStyle}"/>
+            <MenuItem Style="{StaticResource LogMenuItemStyle}"
+                      Header="Копировать всё"
+                      Command="{Binding CopyAllLogsCommand}"/>
+        </ContextMenu>
+
+        <!-- Меню полей ввода панели (поиск, «Макс. записей» в настройках): штатные команды TextBox.
+             У полей только для чтения «Вырезать»/«Вставить» WPF сам сделает недоступными — это и есть
+             эталонное состояние «приглушённый текст» (Studio.ForegroundMuted). -->
+        <ContextMenu x:Key="LogTextContextMenu" Style="{StaticResource LogMenuContextMenuStyle}">
+            <MenuItem Style="{StaticResource LogMenuItemStyle}"
+                      Header="Вырезать"
+                      InputGestureText="Ctrl+X"
+                      Command="ApplicationCommands.Cut"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Style="{StaticResource LogMenuItemStyle}"
+                      Header="Копировать"
+                      InputGestureText="Ctrl+C"
+                      Command="ApplicationCommands.Copy"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Style="{StaticResource LogMenuItemStyle}"
+                      Header="Вставить"
+                      InputGestureText="Ctrl+V"
+                      Command="ApplicationCommands.Paste"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <Separator Style="{StaticResource LogMenuSeparatorStyle}"/>
+            <MenuItem Style="{StaticResource LogMenuItemStyle}"
+                      Header="Выделить всё"
+                      InputGestureText="Ctrl+A"
+                      Command="ApplicationCommands.SelectAll"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+        </ContextMenu>
+
         
         <!-- Стиль для элементов лога -->
         <Style TargetType="ListViewItem" x:Key="LogEntryItemStyle">
@@ -260,6 +454,9 @@
             <Setter Property="Padding" Value="0"/>
             <Setter Property="IsReadOnly" Value="True"/>
             <Setter Property="IsTabStop" Value="False"/>
+            <!-- Своё меню вместо системного: без него TextBoxBase строит меню на шаблоне
+                 MaterialDesign (светлая плашка с тенью). -->
+            <Setter Property="ContextMenu" Value="{StaticResource LogCellContextMenu}"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="SelectionBrush" Value="{DynamicResource Studio.Selected}"/>
             <Setter Property="FontFamily" Value="{DynamicResource Studio.FontFamily}"/>
@@ -297,9 +494,11 @@
             <Setter Property="ClickMode" Value="Press"/>
         </Style>
 
-        <!-- Пункт выпадающего списка фильтра по виду лога -->
+        <!-- Пункт выпадающего списка фильтра по виду лога. Геометрия — как у пункта меню студии
+             (padding 12/6, подложка со скруглением 4): список фильтра стоит в одной панели с меню
+             ячеек и не должен выглядеть плотнее. -->
         <Style x:Key="LogComboBoxItemStyle" TargetType="ComboBoxItem">
-            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Padding" Value="12,6"/>
             <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
@@ -307,7 +506,7 @@
                     <ControlTemplate TargetType="ComboBoxItem">
                         <Border x:Name="ItemBorder"
                                 Background="Transparent"
-                                CornerRadius="0"
+                                CornerRadius="4"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
                         </Border>
@@ -402,7 +601,8 @@
                                 <Border Background="{DynamicResource Studio.Surface}"
                                         BorderBrush="{DynamicResource Studio.SeparatorStrong}"
                                         BorderThickness="1"
-                                        CornerRadius="0"
+                                        CornerRadius="6"
+                                        Padding="4"
                                         MinWidth="{TemplateBinding ActualWidth}"
                                         MaxHeight="{TemplateBinding MaxDropDownHeight}">
                                     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
@@ -431,6 +631,8 @@
             <Setter Property="Background" Value="{DynamicResource Studio.Surface}"/>
             <Setter Property="Foreground" Value="{DynamicResource Studio.Foreground}"/>
             <Setter Property="CaretBrush" Value="{DynamicResource Studio.Foreground}"/>
+            <!-- Своё меню (Вырезать/Копировать/Вставить/Выделить всё) вместо системного. -->
+            <Setter Property="ContextMenu" Value="{StaticResource LogTextContextMenu}"/>
             <Setter Property="SelectionBrush" Value="{DynamicResource Studio.Selected}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Studio.Separator}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -696,7 +898,7 @@
                                                VerticalAlignment="Center"
                                                Margin="0,0,10,0"
                                                MinWidth="80"/>
-                                    <TextBox Text="{Binding MaxDisplayedEntries, UpdateSourceTrigger=PropertyChanged}"
+                                    <TextBox ContextMenu="{StaticResource LogTextContextMenu}" Text="{Binding MaxDisplayedEntries, UpdateSourceTrigger=PropertyChanged}"
                                              Style="{StaticResource LogInputTextBoxStyle}"
                                              Width="80"
                                              Height="25"
@@ -770,7 +972,7 @@
                     <Separator Margin="10,0"/>
                     
                     <!-- Поиск -->
-                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource LogInputTextBoxStyle}"
+                    <TextBox ContextMenu="{StaticResource LogTextContextMenu}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource LogInputTextBoxStyle}"
                              Width="150" Height="25" VerticalAlignment="Center"
                              ToolTip="Поиск по тексту сообщений"
                              FontFamily="{DynamicResource Studio.FontFamily}"/>
@@ -800,7 +1002,7 @@
                         </GridViewColumn.Header>
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBox Text="{Binding Timestamp, Converter={StaticResource DateTimeToStringConverter}}"
+                                <TextBox ContextMenu="{StaticResource LogCellContextMenu}" Text="{Binding Timestamp, Converter={StaticResource DateTimeToStringConverter}}"
                                          Style="{StaticResource LogCellTextBoxStyle}"/>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
@@ -814,7 +1016,7 @@
                         </GridViewColumn.Header>
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBox Text="{Binding Level}"
+                                <TextBox ContextMenu="{StaticResource LogCellContextMenu}" Text="{Binding Level}"
                                          FontWeight="Bold">
                                     <TextBox.Style>
                                         <Style TargetType="TextBox" BasedOn="{StaticResource LogCellTextBoxStyle}">
@@ -857,7 +1059,7 @@
                         </GridViewColumn.Width>
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBox Text="{Binding Message}"
+                                <TextBox ContextMenu="{StaticResource LogCellContextMenu}" Text="{Binding Message}"
                                          Style="{StaticResource LogCellTextBoxStyle}"
                                          TextWrapping="Wrap"
                                          Margin="2,0"/>

@@ -87,7 +87,7 @@ namespace RPA.Helpers
         {
             // Контекстные меню живут в popup и в проходы по дереву дизайнера не попадают: общий проход
             // подключается здесь — на старте приложения и на каждой смене темы (идемпотентно).
-            WfContextMenuTheme.Hook();
+            StudioMenuTheme.Hook();
 
             // Окна диалогов WF (редактор выражений, редактор аргументов) создаёт сам WF внутри
             // WorkflowElementDialog.Show — ссылки на окно до показа нет, поэтому ловится Loaded окна.
@@ -102,6 +102,11 @@ namespace RPA.Helpers
             // Связанные кисти словаря WF: смена темы = новое значение источников (без обхода дерева).
             // Вызывается и при старте, и на каждой смене темы — до заполнения словаря приложения.
             WfColorResourcesOverride.ApplyPalette(palette);
+
+            // Эталонные стили пункта и разделителя меню — в ресурсы приложения (ключи
+            // Studio.MenuItemStyle / Studio.MenuSeparatorStyle): по ним панели, у которых свой
+            // XAML-шаблон (верхнее меню, «Недавние проекты»), строят стили через BasedOn.
+            StudioMenuTheme.PublishResources(palette);
 
             ResourceDictionary theme = GetOrCreatePaletteDictionary(target);
             theme.Clear();
@@ -272,7 +277,9 @@ namespace RPA.Helpers
             Add(values, "ContextMenuTextSelectedBrush", colors.Foreground);
             Add(values, "ContextMenuTextDisabledBrush", colors.ForegroundMuted);
             Add(values, "ContextMenuItemHoverBorderBrush", colors.SeparatorStrong);
-            Add(values, "ContextMenuSeparatorBrush", colors.Separator);
+            // Линия разделителя меню — отдельный токен MenuSeparator: в эталоне она светлее прочих
+            // волосяных линий (см. StudioPalette.MenuSeparator).
+            Add(values, "ContextMenuSeparatorBrush", colors.MenuSeparator);
 
             // Инспектор свойств: ключи отдаёт сам WF (публичные свойства WorkflowDesignerColors).
             Add(values, WorkflowDesignerColors.PropertyInspectorTextBrushKey, colors.Foreground);
@@ -400,11 +407,11 @@ namespace RPA.Helpers
             }
 
             // Кисти, шаблон меню, панель пунктов и стиль контейнера пункта — в одной точке
-            // (WfContextMenuTheme): локальных Background/Foreground на чужом шаблоне недостаточно.
+            // (StudioMenuTheme): локальных Background/Foreground на чужом шаблоне недостаточно.
             // Меню живёт в popup и в проходы темы по дереву дизайнера не попадает, а подсветку, углы и
             // тень рисует чужой шаблон (MaterialDesign/Aero2), причём подсветка строится от Foreground —
             // в тёмной теме это светлая накладка под белыми буквами.
-            WfContextMenuTheme.Apply(menu, palette);
+            StudioMenuTheme.Apply(menu, palette);
         }
 
         private static MenuItem CreateMenuItem(string header, ICommand command)

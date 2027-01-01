@@ -21,8 +21,8 @@ namespace AiRpaStudio.Tests;
 /// </para>
 /// <para>
 /// Дополнительно страж держит главную страницу русской справки `ru\index.md`: она обязана
-/// существовать и ссылаться на каждый документ-фичу в `ru/`, а список ссылок обязан совпадать
-/// с фактическим набором `.md` в `ru/` (без потерянных и без битых ссылок).
+/// существовать и ссылаться на каждый документ-фичу в `ru/`; рабочие планы и разборы дефектов
+/// (`DevOnlyRuDocs`) справкой не считаются, а любая ссылка обязана вести на существующий `.md`.
 /// </para>
 /// </summary>
 [TestFixture]
@@ -39,6 +39,19 @@ public class DocsLocaleGuardTests
     {
         "Workflow_Agent_Contract.md",
         "Designer_Variable_ContextMenu_Principles.md"
+    };
+
+    /// <summary>
+    /// Рабочие документы внутри <c>ru/</c>, которые не являются разделами пользовательской справки:
+    /// планы работ и разборы дефектов. Главная страница справки на них не ссылается и ссылаться не обязана,
+    /// поэтому правило «индекс ссылается на каждый .md в ru/» их не требует — иначе страж требовал бы
+    /// заводить пункт справки под каждый рабочий план.
+    /// </summary>
+    private static readonly string[] DevOnlyRuDocs =
+    {
+        "agenttoolkit-integration-plan.md",
+        "loose-xaml-root-property-bug.md",
+        "nuget-legacy-reference-regression-plan.md"
     };
 
     [Test]
@@ -103,11 +116,18 @@ public class DocsLocaleGuardTests
 
         string content = File.ReadAllText(main);
 
-        string[] featureDocs = Directory
+        // Все .md в ru/ кроме главной: по этому набору ловится и битая ссылка.
+        string[] allRuDocs = Directory
             .GetFiles(ru, "*.md", SearchOption.TopDirectoryOnly)
             .Where(f => !string.Equals(IOPath.GetFileName(f), RuMainPage, StringComparison.OrdinalIgnoreCase))
             .Select(f => IOPath.GetFileName(f))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        // Документы-фичи: рабочие планы и разборы дефектов (DevOnlyRuDocs) разделами справки не являются,
+        // ссылки из главной страницы страж с них не требует.
+        string[] featureDocs = allRuDocs
+            .Where(f => !DevOnlyRuDocs.Contains(f, StringComparer.OrdinalIgnoreCase))
             .ToArray();
 
         Assert.That(featureDocs, Is.Not.Empty,
@@ -121,7 +141,7 @@ public class DocsLocaleGuardTests
             + Environment.NewLine + string.Join(Environment.NewLine, missing));
 
         var broken = referenced
-            .Where(f => !featureDocs.Contains(f, StringComparer.OrdinalIgnoreCase))
+            .Where(f => !allRuDocs.Contains(f, StringComparer.OrdinalIgnoreCase))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .ToList();
         Assert.That(broken, Is.Empty,

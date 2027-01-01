@@ -60,6 +60,11 @@ namespace ICSharpCode.AvalonEdit.CodeCompletion
 			toolTip.PlacementTarget = this;
 			toolTip.Placement = PlacementMode.Right;
 			toolTip.Closed += toolTip_Closed;
+			// Подсказка описания символа - тоже отдельное окно: цвета читаются по системным ключам, которые
+			// приложение подменяет своими кистями (студия: Info → поверхность, InfoText → основной текст).
+			toolTip.SetResourceReference(BackgroundProperty, SystemColors.InfoBrushKey);
+			toolTip.SetResourceReference(ForegroundProperty, SystemColors.InfoTextBrushKey);
+			toolTip.SetResourceReference(BorderBrushProperty, SystemColors.WindowFrameBrushKey);
 
 			AttachEvents();
 		}

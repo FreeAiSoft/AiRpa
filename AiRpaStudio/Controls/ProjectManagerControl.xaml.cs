@@ -26,9 +26,62 @@ namespace RPA.Controls
     /// </summary>
     public partial class ProjectManagerControl : UserControl
     {
+        /// <summary>
+        /// Ключи шести контекстных меню дерева проекта, объявленных в <c>ProjectManagerControl.xaml</c>:
+        /// редактор имени, корень нативного проекта (project.json), файл, папка, VS-проект (.sln) и его
+        /// основной файл (.csproj). Один список — и для применения темы, и для стража «все меню дерева на
+        /// едином стиле студии» (Menu_Style_Unification_Plan.md, этап 5).
+        /// </summary>
+        internal static readonly string[] ContextMenuKeys =
+        {
+            "TextBoxContextMenu",
+            "ProjectContext",
+            "ProjectFileContext",
+            "ProjectFolderContext",
+            "VsProjectContext",
+            "VsProjectRootContext"
+        };
+
         public ProjectManagerControl()
         {
             InitializeComponent();
+
+            // Меню дерева — ресурсы контрола, то есть один и тот же экземпляр на все узлы. Без явного
+            // применения они остаются на чужих неявных стилях (MaterialDesign2.Defaults / Aero2): в
+            // тёмной теме это белая панель. Общий проход (StudioMenuTheme.Hook) их не трогает — он
+            // ограничен поверхностью дизайнера, поэтому тему ставит сам владелец меню.
+            Loaded += ProjectManagerControl_Loaded;
+        }
+
+        private void ProjectManagerControl_Loaded(object sender, RoutedEventArgs e)
+        {
+            ApplyMenuTheme();
+        }
+
+        /// <summary>
+        /// Ставит все шесть меню дерева проекта на единый стиль студии (<see cref="StudioMenuTheme.Apply"/>):
+        /// поверхность <c>Surface</c>, hairline <c>SeparatorStrong</c>, радиус 6, padding 4, пункт 12/6,
+        /// hover <c>Hover</c>, недоступный пункт <c>ForegroundMuted</c>, линия разделителя <c>MenuSeparator</c> —
+        /// как у контекстного меню WF-дизайнера (эталон).
+        /// <para>
+        /// Вызывается на загрузке контрола и на каждой смене темы
+        /// (<see cref="Views.MainView.ReapplyWorkflowControlThemes"/>): шаблоны кэшируются по палитре,
+        /// поэтому повторный вызов лишь переставляет ссылки, а не пересобирает дерево.
+        /// </para>
+        /// </summary>
+        internal void ApplyMenuTheme()
+        {
+            StudioThemeColors palette = StudioPalette.Active ?? StudioPalette.Dark;
+
+            foreach (string key in ContextMenuKeys)
+            {
+                // TryFindResource, а не FindResource: меню — часть разметки, и её переименование не
+                // должно ронять загрузку панели дерева.
+                if (TryFindResource(key) is ContextMenu menu)
+                {
+                    StudioMenuTheme.Apply(menu, palette);
+                }
+            }
         }
 
         public ObservableCollection<FSNode> ItemsSource

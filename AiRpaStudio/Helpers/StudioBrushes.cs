@@ -52,6 +52,13 @@ namespace RPA.Helpers
         public const string SelectedKey = "Studio.Selected";
         public const string SeparatorKey = "Studio.Separator";
         public const string SeparatorStrongKey = "Studio.SeparatorStrong";
+        /// <summary>
+        /// Линия-разделитель меню (#757575 в тёмной теме). Отдельный ключ, потому что линия меню
+        /// светлее обычного hairline <see cref="SeparatorKey"/> (#373737); нужен XAML-шаблонам меню
+        /// (верхнее меню, меню панелей AvalonDock), если разделитель красится из разметки.
+        /// </summary>
+        public const string MenuSeparatorKey = "Studio.MenuSeparator";
+
         public const string ForegroundKey = "Studio.Foreground";
         public const string ForegroundMutedKey = "Studio.ForegroundMuted";
         public const string CloseHoverBackgroundKey = "Studio.CloseHoverBackground";
@@ -108,6 +115,7 @@ namespace RPA.Helpers
             SelectedKey,
             SeparatorKey,
             SeparatorStrongKey,
+            MenuSeparatorKey,
             ForegroundKey,
             ForegroundMutedKey,
             CloseHoverBackgroundKey,
@@ -226,6 +234,8 @@ namespace RPA.Helpers
             Set(target, SelectedKey, palette.Selected);
             Set(target, SeparatorKey, palette.Separator);
             Set(target, SeparatorStrongKey, palette.SeparatorStrong);
+            // Линия разделителя меню — свой токен: в эталоне она светлее обычного hairline зон.
+            Set(target, MenuSeparatorKey, palette.MenuSeparator);
             Set(target, ForegroundKey, palette.Foreground);
             Set(target, ForegroundMutedKey, palette.ForegroundMuted);
             Set(target, CloseHoverBackgroundKey, palette.CloseHoverBackground);

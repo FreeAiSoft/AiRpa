@@ -98,6 +98,30 @@
   (XSHD перекрашивается по именам цветов `<Color name="…">`, поэтому один файл подсветки работает в обеих
   темах). В `Resources\Highlighting\Xaml.xshd` зашитых цветов быть не должно.
   Стражи: `AiRpaStudio.Tests\StudioEditorThemeTests.cs`.
+- Попап IntelliSense (список подсказок и подсказка описания редакторов выражений) — это **отдельное окно**
+  (`ICSharpCode.AvalonEdit.CodeCompletion.CompletionWindow` в форке `AvalonEdit\`), поэтому проходы темы по
+  дереву студии до него не доходят: свои цвета он читает сам — по системным ключам, которые студия
+  подменяет кистями палитры (`StudioBrushes.ApplySystemBrushes`): `SystemColors.WindowBrushKey` →
+  `Surface`, `WindowTextBrushKey` → `Foreground`, `HighlightBrushKey` → `Selected`, `InfoBrushKey`/
+  `InfoTextBrushKey` → `SurfaceAlt`/`Foreground`, `ActiveBorderBrushKey` → `SeparatorStrong` (рамка окна),
+  `WindowFrameBrushKey` → рамка подсказки описания. Шрифт попапа — `{DynamicResource Studio.CodeFontFamily}`,
+  фон окна и рамка ставятся в `CompletionWindowBase` через `SetResourceReference`, поэтому смена темы
+  подхватывается без перезапуска. Регресс, ради которого это сделано: в тёмной теме список подсказок был
+  белым (клиент окна и прозрачная панель `CompletionList`) с палитровыми буквами — «светлая панель с
+  белыми буквами». Зашитых цветов в шаблоне попапа быть не должно (только ключи темы). Стражи:
+  `AiRpaStudio.Tests\StudioCompletionThemeTests.cs` (живое окно подсказок + стражи по исходникам форка).
+  Отдельно про Roslyn-редактор выражений (`RoslynExpressionEditorInstance2`): RoslynPad сразу после
+  создания окна подсказок присваивает ему `Background` из своего `CompletionBackground` (по умолчанию
+  светлый `#F0F0F0`) — локальное значение перекрывает ключ темы, и в тёмной теме вокруг списка оставалась
+  светлая полоса рамки окна (~7 px). Поэтому фон попапа задаёт студия:
+  `StudioEditorTheme.ApplyCompletionBackground(this)` в `SetSettings()` (токен `StudioPalette.Surface`).
+- Светлая полоса **над** списком подсказок при запуске из-под отладчика Visual Studio - это **не студия**:
+  отладочный XAML-инструментарий VS (`Microsoft.VisualStudio.DesignTools.WpfTap`, окно
+  `...Adorners.AdornerWindow`, exstyle `0x08080000`) рисует свой адорнер поверх попапа. Проверено снимком
+  экрана: `RenderTargetBitmap` самого `CompletionWindow` полностью тёмный, а белая полоса 6 px совпадает по
+  координатам с адорнером (он на 6 px уже попапа и лежит выше в Z-порядке); без отладчика (Ctrl+F5 или запуск
+  `AiRpaStudio.exe` из проводника) полосы нет. Если полосу видно и без VS - искать не в попапе: снять пиксели
+  экрана через `BitBlt` и перечислить окна в Z-порядке (`EnumWindows`).
 - Инспектор свойств WF: `PropertyWindowStyleHelper.SetPropertyStyles` сливает словарь палитры в ресурсы
   самого инспектора (его шаблоны читают собственные `TextBrushKey`/`BackgroundBrushKey`/`FontFamilyKey`)
   и подписывается на `LayoutUpdated` (`Attach` + отпечаток дерева): WF пересоздаёт строки свойств, и новые
@@ -107,6 +131,11 @@
   а в изолированные ресурсы плавающих окон / Ctrl+Tab / оверлея их прокидывает
   `AvalonDock\Themes\ThemeBrushBridge.cs` (вызывается из их `UpdateThemeResources`).
   `AvalonDock_ThemeMetro_BaseColor1..7` — только legacy-алиасы, в шаблонах темы не используются.
+  Контекстные меню панелей (`DockingManager.DocumentContextMenu` / `AnchorableContextMenu`) ставит на
+  эталон единого стиля меню тот же `AppSettings.ReapplyDockManagerResources`
+  (`ApplyDockManagerMenuTheme` → `StudioMenuTheme.Apply`): пункты у них статические, меняется только
+  оформление. Список документов из шапки панели (`ContextMenuEx`) — привязан к данным и остаётся на
+  собственных шаблонах темы.
   Тесты: `AiRpaStudio.Tests\DockingThemeBrushesTests.cs`, `AvalonDockThemeBridgeTests.cs`,
   `ThemeXamlTests.cs` (регекс-стражи по `AvalonDock.Themes.Metro\Theme.xaml` + полный разбор XAML).
   Полоса вкладок документов (P-08): состояния рисует `Border x:Name="TabBorder"` в шаблоне контейнера
@@ -177,8 +206,8 @@
   `Grid #ExpandedHeader`) и жёлоб (13 px) заголовка категории и подложку (`Rectangle` ~349 px) за строками
   свойств; на `SurfaceAlt` они выглядели светлее плиты панели. Сами строки тёмные не из-за этого ключа:
   их плиту ставит `PropertyWindowStyleHelper.ApplyValueEditors` (`expander.Background = Surface`, у WF
-  по умолчанию белый) — этот сеттер не удалять. Вместе с полосами исчезают и швы 1 px между строками
-  (это была та же подложка) — так и задумано: панель однотонная, разделители строк не рисуются.
+  по умолчанию белый) — этот сеттер не удалять. Сетку строк (горизонтальные линии между строками и
+  вертикальный разделитель колонок «имя свойства / значение») рисует сам WF — см. следующий пункт.
   Границу блока категории возвращает `PropertyWindowStyleHelper.ApplyCategoryHairlines`: в
   `Grid #ExpandedHeader` добавляется `Rectangle` 1 px (`Fill = Separator`, `Bottom`, `IsHitTestVisible =
   false`, `Name = HairlineName` «StudioHairline»); проход идемпотентен (повторное применение и смена темы
@@ -192,6 +221,44 @@
   (`Pane == Surface`), `WfThemeTests.PropertyHelper_CategoryHeaderGetsHairline`,
   `.PropertyHelper_CategoryHairline_IsIdempotentAndFollowsTheme`,
   `.PropertyHelper_CategoryHairline_DoesNotChangeTreeSignature`.
+- Сетка строк панели «Свойства активности» (правка по замечанию «в контроле WF свойств активности
+  потеряна сетка»). Линии рисует сам WF: `PropertyPanel.OnRender`
+  (`System.Activities.Presentation.Internal.PropertyEditing.PropertyPanel`) пером `OutlineBrush`
+  (толщина `OutlineThickness` = 1) — верх/низ/право строки и вертикальный разделитель на
+  `RenderSize.Width - LastChildWidth`, то есть граница колонок «имя свойства / значение»; в шаблонах WF
+  (`stylescore.propertycontainer`, `stylescore.subpropertyeditor`) это перо берёт ключ `PaneBrushKey`.
+  После перевода `PaneBrushKey` на `Surface` (пункт выше) перо совпало с плитой панели и сетка пропала
+  (по умолчанию в WF это `SystemColors.ControlColor`, отличный от белой плиты, — поэтому в VS линии
+  видны). Ключ не возвращаем: им же покрашены полоса имени типа, полоса заголовка категории и жёлоб.
+  Вместо этого `PropertyWindowStyleHelper.ApplyRowOutlines` ставит `OutlineBrush` локально каждой панели
+  строки — `Separator`, как у остальных волосяных линий студии (локальное значение перекрывает
+  `DynamicResource` шаблона). Тип панели внутренний, поэтому берётся по имени из сборки WF
+  (`WorkflowDesignerColors`), а DP — полем `OutlineBrushProperty`. Проход идемпотентен и не меняет
+  отпечаток `ComputeSignature` (`PropertyPanel` — `Panel`, а не `Control`). Волосяная линия под
+  заголовком категории при этом остаётся: она нужна свёрнутым категориям, где строк нет вовсе. Стражи:
+  `WfThemeTests.PropertyHelper_RowOutlines_RestoreGridWithSeparator`,
+  `.PropertyHelper_RowOutlines_AreIdempotentAndFollowTheme`,
+  `.PropertyHelper_RowOutlines_DoNotChangeTreeSignature`; живой пробник
+  `tools\designer-ui-diagnostics\Inspect-PropertyPanel.ps1` считает строки `PropertyPanel` с пером
+  `Separator` и линии сетки в рендере (горизонтальные и вертикальные) и падает, если сетки нет.
+  Жёлоб слева от строк свойств (колонка 0 сетки `CategoryList #_categoryList`, 13 px, в шаблоне WF залит
+  тем же `PaneBrushKey`) красит `PropertyWindowStyleHelper.ApplyCategoryGutter` — токеном полосы заголовка
+  док-панели AvalonDock (`StudioThemeColors.DockPanelHeader`): в стоке полоса отличается от плиты, а на
+  `Surface` сливалась с ней. `CategoryList` — это `ItemsControl`, а не `Panel`, поэтому ищется по имени
+  среди `FrameworkElement`.
+- **`LayoutUpdated` — ловушка WPF (важно для всех поздних проходов темы).** Два свойства, оба тихо ломают
+  подписку: (1) событие хранит подписчика **слабой** ссылкой (`LayoutEventList.ListItem : WeakReference`,
+  `LayoutManager`), поэтому делегат, созданный голым `element.LayoutUpdated += SomeStaticMethod`, уносит
+  сборщик мусора — подписка исчезает; (2) событие вызывается как `e(null, EventArgs.Empty)`
+  (`LayoutManager.fireLayoutUpdateEvent`), то есть **`sender` всегда null** — обработчик, берущий элемент
+  из `sender`, не работает никогда. Поэтому делегат хранится в объекте наблюдения
+  (`Attachment.LayoutUpdated`), а элемент передаётся замыканием
+  (`(s, a) => OnInspectorLayoutUpdated(propertyInspector, a)`). Симптом до правки: строки свойств,
+  созданные после первого прохода темы (старт студии в тёмной теме), оставались без пера сетки, а после
+  смены темы (полный `SetPropertyStyles`) сетка появлялась. Стражи:
+  `WfThemeTests.Attach_HoldsLayoutUpdatedDelegate`, `.Sources_LayoutUpdatedHandlerUsesClosureInspector`,
+  `PropertyWindowStyleHelper.IsLayoutSubscribed`; порядок в живом пробнике повторяет студию — тема
+  применяется ДО выбора корня, строки доводит автоматический проход по `LayoutUpdated`.
 - Тема — перечисление `Agent.Core.Models.StudioTheme` (`Dark`/`Light`), единственный источник истины.
   Активное значение хранит `StudioPalette.Current` (палитра темы — `StudioPalette.Active`); ставится только
   из `AppSettings.ApplyTheme(StudioTheme)` и **до** пересборки кистей (`StudioPalette.ApplyCurrent`).
@@ -215,11 +282,11 @@
   значению дефолта WF; пользовательские кисти не трогаются. Адаптер ошибки — `Validation.ErrorTemplate`
   с hairline `CloseHoverBackground` (красный только для ошибок). Контекстное меню дизайнера —
   `WfDesignerTheme.CreateEditingContextMenu` (им пользуется `DesignerVariableContextMenuService`).
-  Оформление меню вынесено в `Helpers\WfContextMenuTheme.cs`: меню — **popup**, а не потомок
+  Оформление меню вынесено в `Helpers\StudioMenuTheme.cs`: меню — **popup**, а не потомок
   `DesignerView`, поэтому проход темы по дереву дизайнера до него не доходит ни разу, а локальных
   `Background`/`Foreground` недостаточно — рисует чужой шаблон (`MaterialDesignContextMenu`/
   `MaterialDesignMenuItem` из `App.xaml`, в чистом процессе Aero2), и его подсветка строится от
-  `Foreground` (белые буквы на светлой накладке). `WfContextMenuTheme.Apply` ставит собственные
+  `Foreground` (белые буквы на светлой накладке). `StudioMenuTheme.Apply` ставит собственные
   `Template` меню, `ItemsPanel` и `ItemContainerStyle` пунктов (рамка палитры, `Hover`, `ForegroundMuted`
   для недоступного пункта, `PART_Popup` подменю), а `Hook()` — общий проход по `ContextMenu.OpenedEvent`
   для меню самого дизайнера (по `Loaded` popup-ребёнку обработчик класса не доставляется). Проход
@@ -228,7 +295,7 @@
   `ContextMenuService.ContextMenuOpeningEvent` (`PrepareOpen`): иначе генератор контейнеров падает на
   разделителе, если стиль пунктов ещё чужой (`Стиль, заданный для типа "MenuItem", не может применяться
   к типу "Separator"`), поэтому стиль раздаётся `ItemContainerStyleSelector`, а `Separator` получает
-  свой hairline-стиль. Стражи — `AiRpaStudio.Tests\WfContextMenuThemeTests.cs`.
+  свой hairline-стиль. Стражи — `AiRpaStudio.Tests\StudioMenuThemeTests.cs`.
   Механизм этого меню зафиксирован документально (`dev-docs\Designer_Variable_ContextMenu_Principles.md`):
   правый клик в ячейке `variableDataGrid`/`argumentsDataGrid` открывает меню программно (штатное меню
   завершает правку и закрывает панель), а завершение правки отменяется флагом, взведённым на
@@ -456,6 +523,54 @@
     кнопка светлее выключенной) была признана ошибочной. Стражи — `LogPanelThemeTests.
     Xaml_LevelFilterButtonsAreDarkerWhenChecked`, `..._Hosted_LevelFilterButtonsAreDarkerWhenChecked`,
     `..._Rendered_LevelFilterButtonFillFollowsState`.
+    **Контекстные меню панели** — на эталоне меню студии (план `Menu_Style_Unification_Plan.md`, §1.2;
+    до этого меню в панели не было вовсе: у ячейки строки и у поля ввода WPF показывал СВОЁ меню, которое
+    `TextBoxBase` строит при `ContextMenu == null`, — светлая плашка с тенью из
+    `MaterialDesign2.Defaults.xaml`). Стили в ресурсах `LogViewerControl.xaml`:
+    `LogMenuContextMenuStyle` (`Studio.Surface`, hairline `Studio.SeparatorStrong`, скругление 6,
+    padding 4, `HasDropShadow=False`, своя панель пунктов с `IsItemsHost`), `LogMenuItemStyle`
+    (сетка 4 колонки: иконка с отступом 8, заголовок, жест `Margin 24,0,0,0` цветом
+    `Studio.ForegroundMuted`, padding 12/6, скругление подложки 4, hover и `IsHighlighted` —
+    `Studio.Hover`, недоступный пункт — `Studio.ForegroundMuted`) и `LogMenuSeparatorStyle` (линия 1 px,
+    `Margin 0,4,0,4`, токен `Studio.MenuSeparator`). Меню: `LogCellContextMenu` (ячейки строки —
+    «Копировать» и «Выделить всё» штатными командами `TextBox` с `CommandTarget=PlacementTarget`,
+    разделитель, «Копировать всё» командой панели) и `LogTextContextMenu` (поля ввода —
+    «Вырезать/Копировать/Вставить/Выделить всё»); привязаны сеттерами `ContextMenu` в
+    `LogCellTextBoxStyle`/`LogInputTextBoxStyle`. `ItemContainerStyle` не ставить (стиль пункта задан
+    каждому пункту явно): стиль с `TargetType=MenuItem` роняет открытие меню на разделителе, который
+    является своим контейнером. `DataContext` (команды `ViewModel`) меню получает кодом —
+    `BindMenuDataContext()` в конструкторе (`LogViewerControl.xaml.cs`): меню живёт в popup вне дерева
+    панели. Панель — сторонняя сборка без ссылки на `RPA.Helpers`, поэтому эталон продублирован в XAML
+    на ключах `Studio.*` (как меню AvalonDock), а совпадение чисел с константами `StudioMenuTheme`
+    стережёт `LogPanelMenuThemeTests.MenuGeometry_MatchesStudioMenuTheme`. Стражи —
+    `AiRpaStudio.Tests\LogPanelMenuThemeTests.cs`: исходники (`Xaml_*`,
+    `Sources_CellMenuGetsViewModelForItsCommands`) и живая раскладка (`Hosted_CellMenuIsStudioMenu`,
+    `Hosted_CellMenuFollowsThemeSwitch`, `Hosted_InputFieldsUseStudioMenuWithStandardCommands`).
+    Правый клик переносит фокус в поле (`OnTextContextMenuOpening` в `LogViewerControl.xaml.cs`, подписка
+    на `FrameworkElement.ContextMenuOpeningEvent` в конструкторе, каретка — в точку клика, если ничего не
+    выделено): команды `ApplicationCommands` («Вырезать/Копировать/Вставить/Выделить всё») у `TextBox`
+    доступны только полю с фокусом, а правый клик в WPF фокуса не переносит — без этого меню
+    открывалось целиком серым. Стражи — `LogPanelMenuThemeTests.Sources_RightClickMovesFocusIntoField`,
+    `..._Hosted_SearchFieldRightClickMakesItsMenuItemsAvailable`, `..._Hosted_CellRightClickMakesCopyAvailable`.
+    **Меню панели и AgentToolkit (почему меню выглядело «старым»).** `Agent.Toolkit.Wpf`
+    (`Agent.Toolkit.Wpf.Theming.TextBoxContextMenuTheme.EnsureInstalled()`) вешает обработчик класса на
+    `TextBoxBase.ContextMenuOpeningEvent`: если `ReadLocalValue(FrameworkElement.ContextMenuProperty) ==
+    UnsetValue`, полю назначается СВОЁ меню — три пункта `ApplicationCommands.Cut/Copy/Paste` (без «Выделить всё»
+    и без разделителя) на палитре тулкита (`Theme.Panel` #252526, `Theme.Border` #3F3F46, скругление 2). Сеттер
+    стиля локального значения НЕ создаёт, а в `DataTemplate` ячеек значение атрибута вообще шаблонное (`SharedDp`),
+    поэтому `ReadLocalValue` у ячейки пуст — тулкит затирал меню панели при каждом правом клике, и никакая
+    пересборка/чистка `bin`/`obj` не помогала. Поэтому: (а) у полей тулбара (поиск, «Макс. записей») меню задано
+    атрибутом `ContextMenu="{StaticResource …}"` — это локальное значение; (б) `EnsureStudioMenu(TextBox)` в
+    `LogViewerControl.xaml.cs` возвращает полю наше меню (`LogCellContextMenu` при `IsReadOnly`, иначе
+    `LogTextContextMenu`) перед самым показом: экземплярный обработчик `OnTextContextMenuOpening` вызывается
+    после обработчика класса. Стражи — `LogPanelMenuThemeTests.Xaml_LogFieldsSetTheirMenuAsAttribute`,
+    `..._Hosted_SearchFieldMenuIsLocalValue`, `..._Hosted_CellMenuSurvivesAgentToolkitOverride` (эмулирует
+    подмену: ставит чужое меню локальным значением и поднимает `ContextMenuOpening`),
+    `..._Sources_RightClickRestoresStudioMenuWhenForeignThemeReplacesIt`.
+    Выпадающий список фильтра по виду лога (`LogComboBoxStyle`/`LogComboBoxItemStyle`) — той же геометрии: панель
+    со скруглением 6 и padding 4, пункт 12/6 с подложкой 4 (стражи
+    `LogPanelMenuThemeTests.Xaml_ComboDropdownMatchesStudioMenuGeometry` и `..._Hosted_ComboDropdownMatchesStudioMenuGeometry`).
+
   * Чат (`RPA.Chat`): контрол чата — тулкитовый `AgentChatControl` (AgentToolkit.Wpf), вложенный через
     тонкий адаптер `RPA.Chat\Views\ChatHostView.xaml(.cs)`; цвета читаются по ключам `Theme.*`, которые
     ведёт `AgentThemeManager` (режим `Auto`). Собственные `ChatTheme.Dark.xaml`/`ChatTheme.Light.xaml` и
@@ -521,7 +636,7 @@
   Заголовок полосы берётся из `Title` окна (`RelativeSource AncestorType=Window`), поэтому `ErrorDialog`
   может менять его без DataContext. Тесты: `AiRpaStudio.Tests\StudioTitleBarTests.cs`.
 
-- Диалоги студии («Создать активность», «Создать проект», «Открыть VS-проект», «Из VS-шаблона») задают
+- Диалоги студии («Создать активность», «Создать проект», «Из VS-шаблона») задают
   `Background="{DynamicResource Studio.Surface}"` + `Foreground="{DynamicResource Studio.Foreground}"`,
   внешний отступ 12, кнопку обзора 28px; `Grid.Row` обязан существовать среди `RowDefinition`.
   Базовая тема приложения — `Dark`, а `AppSettings.ApplyMaterialDesignTheme` создаёт тему MaterialDesign
@@ -579,14 +694,21 @@
   * Шеврон панели документов и меню списка открытых документов (P-09): шеврон (`MenuDropDownButton`)
     отступает от правой кромки панели на 3 px (`Margin="0,0,3,0"`), а меню и пункты рисуют **собственные**
     шаблоны темы (`AvalonDock_ThemeMetro_DocumentPaneContextMenuStyle` /
-    `AvalonDock_ThemeMetro_DocumentPaneMenuItemStyle`). Иначе работает неявный `MenuItem` MaterialDesign с
-    `Padding="24,0,24,0"` и колонкой иконки — между кромкой меню и названием документа оставалась широкая
-    пустая полоса. Инвариант: **10 px от внешней кромки меню до начала текста** = 1 px рамки меню +
-    9 px `Padding` пункта (паддинг самого меню — 0). Менять эти два числа можно только вместе.
-    Стражи — `ThemeXamlTests.ThemeXaml_DocumentPaneChevronHasThreePixelRightInset`,
+    `AvalonDock_ThemeMetro_DocumentPaneMenuItemStyle`) геометрии единого стиля меню студии
+    (`StudioMenuTheme`, этап 7 плана `Menu_Style_Unification_Plan.md`): поверхность `AvalonDock_Surface`,
+    hairline `AvalonDock_SeparatorStrong` 1 px, скругление панели 6, `Padding` панели 4 (рамка отдаёт его
+    содержимому через `TemplateBinding`), `Padding` пункта 20/6 (= 12 px пункта + 8 px пустая колонка
+    иконки эталона), скругление подложки пункта 4, hover `AvalonDock_Hover`, недоступный пункт
+    `AvalonDock_ForegroundMuted`. Иначе работает неявный `MenuItem` MaterialDesign с `Padding="24,0,24,0"`
+    и колонкой иконки — между кромкой меню и названием документа оставалась широкая пустая полоса.
+    Инвариант: **25 px от внешней кромки меню до начала текста** = 1 px рамки меню + 4 px `Padding`
+    панели + 20 px `Padding` пункта; с 1 px свисания глифа это те же 26 px, что на снимке эталона.
+    Менять эти числа можно только вместе. Стражи —
+    `ThemeXamlTests.ThemeXaml_DocumentPaneChevronHasThreePixelRightInset`,
     `ThemeXaml_DocumentPaneMenuUsesOwnTemplates`,
-    `ThemeXaml_DocumentPaneMenuTextStartsTenPixelsFromOuterEdge` (сумма сеттеров) и
-    `DocumentPaneMenu_TextStartsTenPixelsFromOuterEdge` (материализация: замер `TransformToAncestor`).
+    `ThemeXaml_DocumentPaneMenuTextStartsAtStudioMenuInset` (сумма сеттеров),
+    `DocumentPaneMenu_TextStartsAtStudioMenuInset` (материализация: замер `TransformToAncestor`) и
+    `DocumentPaneMenu_GeometryMatchesStudioMenu` (сверка с константами `StudioMenuTheme`).
   * Кнопки заголовка док-панели («Положение Окна» — `MenuDropDownButton`, «Скрывать Автоматически» —
     `PART_AutoHidePin`, «Скрыть» — `PART_HidePin`) в шаблоне `AnchorablePaneTitle`
     (`AvalonDock.Themes.Metro\Theme.xaml`): плитка **20×20**, глиф **11×11** (в 1,1 раза крупнее прежних
@@ -737,6 +859,27 @@
   активность переоткрывает из буфера. Стражи: `CloseProjectFlowTests.cs`, `CloseProjectWiringTests.cs`,
   `CloseProjectChangesDialogTests.cs`, `ProjectSessionStoreTests.cs`, `ProjectUnsavedBuffersStoreTests.cs`.
 
+  **Закрытие проекта = выгрузка**: `Main.CloseProjectCore` **явно** закрывает все вкладки панели документов
+  (`MainView.CloseAllDocumentTabs` → `DocumentTabsCloseCoordinator.CloseAll`) **после** `SaveSessionState()`
+  (пока активная вкладка известна) и **до** очистки моделей (`OpenCodeDocuments.Clear()`,
+  `CustomWfDesigner.ClearProject()`). Вкладки закрываются по одной (`LayoutDocument.Close()`) с
+  предварительным снятием студийных обработчиков (`DetachStudioTabHandlers`: `DetachCodeTabHandlers` /
+  `DetachDesignerTabHandlers` / `NuGetDocument_Closed`), поэтому `Closed` не уходит в модель, а буферы
+  документов при закрытии проекта **не стэшатся** (`CmdRemoveDesigner`/`CmdCloseCodeDocument` дополнительно
+  проверяют `_isClosingProject`) — судьбой правок распорядился диалог закрытия. Обход идёт по всей раскладке
+  (`dockManager.Layout.Descendents()`), то есть закрываются и вкладка панели NuGet, и вкладки без файла, и
+  откреплённые окна; незакрывшаяся вкладка снимается из панели принудительно с предупреждением в лог, а
+  `DocGroupHelper.ClearProjectState()` выгружает баннеры ошибок проекта. Запрещено «закрывать» вкладки
+  побочным эффектом очистки коллекций: `docGroup.Children.Clear()` в ветке
+  `NotifyCollectionChangedAction.Reset` (`DocGroupHelper`) выбрасывал вкладки, не подняв `Closed` и не сняв
+  содержимое из логического дерева менеджера (из-за этого вкладки редактора/NuGet/безымянные оставались на
+  экране). Восстановление сессии читает только сессию открываемого проекта: `WorkflowSessionState.Parse`
+  берёт проект **из аргумента** (поле `project` из JSON не авторитетно), `BelongsToProject(json, projectPath)`
+  сравнивает папки проектов, а fallback на одиночную настройку `DesignerFiles` в `Main.RestoreSessionState`
+  применяется, только если сессия принадлежит этому же проекту. Стражи: `DocumentTabsCloseAllTests.cs`,
+  `ProjectCloseTabUnloadTests.cs`, `WorkflowSessionStateTests.cs`.
+
+
 
 
   `DocumentTabPolicyTests.cs`, `DocumentTabsCloseTests.cs`, `DocumentTabsCloseWiringTests.cs`.
@@ -788,7 +931,7 @@
   с полосой `StudioTitleBar` 32 px, скругление — `WindowCorner.Enable`. Точка вызова —
   `WorkflowElementDialogWindow` — его создаёт сам WF внутри `WorkflowElementDialog.Show`, ссылки на окно
   до показа нет. Подключение — `WfDialogWindowTheme.Hook()` (обработчик класса на `Window.Loaded`,
-  вызывается из `WfDesignerTheme.ApplyToApplication` рядом с `WfContextMenuTheme.Hook()`).
+  вызывается из `WfDesignerTheme.ApplyToApplication` рядом с `StudioMenuTheme.Hook()`).
   Раньше тему ставил только `RoslynExpressionEditor.OnEditorLoadedForSize`, поэтому окно аргументов
   (`DynamicArgumentDialog`) оставалось с системным заголовком до первого `ExpressionTextBox`, то есть
   до первого клика по «Create Argument». `Apply` прибавляет высоту полосы к `Height`/`MinHeight`
@@ -855,4 +998,11 @@
 - Стражи: `AiRpaStudio.Tests\ProjectTreeCodeEditorMenuTests.cs` (наличие пунктов и обработчиков, матрица
   правила, делегирование из `ContextMenu_Opened`, загрузка `.csproj`/`.sln` в `CodeDocument`), уникальность
   имён пунктов держит `AiRpaStudio.Tests\VsProjectContextMenuTests.cs`.
+- Пункт верхнего меню «Файл → Открыть → Открыть VS-проект (.sln/.csproj)» (`Main.CmdVsOpenProject`) —
+  обычный диалог выбора файла с фильтром `Main.VsProjectFileFilter` (как «Открыть проект» для нативного
+  проекта: `IOHelper.GetFilePath`) и загрузка выбранного файла в студию. Окна с выбором «открыть в VS
+  или загрузить в студию» больше нет (`Views\VsProjectOpenView.xaml`, `ViewModels\VsProjectOpenViewModel.cs`
+  и `Models\VsProjectOpen.cs` удалены, ключи `lang_open_vs_project_title`/`lang_load_into_studio`/
+  `lang_msg_specify_project_file` убраны из resx). Открыть решение в Visual Studio — по-прежнему
+  контекстное меню дерева проекта и двойной клик. Стражи: `AiRpaStudio.Tests\VsProjectOpenCommandTests.cs`.
 

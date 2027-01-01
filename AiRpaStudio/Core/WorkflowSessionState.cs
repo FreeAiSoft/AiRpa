@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -165,6 +165,13 @@ namespace RPA.Core
         /// </summary>
         public static WorkflowSessionState Deserialize(string json, string projectPath, Func<string, bool> fileExists)
         {
+            if (!BelongsToProject(json, projectPath))
+            {
+                // Сессия другого проекта: его вкладки в этот проект не возвращаются (иначе при
+                // открытии или создании проекта на экране оставались бы вкладки предыдущего).
+                return Empty(projectPath);
+            }
+
             WorkflowSessionState state = Parse(json, projectPath);
             return state.Normalize(fileExists ?? File.Exists);
         }
@@ -267,7 +274,10 @@ namespace RPA.Core
                     return state;
                 }
 
-                state.ProjectPath = obj.Value<string>("project") ?? projectPath;
+                // Проект — тот, для которого читают сессию, а не тот, что записан в JSON: иначе
+                // фильтр IsInProject сверял бы файлы с папкой проекта из сессии и пропускал чужие
+                // вкладки (баг «при открытии проекта остаются вкладки предыдущего»).
+                state.ProjectPath = projectPath;
                 state.ActiveDocument = obj.Value<string>("active");
 
                 if (obj["documents"] is JArray documents)
@@ -353,6 +363,79 @@ namespace RPA.Core
                 return false;
             }
         }
+
+        /// <summary>
+        /// Относится ли сериализованная сессия к проекту <paramref name="projectPath"/>. Сессия чужого
+        /// проекта не восстанавливается: иначе при открытии или создании проекта на экране оставались бы
+        /// вкладки предыдущего (в одиночной настройке <c>DesignerFiles</c> лежит сессия последнего
+        /// проекта, а <c>ProjectSessionStore</c> для нового проекта записи ещё не имеет).
+        /// <para>
+        /// Старый формат (JSON-массив путей) и объект без поля <c>project</c> принадлежность не задают:
+        /// для них решение остаётся за <see cref="IsInProject"/> (файлы вне папки проекта отбрасываются).
+        /// Сравниваются <b>папки</b> проектов, поэтому один проект, открытый и папкой, и файлом
+        /// <c>.sln</c>/<c>.csproj</c>, своей сессии не теряет.
+        /// </para>
+        /// </summary>
+        public static bool BelongsToProject(string json, string projectPath)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return true;
+            }
+
+            string sessionProject;
+            try
+            {
+                if (!(JToken.Parse(json) is JObject obj))
+                {
+                    return true;
+                }
+
+                sessionProject = obj.Value<string>("project");
+            }
+            catch (Exception)
+            {
+                // Битый JSON: сессия всё равно читается как пустая, принадлежность не важна.
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(sessionProject) || string.IsNullOrWhiteSpace(projectPath))
+            {
+                return true;
+            }
+
+            string sessionFolder = NormalizeFolder(ProjectFolder(sessionProject));
+            string projectFolder = NormalizeFolder(ProjectFolder(projectPath));
+
+            if (sessionFolder == null || projectFolder == null)
+            {
+                return false;
+            }
+
+            return string.Equals(sessionFolder, projectFolder, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizeFolder(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                return null;
+            }
+
+            try
+            {
+                string full = Path.GetFullPath(folder.Trim().Trim('"').Trim());
+                // Корень диска («C:\») не трогаем — иначе он превратится в «C:».
+                return full.Length > 3
+                    ? full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    : full;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
 
         private static string ProjectFolder(string projectPath)
         {

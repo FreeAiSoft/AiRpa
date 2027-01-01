@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using RPA.Core;
@@ -27,6 +27,102 @@ public class WorkflowSessionStateTests
     private static readonly string SecondActivity = Path.Combine(ProjectRoot, "Activity2.xaml");
     private static readonly string CodeFile = Path.Combine(ProjectRoot, "Program.cs");
     private static readonly string ForeignActivity = @"C:\Projects\Other\Activity9.xaml";
+
+    // --- Принадлежность сессии проекту (баг «при открытии проекта остаются вкладки предыдущего»). ---
+
+    [Test]
+    public void BelongsToProject_SessionOfAnotherProject_IsFalse()
+    {
+        string json = WorkflowSessionState
+            .Create(ProjectRoot, new[] { MainActivity }, new[] { CodeFile }, MainActivity)
+            .Serialize();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WorkflowSessionState.BelongsToProject(json, ProjectRoot), Is.True);
+            Assert.That(WorkflowSessionState.BelongsToProject(json, @"C:\Projects\Other"), Is.False,
+                "сессия другого проекта не должна восстанавливаться в открытом или созданном проекте");
+        });
+    }
+
+    [Test]
+    public void BelongsToProject_LegacyArrayOrMissingProject_DoesNotDecide()
+    {
+        string legacy = "[\"" + MainActivity.Replace("\\", "\\\\") + "\"]";
+        string withoutProject = "{\"version\":1,\"documents\":[{\"path\":\"" + MainActivity.Replace("\\", "\\\\") + "\",\"kind\":\"workflow\"}]}";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WorkflowSessionState.BelongsToProject(legacy, @"C:\Projects\Other"), Is.True,
+                "старый формат принадлежность не задаёт — файлы отбрасывает IsInProject");
+            Assert.That(WorkflowSessionState.BelongsToProject(withoutProject, @"C:\Projects\Other"), Is.True);
+            Assert.That(WorkflowSessionState.BelongsToProject(null, ProjectRoot), Is.True);
+            Assert.That(WorkflowSessionState.BelongsToProject("{not json", ProjectRoot), Is.True,
+                "битый JSON читается как пустая сессия — принадлежность не важна");
+        });
+    }
+
+    [Test]
+    public void BelongsToProject_SameProjectInDifferentForm_IsTrue()
+    {
+        string solution = Path.Combine(ProjectRoot, "Demo.sln");
+        string json = WorkflowSessionState.Create(solution, new[] { MainActivity }, null, MainActivity).Serialize();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WorkflowSessionState.BelongsToProject(json, ProjectRoot), Is.True,
+                "проект, открытый и файлом .sln, и папкой, своей сессии не теряет");
+            Assert.That(WorkflowSessionState.BelongsToProject(json, solution.ToUpperInvariant()), Is.True,
+                "путь проекта сравнивается без учёта регистра");
+            Assert.That(WorkflowSessionState.BelongsToProject(json, Path.Combine(ProjectRoot, "Other.sln")), Is.True,
+                "оба файла лежат в одной папке проекта");
+            Assert.That(WorkflowSessionState.BelongsToProject(json, @"C:\Projects\Other"), Is.False);
+        });
+    }
+
+    [Test]
+    public void Deserialize_SessionOfAnotherProject_IsIgnored()
+    {
+        // Сессия проекта A целиком лежит в настройке предыдущего проекта: в проекте B вкладок быть не должно.
+        string json = WorkflowSessionState
+            .Create(ProjectRoot, new[] { MainActivity }, new[] { CodeFile }, MainActivity)
+            .Serialize();
+
+        WorkflowSessionState restored = WorkflowSessionState.Deserialize(
+            json, @"C:\Projects\Other", Existing(MainActivity, CodeFile));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(restored.Documents, Is.Empty,
+                "при открытии/создании проекта вкладки предыдущего проекта не восстанавливаются");
+            Assert.That(restored.ActiveDocument, Is.Null);
+        });
+    }
+
+    [Test]
+    public void Deserialize_LegacyArrayOfAnotherProject_DropsForeignFiles()
+    {
+        string legacy = "[\"" + MainActivity.Replace("\\", "\\\\") + "\",\"" + CodeFile.Replace("\\", "\\\\") + "\"]";
+
+        WorkflowSessionState restored = WorkflowSessionState.Deserialize(
+            legacy, @"C:\Projects\Other", Existing(MainActivity, CodeFile));
+
+        Assert.That(restored.Documents, Is.Empty,
+            "старый массив путей чужого проекта отбрасывается фильтром файлов вне проекта");
+    }
+
+    [Test]
+    public void Parse_ProjectComesFromRequestNotFromJson()
+    {
+        string json = WorkflowSessionState
+            .Create(ProjectRoot, new[] { MainActivity }, null, MainActivity)
+            .Serialize();
+
+        WorkflowSessionState restored = WorkflowSessionState.Deserialize(json, ProjectRoot, Existing(MainActivity));
+
+        Assert.That(restored.ProjectPath, Is.EqualTo(ProjectRoot),
+            "проект — тот, для которого читают сессию: поле project из JSON не авторитетно");
+    }
 
     private static Func<string, bool> Existing(params string[] files)
     {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Activities.Presentation.Model;
 using System.Activities.Presentation.View;
 using System.Collections.Generic;
@@ -8,7 +8,6 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using Microsoft.CodeAnalysis;
 using RoslynPad.Editor;
 using RoslynPad.Roslyn;
@@ -64,6 +63,11 @@ namespace RPA.CSharpExpressionEditor
             // Ссылки (URL в тексте выражения): #3794FF вместо Brushes.Blue — иначе на тёмном фоне не видно.
             // Полный ApplyChrome здесь не применяется: фон и текст RoslynPad красит сам.
             StudioEditorTheme.ApplyLinkColor(this);
+
+            // Фон попапа подсказок: RoslynPad присваивает окну CompletionWindow свой светлый
+            // CompletionBackground (#F0F0F0) — локальное значение перекрывает ключ темы, и в тёмной теме
+            // вокруг списка подсказок оставалась светлая полоса. Фон попапа задаёт студия — из палитры.
+            StudioEditorTheme.ApplyCompletionBackground(this);
             FontFamily = StudioFonts.CodeFont;
             FontSize = 12;
 
@@ -158,6 +162,11 @@ namespace RPA.CSharpExpressionEditor
 
                 TextArea.ContextMenu.Closed += closedHandler;
 
+                // Тема могла смениться, пока документ открыт: меню создаётся один раз на инстанс
+                // редактора, поэтому эталон переставляется перед каждым показом (шаблоны кэшируются
+                // по палитре — пересборки дерева нет).
+                ApplyStudioMenuTheme(TextArea.ContextMenu);
+
                 TextArea.ContextMenu.IsOpen = true;
             }
         }
@@ -201,13 +210,24 @@ namespace RPA.CSharpExpressionEditor
             LostAggregateFocus?.Invoke(this, EventArgs.Empty);
         }
 
-        private ContextMenu CreateEditorContextMenu()
+        /// <summary>
+        /// Меню редактора выражений: «Вырезать / Копировать / Вставить / Отменить / Повторить / Выделить всё»
+        /// на едином стиле студии (<see cref="StudioMenuTheme.Apply"/>). Метод статический: состав меню не
+        /// зависит от инстанса редактора, поэтому страж «меню редактора выражений на эталоне» собирает его
+        /// напрямую, не поднимая Roslyn-хост.
+        /// <para>
+        /// Локальный сеттер <c>Background</c> белой кистью убран: в тёмной теме он давал белую панель, а
+        /// подсветка пункта в чужих шаблонах (<c>MaterialDesign2.Defaults</c> / Aero2) строится от
+        /// <c>Foreground</c> — белый текст по белому. Меню живёт в popup и в общий проход
+        /// (<see cref="StudioMenuTheme.Hook"/>) не попадает, поэтому тему ставит сама фабрика.
+        /// </para>
+        /// </summary>
+        internal static ContextMenu CreateEditorContextMenu()
         {
             ContextMenu contextMenu = new ContextMenu
             {
                 Focusable = false, // Prevent menu from stealing focus from TextArea
-                StaysOpen = false,
-                Background = Brushes.White
+                StaysOpen = false
             };
 
             // Prevent keyboard navigation from stealing focus
@@ -217,7 +237,7 @@ namespace RPA.CSharpExpressionEditor
 
             MenuItem cutMenuItem = new MenuItem
             {
-                Header = "Cut",
+                Header = "Вырезать",
                 Command = ApplicationCommands.Cut,
                 InputGestureText = "Ctrl+X",
                 Focusable = false
@@ -225,7 +245,7 @@ namespace RPA.CSharpExpressionEditor
 
             MenuItem copyMenuItem = new MenuItem
             {
-                Header = "Copy",
+                Header = "Копировать",
                 Command = ApplicationCommands.Copy,
                 InputGestureText = "Ctrl+C",
                 Focusable = false
@@ -233,7 +253,7 @@ namespace RPA.CSharpExpressionEditor
 
             MenuItem pasteMenuItem = new MenuItem
             {
-                Header = "Paste",
+                Header = "Вставить",
                 Command = ApplicationCommands.Paste,
                 InputGestureText = "Ctrl+V",
                 Focusable = false
@@ -241,7 +261,7 @@ namespace RPA.CSharpExpressionEditor
 
             MenuItem undoMenuItem = new MenuItem
             {
-                Header = "Undo",
+                Header = "Отменить",
                 Command = ApplicationCommands.Undo,
                 InputGestureText = "Ctrl+Z",
                 Focusable = false
@@ -249,7 +269,7 @@ namespace RPA.CSharpExpressionEditor
 
             MenuItem redoMenuItem = new MenuItem
             {
-                Header = "Redo",
+                Header = "Повторить",
                 Command = ApplicationCommands.Redo,
                 InputGestureText = "Ctrl+Y",
                 Focusable = false
@@ -257,7 +277,7 @@ namespace RPA.CSharpExpressionEditor
 
             MenuItem selectAllMenuItem = new MenuItem
             {
-                Header = "Select All",
+                Header = "Выделить всё",
                 Command = ApplicationCommands.SelectAll,
                 InputGestureText = "Ctrl+A",
                 Focusable = false
@@ -270,7 +290,26 @@ namespace RPA.CSharpExpressionEditor
             _ = contextMenu.Items.Add(redoMenuItem);
             _ = contextMenu.Items.Add(selectAllMenuItem);
 
+            ApplyStudioMenuTheme(contextMenu);
+
             return contextMenu;
+        }
+
+        /// <summary>
+        /// Ставит меню редактора выражений на эталон студии (<see cref="StudioMenuTheme.Apply"/>):
+        /// поверхность <c>Surface</c>, hairline <c>SeparatorStrong</c>, радиус 6, padding 4, пункт 12/6,
+        /// hover <c>Hover</c>, жесты в правой колонке цветом <c>ForegroundMuted</c> — как у контекстного
+        /// меню WF-дизайнера.
+        /// <para>
+        /// Вызывается из <see cref="CreateEditorContextMenu"/> и повторно перед каждым показом
+        /// (<see cref="OnTextAreaContextMenuOpening"/>): меню создаётся один раз на инстанс редактора, а
+        /// тема может смениться, пока документ открыт. Шаблоны кэшируются по палитре, поэтому повторный
+        /// вызов лишь переставляет ссылки.
+        /// </para>
+        /// </summary>
+        private static void ApplyStudioMenuTheme(ContextMenu contextMenu)
+        {
+            StudioMenuTheme.Apply(contextMenu, StudioPalette.Active ?? StudioPalette.Dark);
         }
 
         #region Base methods

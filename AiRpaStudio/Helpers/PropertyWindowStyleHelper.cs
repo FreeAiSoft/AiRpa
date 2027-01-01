@@ -1,12 +1,14 @@
-﻿using System;
+using System;
 using System.Activities.Presentation.PropertyEditing;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -46,6 +48,12 @@ namespace RPA.Helpers
         /// <summary>Имя сетки заголовка категории в шаблоне WF (<c>stylescore.categorycontainer</c>).</summary>
         public const string CategoryHeaderName = "ExpandedHeader";
 
+        /// <summary>
+        /// Имя списка категорий в шаблоне WF (<c>stylescore.categorylist</c>). В его сетке левая колонка
+        /// <c>OpenCloseColumnWidth</c> (13 px) — жёлоб слева от строк свойств, залитый ключом <c>PaneBrushKey</c>.
+        /// </summary>
+        public const string CategoryListName = "_categoryList";
+
         /// <summary>Маркер волосяной линии, которую студия дорисовывает под заголовком категории.</summary>
         public const string HairlineName = "StudioHairline";
 
@@ -75,6 +83,27 @@ namespace RPA.Helpers
         /// </summary>
         private static readonly ConditionalWeakTable<TextBox, Style> OriginalTextBoxStyles =
             new ConditionalWeakTable<TextBox, Style>();
+
+        /// <summary>
+        /// Полное имя панели строки свойств WF (<c>System.Activities.Presentation.Internal.PropertyEditing.PropertyPanel</c>).
+        /// Тип внутренний, поэтому берётся по имени из сборки WF, а не ссылкой.
+        /// </summary>
+        private const string PropertyPanelTypeName =
+            "System.Activities.Presentation.Internal.PropertyEditing.PropertyPanel";
+
+        /// <summary>Тип панели строки свойств WF (null, если WF его не отдаёт — тогда сетка не рисуется).</summary>
+        internal static readonly Type PropertyPanelType =
+            typeof(System.Activities.Presentation.WorkflowDesignerColors).Assembly.GetType(PropertyPanelTypeName);
+
+        /// <summary>
+        /// DP <c>PropertyPanel.OutlineBrush</c> — перо, которым WF рисует границы строки и разделитель
+        /// колонок «имя / значение» (см. <see cref="ApplyRowOutlines"/>). Берётся полем, потому что тип
+        /// панели внутренний.
+        /// </summary>
+        internal static readonly DependencyProperty PropertyPanelOutlineBrushProperty =
+            (DependencyProperty)PropertyPanelType?
+                .GetField("OutlineBrushProperty", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?
+                .GetValue(null);
 
         private readonly MaterialIconDataProvider materialIconData = new MaterialIconDataProvider();
         private static ControlTemplate flatButtonTemplate;
@@ -124,6 +153,8 @@ namespace RPA.Helpers
             ApplyEditModeButtons(propertyInspector);
             ApplySeparators(propertyInspector);
             ApplyCategoryHairlines(propertyInspector);
+            ApplyRowOutlines(propertyInspector);
+            ApplyCategoryGutter(propertyInspector);
             ApplyFont(propertyInspector);
         }
 
@@ -548,6 +579,91 @@ namespace RPA.Helpers
             }
         }
 
+        /// <summary>
+        /// Сетка строк свойств: горизонтальные линии между строками, вертикальная — между колонками
+        /// «имя свойства / значение», плюс верх/низ/право строки. Рисует её сам WF: <c>PropertyPanel.OnRender</c>
+        /// (перо <c>OutlineBrush</c>, толщина <c>OutlineThickness</c> = 1), а шаблоны WF
+        /// (<c>stylescore.propertycontainer</c>, <c>stylescore.subpropertyeditor</c>) отдают этому перу ключ
+        /// <c>PaneBrushKey</c>. В студии этот ключ переведён на <see cref="StudioThemeColors.Surface"/> (плита
+        /// панели — один цвет, см. <see cref="WfDesignerTheme"/>), поэтому перо совпало с фоном и сетка пропала:
+        /// в WF по умолчанию это <c>SystemColors.ControlColor</c>, отличный от белой плиты инспектора.
+        /// <para>
+        /// Ключ не возвращаем: им же покрашены полоса имени типа, полоса заголовка категории и жёлоб, и они
+        /// снова стали бы светлее плиты. Вместо этого <c>OutlineBrush</c> ставится локально каждому
+        /// <c>PropertyPanel</c> — <c>Separator</c>, как у остальных волосяных линий студии. Ключ <c>OutlineBrush</c>
+        /// в шаблонах задан через <c>DynamicResource</c>, локальное значение его перекрывает.
+        /// </para>
+        /// <para>
+        /// Проход идемпотентен (повторно то же значение) и не меняет отпечаток дерева
+        /// <see cref="ComputeSignature"/>: <c>PropertyPanel</c> — <c>Panel</c>, а не <c>Control</c>.
+        /// </para>
+        /// </summary>
+        private void ApplyRowOutlines(DependencyObject propertyInspector)
+        {
+            if (PropertyPanelType == null || PropertyPanelOutlineBrushProperty == null)
+            {
+                return;
+            }
+
+            SolidColorBrush separator = WfThemeStyles.Brush(Palette.Separator);
+
+            foreach (Panel panel in FindVisualChildren<Panel>(propertyInspector))
+            {
+                // Тип WF-панели внутренний: сравниваем через IsInstanceOfType, а не по имени — так
+                // проверка не зависит от имени типа, но не задевает чужие Panel инспектора.
+                if (!PropertyPanelType.IsInstanceOfType(panel))
+                {
+                    continue;
+                }
+
+                panel.SetValue(PropertyPanelOutlineBrushProperty, separator);
+            }
+        }
+
+        /// <summary>
+        /// Жёлоб слева от строк свойств: вертикальная полоса шириной <c>OpenCloseColumnWidth</c> (13 px)
+        /// между кромкой панели и именами свойств. В шаблоне WF (<c>stylescore.categorylist</c>) это
+        /// <c>Rectangle</c> в колонке 0 сетки списка категорий с заливкой ключом <c>PaneBrushKey</c>.
+        /// <para>
+        /// В стоке полоса отличается от плиты (<c>SystemColors.ControlColor</c> против белой панели), поэтому
+        /// видна. У студии ключ переведён на <see cref="StudioThemeColors.Surface"/> (однотонная плита,
+        /// см. <see cref="WfDesignerTheme"/>), и полоса слилась с плитой. Красим её локально токеном полосы
+        /// заголовка док-панели AvalonDock (<see cref="StudioThemeColors.DockPanelHeader"/>): вертикальная
+        /// полоса отделяет имена свойств от кромки панели и совпадает с шапкой панели.
+        /// </para>
+        /// <para>
+        /// Проход идемпотентен (повторно то же значение), при смене темы перекрашивает полосу, отпечаток
+        /// дерева <see cref="ComputeSignature"/> не меняет (<c>Rectangle</c> не <c>Control</c>).
+        /// </para>
+        /// </summary>
+        private void ApplyCategoryGutter(DependencyObject propertyInspector)
+        {
+            SolidColorBrush gutter = WfThemeStyles.Brush(Palette.DockPanelHeader);
+
+            // CategoryList — это ItemsControl (Control), а не Panel: ищем по имени среди FrameworkElement.
+            foreach (FrameworkElement categoryList in FindVisualChildren<FrameworkElement>(propertyInspector))
+            {
+                if (!string.Equals(categoryList.Name, CategoryListName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                // Сетка шаблона списка категорий — первая в самом списке; в ней колонка 0 и есть жёлоб.
+                foreach (Grid template in FindVisualChildren<Grid>(categoryList))
+                {
+                    foreach (Rectangle rectangle in template.Children.OfType<Rectangle>())
+                    {
+                        if (Grid.GetColumn(rectangle) == 0)
+                        {
+                            rectangle.Fill = gutter;
+                        }
+                    }
+
+                    break;
+                }
+            }
+        }
+
         private static bool IsSeparator(string name, double width)
         {
             return (width > 0 && width <= 2) || (name != null
@@ -590,27 +706,51 @@ namespace RPA.Helpers
                 return;
             }
 
-            Attachments.Add(propertyInspector, new Attachment
+            Attachment entry = new Attachment
             {
                 Owner = this,
-                Signature = ComputeSignature(propertyInspector)
-            });
+                Signature = ComputeSignature(propertyInspector),
 
-            propertyInspector.LayoutUpdated += OnInspectorLayoutUpdated;
-            propertyInspector.Unloaded += OnInspectorUnloaded;
+                // Делегаты создаются один раз и живут в Attachment: LayoutUpdated держит подписчика слабой
+                // ссылкой (см. Attachment.LayoutUpdated), поэтому голое += OnInspectorLayoutUpdated
+                // уносилось сборщиком мусора и повторная темизация не приходила.
+                // ВАЖНО: LayoutUpdated вызывает подписчиков как e(null, EventArgs.Empty) — sender всегда
+                // null (LayoutManager.fireLayoutUpdateEvent). Поэтому инспектор передаётся замыканием:
+                // обработчик, читавший sender, молча не работал.
+                LayoutUpdated = (sender, args) => OnInspectorLayoutUpdated(propertyInspector, args),
+                Unloaded = OnInspectorUnloaded,
+                PreviewMouseDown = OnInspectorInteraction,
+                GotKeyboardFocus = OnInspectorInteraction
+            };
+
+            Attachments.Add(propertyInspector, entry);
+
+            propertyInspector.LayoutUpdated += entry.LayoutUpdated;
+            propertyInspector.Unloaded += entry.Unloaded;
 
             // Строки свойств WF пересобирает при выборе активности, развороте категории и скролле, поэтому
             // комбобоксы строк (Scope, Modifiers и прочие enum-свойства) появляются уже после первого прохода
             // и остаются с системной белой плашкой. Клик/фокус внутри панели — гарантированная точка, где
             // строки существуют: комбобоксы доводятся до палитры прямо перед открытием их списка.
-            propertyInspector.PreviewMouseDown += OnInspectorInteraction;
-            propertyInspector.GotKeyboardFocus += OnInspectorInteraction;
+            propertyInspector.PreviewMouseDown += entry.PreviewMouseDown;
+            propertyInspector.GotKeyboardFocus += entry.GotKeyboardFocus;
         }
 
         /// <summary>Сколько инспекторов сейчас под наблюдением (для тестов идемпотентности).</summary>
         public static bool IsAttached(FrameworkElement propertyInspector)
         {
             return propertyInspector != null && Attachments.TryGetValue(propertyInspector, out _);
+        }
+
+        /// <summary>
+        /// Держит ли помощник делегат подписки на <c>LayoutUpdated</c> для этого инспектора (страховка от
+        /// регресса: событие хранит подписчика слабой ссылкой, и «голое» <c>+=</c> терялось сборщиком мусора).
+        /// </summary>
+        internal static bool IsLayoutSubscribed(FrameworkElement propertyInspector)
+        {
+            return propertyInspector != null
+                && Attachments.TryGetValue(propertyInspector, out Attachment attachment)
+                && attachment.LayoutUpdated != null;
         }
 
         private static void OnInspectorInteraction(object sender, RoutedEventArgs e)
@@ -622,6 +762,11 @@ namespace RPA.Helpers
             }
         }
 
+        /// <summary>
+        /// Повторная темизация после пересоздания содержимого инспектора. <paramref name="sender"/> — сам
+        /// инспектор: его передаёт замыкание подписки, потому что <c>LayoutUpdated</c> вызывает обработчики
+        /// как <c>e(null, EventArgs.Empty)</c> (sender всегда null).
+        /// </summary>
         private static void OnInspectorLayoutUpdated(object sender, EventArgs e)
         {
             if (!(sender is FrameworkElement inspector)
@@ -660,16 +805,19 @@ namespace RPA.Helpers
 
         private static void OnInspectorUnloaded(object sender, RoutedEventArgs e)
         {
-            if (!(sender is FrameworkElement inspector))
+            if (!(sender is FrameworkElement inspector)
+                || !Attachments.TryGetValue(inspector, out Attachment attachment))
             {
                 return;
             }
 
-            inspector.LayoutUpdated -= OnInspectorLayoutUpdated;
-            inspector.Unloaded -= OnInspectorUnloaded;
-            inspector.PreviewMouseDown -= OnInspectorInteraction;
-            inspector.GotKeyboardFocus -= OnInspectorInteraction;
+            // Отписка теми же экземплярами делегатов, что и подписка (см. Attachment.LayoutUpdated).
+            inspector.LayoutUpdated -= attachment.LayoutUpdated;
+            inspector.Unloaded -= attachment.Unloaded;
+            inspector.PreviewMouseDown -= attachment.PreviewMouseDown;
+            inspector.GotKeyboardFocus -= attachment.GotKeyboardFocus;
             _ = Attachments.Remove(inspector);
+
         }
 
         /// <summary>
@@ -768,6 +916,22 @@ namespace RPA.Helpers
             public int Signature { get; set; }
 
             public bool Pending { get; set; }
+
+            /// <summary>
+            /// Делегат подписки на <see cref="FrameworkElement.LayoutUpdated"/>, удерживаемый <b>сильно</b>.
+            /// Это событие хранит подписчика слабой ссылкой (<c>LayoutEventList.ListItem : WeakReference</c> в
+            /// <c>LayoutManager</c>), поэтому делегат, созданный голым <c>+= OnInspectorLayoutUpdated</c> и
+            /// больше нигде не сохранённый, уносит сборщик мусора: повторная темизация после пересоздания строк
+            /// свойств молча перестаёт приходить. Симптом — строки, созданные после первого прохода темы
+            /// (старт студии в тёмной теме), остаются без пера сетки, а после смены темы сетка появляется.
+            /// </summary>
+            public EventHandler LayoutUpdated { get; set; }
+
+            public RoutedEventHandler Unloaded { get; set; }
+
+            public MouseButtonEventHandler PreviewMouseDown { get; set; }
+
+            public KeyboardFocusChangedEventHandler GotKeyboardFocus { get; set; }
         }
 
         private static readonly ConditionalWeakTable<FrameworkElement, Attachment> Attachments =

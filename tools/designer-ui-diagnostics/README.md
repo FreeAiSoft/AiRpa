@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -File tools\designer-ui-diagnostics\Get-UiSna
 # 3) Привязать прямоугольник со снимка к элементам дерева.
 powershell -ExecutionPolicy Bypass -File tools\designer-ui-diagnostics\Get-UiTree.ps1
 
-# 4) Панель «Свойства активности»: пиксели Surface/SurfaceAlt и волосяные линии категорий.
+# 4) Панель «Свойства активности»: пиксели Surface/SurfaceAlt, волосяные линии категорий, сетка строк.
 powershell -STA -ExecutionPolicy Bypass -File tools\designer-ui-diagnostics\Inspect-PropertyPanel.ps1
 ```
 
@@ -57,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File tools\designer-ui-diagnostics\Get-UiSna
 | `probe\DesignerThemeProbe.cs` | исходник пробника: пустая активность, проходы light → dark → light, отчёт |
 | `Get-UiSnapshot.ps1` | снимок окна процесса, гистограмма цветов, bbox подозрительных цветов, детект рамки |
 | `Get-UiTree.ps1` | дамп дерева UI Automation окна процесса |
-| `Inspect-PropertyPanel.ps1` | панель «Свойства активности»: рендер и подсчёт пикселей по цветам палитры, hairline категорий, `-DumpTree` — какой ключ WF что рисует |
+| `Inspect-PropertyPanel.ps1` | панель «Свойства активности»: рендер и подсчёт пикселей по цветам палитры, hairline категорий, сетка строк (перо `OutlineBrush` у `PropertyPanel` и линии в рендере: горизонтальные/вертикальные), жёлоб слева от имени свойства (`Dock.PanelHeader`), `-DumpTree` — какой ключ WF что рисует. Порядок как в студии: тема применяется ДО выбора корня, строки доводит проход по `LayoutUpdated` |
 
 Пробник не требует `InternalsVisibleTo`: `WfDesignerTheme.Apply` вызывается по рефлексии, палитры
 берутся из публичного `StudioPalette`. Запуск идёт из папки тестов — там лежат все зависимости и

@@ -32,6 +32,13 @@ namespace RPA.Core
         internal const string CodeContentIdPrefix = "code:";
 
         private readonly LayoutDocumentPane pane;
+
+        /// <summary>
+        /// Идёт массовое закрытие вкладок (<see cref="CloseAll"/>): соседнюю вкладку выбирать не нужно,
+        /// панель после закрытия проекта обязана остаться пустой.
+        /// </summary>
+        private bool closingAll;
+
         private LayoutDocument pending;
 
         /// <summary>
@@ -51,13 +58,15 @@ namespace RPA.Core
         /// <summary>Вкладка, которую надо активировать после закрытия, или <c>null</c>.</summary>
         internal LayoutDocument PendingActivation => pending;
 
+        // (проверка)
+
         /// <summary>
         /// Запоминает соседнюю вкладку, если закрывается именно активная вкладка: закрытие фоновой
         /// вкладки активную не меняет (как в Visual Studio).
         /// </summary>
         internal void OnClosing(LayoutDocument closing)
         {
-            if (closing == null)
+            if (closing == null || closingAll)
             {
                 return;
             }
@@ -98,6 +107,49 @@ namespace RPA.Core
         internal void Reset()
         {
             pending = null;
+        }
+
+        /// <summary>
+        /// Закрывает <b>все</b> вкладки панели — шаг закрытия проекта (<c>Main.CloseProjectCore</c>).
+        /// Вкладки закрываются штатным путём (<c>LayoutDocument.Close()</c>: <c>Closing</c> →
+        /// удаление из панели → <c>Closed</c>), но без выбора соседней вкладки: панель после закрытия
+        /// проекта обязана остаться пустой.
+        /// <para>
+        /// <paramref name="detachStudioHandlers"/> вызывается для каждой вкладки <b>до</b> закрытия и
+        /// снимает обработчики студии (<c>Closed</c>/<c>IsSelectedChanged</c>): иначе закрытие уходило бы
+        /// обратно в модель (<c>CmdRemoveDesigner</c>/<c>CmdCloseCodeDocument</c>) и стэшило бы буферы
+        /// документов вместо их выгрузки.
+        /// </para>
+        /// </summary>
+        /// <returns>Вкладки, которые закрыть не удалось (остались в панели) — их разбирает вызывающий.</returns>
+        internal IReadOnlyList<LayoutDocument> CloseAll(Action<LayoutDocument> detachStudioHandlers = null)
+        {
+            closingAll = true;
+            pending = null;
+
+            List<LayoutDocument> remaining = new List<LayoutDocument>();
+
+            try
+            {
+                // Снимок: панель мутирует в процессе закрытия вкладок.
+                foreach (LayoutDocument document in Tabs)
+                {
+                    detachStudioHandlers?.Invoke(document);
+                    document.Close();
+
+                    if (pane.Children.Contains(document))
+                    {
+                        remaining.Add(document);
+                    }
+                }
+            }
+            finally
+            {
+                closingAll = false;
+                pending = null;
+            }
+
+            return remaining;
         }
 
         /// <summary>Вкладка активна (выбрана или является активным документом раскладки).</summary>

@@ -118,6 +118,11 @@ namespace RPA.Models
             // 2) Ресурсы менеджера и уже созданных плавающих окон.
             ApplyDockManagerResources(_dockManager.Resources);
 
+            // 3) Контекстные меню панелей (документы и инструменты): их ContextMenu объявлены в теме
+            //    Metro, но собственного эталона у них нет — без явного применения они уходят в
+            //    неявные стили MaterialDesign. Тот же шаг, что и для остальных меню студии.
+            ApplyDockManagerMenuTheme(theme);
+
             // Коллекция плавающих окон может измениться прямо во время LayoutChanged.
             try
             {
@@ -129,6 +134,28 @@ namespace RPA.Models
             {
                 Log.Write(ex);
             }
+        }
+
+        /// <summary>
+        /// Ставит контекстные меню <see cref="DockingManager"/> (панель документов и панель инструментов)
+        /// на единый стиль студии — <see cref="StudioMenuTheme.Apply"/>: поверхность <c>Surface</c>,
+        /// hairline <c>SeparatorStrong</c>, радиус 6, padding 4, пункт 12/6, hover <c>Hover</c>,
+        /// недоступный пункт <c>ForegroundMuted</c> (эталон — меню WF-дизайнера).
+        /// <para>
+        /// Пункты этих меню статические (объявлены в <c>AvalonDock.Themes.Metro\Theme.xaml</c>), поэтому
+        /// применение меняет только оформление: <c>Command</c>-привязки, значки и правила видимости
+        /// остаются на месте. Список документов (<c>ContextMenuEx</c> из шапки панели) сюда не входит —
+        /// он привязан к данным и живёт на собственных шаблонах темы.
+        /// </para>
+        /// </summary>
+        private void ApplyDockManagerMenuTheme(StudioTheme theme)
+        {
+            StudioThemeColors palette = StudioPalette.For(theme);
+
+            // Меню приходит из темы Metro и появляется только после применения шаблона DockingManager:
+            // до этого свойства равны null, и Apply просто ничего не делает (null-guard внутри).
+            StudioMenuTheme.Apply(_dockManager.DocumentContextMenu, palette);
+            StudioMenuTheme.Apply(_dockManager.AnchorableContextMenu, palette);
         }
 
         private void ApplyDockManagerResources(ResourceDictionary target)
