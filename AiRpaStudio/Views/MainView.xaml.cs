@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -19,6 +20,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using AvalonDock.Layout;
 using AvalonDock;
+using AvalonDock.Controls;
 using AvalonDock.Layout.Serialization;
 using Agent.Mvvm;
 using Agent.Models;
@@ -28,6 +30,7 @@ using Microsoft.Win32;
 using RPA.Controls;
 using RPA.Converters;
 using RPA.Core;
+using RPA.Core.Services;
 using RPA.Helpers;
 using RPA.Logging;
 using RPA.Models;
@@ -647,7 +650,6 @@ namespace RPA.Views
         }
 
 
-
         private LayoutRoot PrepareLayout()
         {
             // Try to load layout from saved settings
@@ -708,6 +710,8 @@ namespace RPA.Views
                             args.Content = nuGetPanel;
                             args.Model.CanClose = true; // гарантия: крестик закрытия у вкладки NuGet виден всегда
                             nuGetContent = args.Model as LayoutContent;
+                            // Вкладка NuGet из раскладки — документ студии: при ней заглушка не показывается.
+                            SetNuGetPanelOpen(true);
                         }
 
                         // Handle document pane
@@ -724,16 +728,11 @@ namespace RPA.Views
                         layoutSerializer.Deserialize(stringReader);
                     }
 
-                    // Find and assign docGroup
-                    List<LayoutDocumentPane> documentPanes = FindAllDocumentPanes(staging.Layout);
-                    if (documentPanes.Count > 0)
-                    {
-                        docGroup = documentPanes[0];
-                    }
-                    else
-                    {
-                        Log.Write("WARNING: No document panes found in deserialized layout!");
-                    }
+                    // Ф1 (план Designer_EmptyState_Fix_Plan.md): панель документов главного окна
+                    // обязана быть в раскладке. Без неё DockingManager не создаёт
+                    // LayoutDocumentPaneControl — нет ни заглушки пустого дизайнера, ни места, куда
+                    // добавить вкладку открытого файла.
+                    docGroup = EnsureMainWindowDocumentPane(staging.Layout, docGroup, nameof(PrepareLayout));
 
                     LayoutRoot prepared = staging.Layout;
 
@@ -797,38 +796,398 @@ namespace RPA.Views
                 _preparedLayoutRoot = null;
             }
 
+            // Ф2 (план Designer_EmptyState_Fix_Plan.md): страховка после подъёма раскладки —
+            // панель документов обязана остаться в главном окне. Проверка идёт до появления вкладок
+            // (DocGroupHelper уже держит docGroup), поэтому чинится только «потерянная» панель.
+            LayoutDocumentPane mainWindowPane = EnsureMainWindowDocumentPane(dockManager.Layout, docGroup, nameof(AttachPreparedLayout));
+            if (!ReferenceEquals(mainWindowPane, docGroup))
+            {
+                // docGroup уже отдан DocGroupHelper (MainView_Loaded) — вкладки продолжат уходить в
+                // прежнюю панель, поэтому о подмене обязательно пишем в журнал.
+                Log.Write("ERROR: EmptyState/AttachPreparedLayout: панель документов главного окна заменена — " +
+                          "вкладки, добавленные через DocGroupHelper, останутся в прежней панели");
+                docGroup = mainWindowPane;
+            }
+
             InitializeLayoutAutoSave();
             StartupTimer.Mark("MainView: раскладка поднята после первого кадра");
 
             RefreshActivityPalette();
+
+            // Диагностика заглушки после первого кадра: к этому моменту шаблон панели уже применён.
+            HookEmptyStateDiagnostics();
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(LogEmptyStateDiagnostics));
+            // Второй снимок — после полной отрисовки: Background может выполниться до применения
+            // шаблона панели документов, и тогда «visibleHost=нет» ничего не доказывает.
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(LogEmptyStateDiagnostics));
         }
 
-
-        private List<LayoutDocumentPane> FindAllDocumentPanes(LayoutRoot layoutRoot)
+        /// <summary>
+        /// Инвариант «в главном окне есть панель документов» (Ф1/Ф2 плана
+        /// <c>Designer_EmptyState_Fix_Plan.md</c>): проверяет раскладку и, если панели в главном окне
+        /// нет, вставляет её в центральную группу документов, записав причину в журнал. Возвращает
+        /// панель, которая теперь лежит в главном окне (она же — <c>docGroup</c>).
+        /// </summary>
+        /// <param name="layoutRoot">Раскладка, которую поднимает DockingManager.</param>
+        /// <param name="preferred">Панель, которую студия уже держит в <c>docGroup</c>.</param>
+        /// <param name="context">Шаг, откуда пришла проверка (<c>PrepareLayout</c>, <c>AttachPreparedLayout</c>).</param>
+        private LayoutDocumentPane EnsureMainWindowDocumentPane(LayoutRoot layoutRoot, LayoutDocumentPane preferred, string context)
         {
-            List<LayoutDocumentPane> result = new List<LayoutDocumentPane>();
+            DocumentPaneLayoutGuard.DocumentPaneCheckResult check =
+                DocumentPaneLayoutGuard.EnsureMainWindowDocumentPane(layoutRoot, preferred);
 
-            void SearchDocumentPanes(ILayoutElement element)
+            if (check.Repaired)
             {
-                if (element is LayoutDocumentPane documentPane)
-                {
-                    result.Add(documentPane);
-                }
-                else if (element is ILayoutContainer container)
-                {
-                    foreach (ILayoutElement child in container.Children)
-                    {
-                        SearchDocumentPanes(child);
-                    }
-                }
+                Log.Write($"ERROR: EmptyState/{context}: в раскладке главного окна не было панели документов " +
+                          $"(всего панелей документов: {check.PanesBefore}, панели плавающих окон: " +
+                          $"{(check.HadFloatingPane ? "есть" : "нет")}) — вставлена " +
+                          $"{(check.CreatedPane ? "новая панель" : "панель docGroup")} в центральную группу документов");
             }
 
-            if (layoutRoot?.RootPanel != null)
+            return check.Pane ?? preferred;
+        }
+
+        /// <summary>Последняя записанная в журнал строка диагностики заглушки (<see cref="LogEmptyStateDiagnostics"/>).</summary>
+        private string _emptyStateDiagnosticsSignature;
+
+        /// <summary>
+        /// Диагностика заглушки пустого дизайнера (этап 1 плана <c>Designer_EmptyState_Fix_Plan.md</c>):
+        /// одна строка в <c>log.txt</c> на каждое изменение состояния — сколько панелей документов в
+        /// раскладке, лежит ли панель студии в главном окне, сколько в ней вкладок и виден ли хост
+        /// заглушки.
+        /// <para>
+        /// Раунд 2 (правки не помогли — сначала выясняем причину, только логгирование): в строку
+        /// добавлены все входы условия показа заглушки. Документы студии (<c>designers</c>, <c>code</c>,
+        /// <c>nugetOpen</c>) отвечают на вопрос «почему критерий <c>IsDesignerEmpty</c> не тот»,
+        /// <c>dataContext</c>/<c>dataContextIsViewModel</c> — «доходит ли критерий до панели»,
+        /// <c>hostedInFloatingWindow</c> — «не считается ли панель плавающей»,
+        /// <c>templateKey</c>/<c>template</c>/<c>content</c>/<c>hostSize</c>/<c>hostIsVisible</c> —
+        /// «есть ли что показать», <c>paneControls</c>/<c>paneControl</c> — «отрисована ли панель»,
+        /// <c>theme</c> — «на какой сборке темы запущена студия» (правки темы не подхватились, если
+        /// файл сборки старше правок).
+        /// </para>
+        /// <para>
+        /// Раунд 3 (причина видна в журнале, правка ещё не делалась — только диагностика):
+        /// <c>hostSize=0x579</c> показал, что заглушка «видима», но рисовать ей негде — нулевая
+        /// ширина. Добавлены поля раскладки, которых не хватало для доказательства: <c>paneSize</c>
+        /// (размер самой панели, а не хоста), <c>paneParent</c> (лежит ли панель в
+        /// <c>LayoutDocumentPaneGroup</c> — вход <c>LayoutDocumentPane.GetVisibility()</c>),
+        /// <c>paneModelVisible</c> (флаг, который читает <c>LayoutGridControl</c>, ставя колонке
+        /// 0 px), <c>paneDockWidth</c> (какая длина была бы у колонки без схлопывания),
+        /// <c>groupSize</c>/<c>groupOrientation</c>/<c>groupColumnWidth</c> (прямое измерение колонки
+        /// панели в группе), <c>hostDesired</c> (что вернул measure хоста — нулевой констрейнт
+        /// против пустого шаблона).
+        /// </para>
+        /// </summary>
+        internal void LogEmptyStateDiagnostics()
+        {
+            try
             {
-                SearchDocumentPanes(layoutRoot.RootPanel);
+                LogEmptyStateState();
+            }
+            catch (Exception ex)
+            {
+                // Диагностика не имеет права ронять студию: пишем саму ошибку и живём дальше.
+                Log.Write("EmptyState: ошибка диагностики заглушки — " + ex.Message + " | " + ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Снимок состояния заглушки одной строкой журнала. Дедупликация — по полному тексту строки:
+        /// журнал не забивается повторами, но любое изменение хотя бы одного поля попадает в него.
+        /// </summary>
+        private void LogEmptyStateState()
+        {
+            if (dockManager?.Layout == null)
+            {
+                return;
             }
 
-            return result;
+            MainViewModel viewModel = DataContext as MainViewModel;
+            List<LayoutDocumentPane> panes = DocumentPaneLayoutGuard.FindAllDocumentPanes(dockManager.Layout);
+            List<LayoutDocumentPaneControl> paneControls = dockManager
+                .FindVisualChildren<LayoutDocumentPaneControl>()
+                .ToList();
+            LayoutDocumentPaneControl paneControl = paneControls
+                .FirstOrDefault(control => ReferenceEquals(control.Model, docGroup));
+            bool paneInMainWindow = docGroup != null
+                && ReferenceEquals(docGroup.GetRoot(), dockManager.Layout)
+                && DocumentPaneLayoutGuard.IsInMainWindow(docGroup);
+            int children = docGroup?.ChildrenCount ?? 0;
+            bool? criterion = viewModel?.IsDesignerEmpty;
+            ContentControl host = EmptyStateHost();
+            bool? hostVisible = host == null ? (bool?)null : host.Visibility == Visibility.Visible;
+            string paneDataContext = paneControl?.DataContext?.GetType().Name ?? "нет";
+            string tabs = string.Join(", ", (docGroup?.Children.OfType<LayoutDocument>() ?? Enumerable.Empty<LayoutDocument>())
+                .Select(document => string.IsNullOrWhiteSpace(document.Title) ? "без названия" : document.Title));
+            LayoutDocumentPaneGroup group = docGroup?.Parent as LayoutDocumentPaneGroup;
+            LayoutDocumentPaneGroupControl groupControl = FindDocumentPaneGroupControl();
+
+            string message =
+                $"EmptyState: panes={panes.Count}, paneInMainWindow={(paneInMainWindow ? "да" : "нет")}, " +
+                $"children={children}, criterion={CriterionText(criterion)}, " +
+                $"visibleHost={HostVisibilityText(hostVisible)}, dataContext={paneDataContext}, " +
+                $"template={(host?.ContentTemplate != null ? "да" : "нет")}, " +
+                $"content={(host?.Content == null ? "пусто" : host.Content.GetType().Name)}, " +
+                $"hostSize={(host == null ? "нет" : $"{host.ActualWidth:F0}x{host.ActualHeight:F0}")}, " +
+                $"tabs=[{tabs}], " +
+                $"designers={SafeText(() => StudioDocumentsText(viewModel?.WorkflowDesigners?.Select(DesignerFileText)))}" +
+                $", code={SafeText(() => StudioDocumentsText(viewModel?.OpenCodeDocuments?.Select(document => Path.GetFileName(document?.FilePath))))}" +
+                $", nugetOpen={(viewModel?.IsNuGetPanelOpen == true ? "да" : "нет")}" +
+                $", dataContextIsViewModel={(viewModel != null && ReferenceEquals(paneControl?.DataContext, viewModel) ? "да" : "нет")}" +
+                $", paneControls={paneControls.Count}, paneControl={(paneControl == null ? "нет" : "есть")}" +
+                $", hostedInFloatingWindow={(docGroup?.IsHostedInFloatingWindow == true ? "да" : "нет")}" +
+                $", headerVisible={(docGroup?.ShowHeader == true ? "да" : "нет")}" +
+                $", hostIsVisible={(host?.IsVisible == true ? "да" : "нет")}" +
+                $", templateKey={(EmptyStateTemplateResourceFound() ? "да" : "нет")}" +
+                $", theme={ThemeAssemblyText()}" +
+                $", paneParent={docGroup?.Parent?.GetType().Name ?? "нет"}" +
+                $", paneModelVisible={(docGroup?.IsVisible == true ? "да" : "нет")}" +
+                $", paneDockWidth={(docGroup == null ? "нет" : DockLengthText(docGroup.DockWidth))}" +
+                $", paneSize={(paneControl == null ? "нет" : $"{paneControl.ActualWidth:F0}x{paneControl.ActualHeight:F0}")}" +
+                $", groupSize={(groupControl == null ? "нет" : $"{groupControl.ActualWidth:F0}x{groupControl.ActualHeight:F0}")}" +
+                $", groupOrientation={(group == null ? "нет" : group.Orientation.ToString())}" +
+                $", groupColumnWidth={GroupCellText(groupControl, paneControl, group)}" +
+                $", hostDesired={(host == null ? "нет" : $"{host.DesiredSize.Width:F0}x{host.DesiredSize.Height:F0}")}";
+
+            if (string.Equals(message, _emptyStateDiagnosticsSignature, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _emptyStateDiagnosticsSignature = message;
+            Log.Write(message);
+        }
+
+        /// <summary>Отрисованный контрол панели документов студии (<c>docGroup</c>), если он уже в дереве.</summary>
+        private LayoutDocumentPaneControl FindDocumentPaneControl()
+        {
+            if (docGroup == null || dockManager == null)
+            {
+                return null;
+            }
+
+            return dockManager
+                .FindVisualChildren<LayoutDocumentPaneControl>()
+                .FirstOrDefault(control => ReferenceEquals(control.Model, docGroup));
+        }
+
+        /// <summary>
+        /// Отрисованный контрол группы документов, в которой лежит панель студии (<c>null</c> — панель
+        /// не в группе или группа ещё не отрисована). По нему измеряется колонка панели: AvalonDock
+        /// ставит ей 0 px, если модель панели считает себя невидимой (<c>LayoutGridControl</c>).
+        /// </summary>
+        private LayoutDocumentPaneGroupControl FindDocumentPaneGroupControl()
+        {
+            if (dockManager == null || !(docGroup?.Parent is LayoutDocumentPaneGroup group))
+            {
+                return null;
+            }
+
+            return dockManager
+                .FindVisualChildren<LayoutDocumentPaneGroupControl>()
+                .FirstOrDefault(control => ReferenceEquals(control.Model, group));
+        }
+
+        /// <summary>
+        /// Длина колонки (или строки) панели внутри группы документов — то самое значение, которое
+        /// AvalonDock обнуляет для «невидимой» пустой панели. <c>нет</c> — группы или ячейки нет.
+        /// </summary>
+        private static string GroupCellText(
+            LayoutDocumentPaneGroupControl groupControl,
+            LayoutDocumentPaneControl paneControl,
+            LayoutDocumentPaneGroup group)
+        {
+            if (groupControl == null || paneControl == null)
+            {
+                return "нет";
+            }
+
+            if (group != null && group.Orientation == Orientation.Vertical)
+            {
+                int row = Grid.GetRow(paneControl);
+
+                return row >= 0 && row < groupControl.RowDefinitions.Count
+                    ? DockLengthText(groupControl.RowDefinitions[row].Height)
+                    : "нет строки";
+            }
+
+            int column = Grid.GetColumn(paneControl);
+
+            return column >= 0 && column < groupControl.ColumnDefinitions.Count
+                ? DockLengthText(groupControl.ColumnDefinitions[column].Width)
+                : "нет колонки";
+        }
+
+        /// <summary>Длина <see cref="GridLength"/> в виде для журнала: «0px», «1.5*», «auto».</summary>
+        internal static string DockLengthText(GridLength length)
+        {
+            if (length.IsAuto)
+            {
+                return "auto";
+            }
+
+            string value = length.Value.ToString("0.##", CultureInfo.InvariantCulture);
+
+            return length.IsStar ? value + "*" : value + "px";
+        }
+
+        /// <summary>Хост заглушки из применённого шаблона панели документов (<c>null</c> — шаблона ещё нет).</summary>
+        private ContentControl EmptyStateHost()
+        {
+            LayoutDocumentPaneControl paneControl = FindDocumentPaneControl();
+
+            if (paneControl?.Template == null)
+            {
+                return null;
+            }
+
+            return paneControl.Template.FindName("EmptyStateHost", paneControl) as ContentControl;
+        }
+
+        /// <summary>
+        /// Виден ли хост заглушки в шаблоне панели документов. <c>null</c> — панель ещё не отрисована
+        /// (визуального дерева или применённого шаблона нет).
+        /// </summary>
+        private bool? EmptyStateHostVisibility()
+        {
+            ContentControl host = EmptyStateHost();
+            return host == null ? (bool?)null : host.Visibility == Visibility.Visible;
+        }
+
+        private static string HostVisibilityText(bool? visible)
+        {
+            return visible.HasValue ? (visible.Value ? "да" : "нет") : "неизвестно";
+        }
+
+        /// <summary>Критерий «в студии нет открытых документов» в виде, пригодном для журнала.</summary>
+        private static string CriterionText(bool? criterion)
+        {
+            return criterion.HasValue ? (criterion.Value ? "пусто" : "есть документы") : "нет DataContext";
+        }
+
+        /// <summary>Список документов студии для журнала: «2[Main.xaml, Robot.xaml]».</summary>
+        private static string StudioDocumentsText(IEnumerable<string> names)
+        {
+            List<string> list = names?
+                .Select(name => string.IsNullOrWhiteSpace(name) ? "без имени" : name)
+                .ToList() ?? new List<string>();
+
+            return $"{list.Count}[{string.Join(", ", list)}]";
+        }
+
+        /// <summary>Имя файла дизайнера WF для журнала (у несостоявшегося дизайнера файла может не быть).</summary>
+        private static string DesignerFileText(WorkflowDesignerEx designer)
+        {
+            try
+            {
+                return Path.GetFileName(designer?.CurrentWorkflowFile);
+            }
+            catch (Exception)
+            {
+                return "без файла";
+            }
+        }
+
+        /// <summary>
+        /// Текст поля диагностики: ошибка чтения одного поля не должна уносить всю строку журнала.
+        /// </summary>
+        private static string SafeText(Func<string> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception ex)
+            {
+                return "ошибка(" + ex.GetType().Name + ")";
+            }
+        }
+
+        /// <summary>
+        /// Есть ли ключ шаблона заглушки в ресурсах приложения: без него хост остаётся пустым даже при
+        /// выполненном условии показа.
+        /// </summary>
+        private static bool EmptyStateTemplateResourceFound()
+        {
+            return Application.Current?.TryFindResource("Studio.EmptyDesigner.Template") != null;
+        }
+
+        /// <summary>
+        /// Сборка темы доков и время записи её файла: сразу видно, на свежей ли сборке запущена студия
+        /// (иначе правки темы просто не подхватились).
+        /// </summary>
+        private string ThemeAssemblyText()
+        {
+            try
+            {
+                Type themeType = dockManager?.Theme?.GetType();
+
+                if (themeType == null)
+                {
+                    return "нет темы";
+                }
+
+                string location = themeType.Assembly.Location;
+
+                return string.IsNullOrEmpty(location)
+                    ? themeType.Name
+                    : $"{themeType.Name} ({themeType.Assembly.GetName().Name} " +
+                      $"{themeType.Assembly.GetName().Version}, файл {File.GetLastWriteTime(location):dd.MM HH:mm})";
+            }
+            catch (Exception ex)
+            {
+                return "ошибка(" + ex.GetType().Name + ")";
+            }
+        }
+
+        /// <summary>
+        /// Подписки диагностики заглушки: смена вкладок панели, документов студии и разделителя
+        /// «проект не открыт / файл не открыт». <c>DockingManager.LayoutChanged</c> для этого не
+        /// годится — он поднимается только при смене свойства <c>Layout</c>, а не при открытии и
+        /// закрытии вкладок, поэтому «закрыл файл» в журнал не попадало.
+        /// </summary>
+        private void HookEmptyStateDiagnostics()
+        {
+            if (docGroup != null)
+            {
+                docGroup.Children.CollectionChanged -= DocGroup_ChildrenChanged_ForEmptyState;
+                docGroup.Children.CollectionChanged += DocGroup_ChildrenChanged_ForEmptyState;
+            }
+
+            if (DataContext is MainViewModel viewModel)
+            {
+                viewModel.PropertyChanged -= EmptyStateViewModel_PropertyChanged;
+                viewModel.PropertyChanged += EmptyStateViewModel_PropertyChanged;
+            }
+
+            // Возврат в главное окно (после открытия проекта, переключения темы, выхода из отладчика) —
+            // свежий снимок состояния заглушки: именно в этот момент пользователь видит пустую панель.
+            // Подписка — только запись в журнал, на поведение окна не влияет.
+            Activated -= MainView_Activated_ForEmptyState;
+            Activated += MainView_Activated_ForEmptyState;
+
+            Log.Write("EmptyState: диагностика подключена (снимок — по смене вкладок и документов студии, " +
+                      "раскладки и при активации окна; ошибки WPF-привязок пишутся с префиксом Binding:)");
+        }
+
+        private void MainView_Activated_ForEmptyState(object sender, EventArgs e)
+        {
+            LogEmptyStateDiagnostics();
+        }
+
+        private void DocGroup_ChildrenChanged_ForEmptyState(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            LogEmptyStateDiagnostics();
+        }
+
+        private void EmptyStateViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsDesignerEmpty)
+                || e.PropertyName == nameof(MainViewModel.IsProjectLoaded))
+            {
+                LogEmptyStateDiagnostics();
+            }
         }
 
         private LayoutRoot CreateDefaultLayout()
@@ -1061,6 +1420,26 @@ namespace RPA.Views
         }
 
 
+        /// <summary>
+        /// Пункт «Инструменты → Открыть лог»: открывает <c>log.txt</c> студии приложением, назначенным
+        /// в ОС для этого типа файлов. Путь — <see cref="LogFileLauncher.ResolveLogFilePath"/> (папка
+        /// приложения, как у NLog), то есть открывается тот же файл, в который пишет <c>RPA.Logging.Log</c>.
+        /// </summary>
+        private void OpenLogMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            LogOpenResult result = LogFileLauncher.Open(out string logFilePath, out Exception error);
+
+            if (result == LogOpenResult.FileMissing)
+            {
+                ErrorDialog.Show(LocalizeHelper.Get("lang_msg_log_file_not_found", logFilePath), this);
+            }
+            else if (result == LogOpenResult.Failed)
+            {
+                ErrorDialog.ShowException(error, LocalizeHelper.Get("lang_main_open_log"), this);
+            }
+        }
+
+
         private void NuGetPanelMenuItem_Click(object sender, RoutedEventArgs e)
         {
             ShowNuGetPanel();
@@ -1185,6 +1564,7 @@ namespace RPA.Views
                 opened.IsSelected = true;
                 opened.IsActive = true;
                 nuGetContent = opened;
+                SetNuGetPanelOpen(true);
                 return;
             }
 
@@ -1208,6 +1588,19 @@ namespace RPA.Views
             document.IsSelected = true;
             document.IsActive = true;
             nuGetContent = document;
+            SetNuGetPanelOpen(true);
+        }
+
+        /// <summary>
+        /// Помечает в модели, что панель NuGet открыта: её вкладка — документ студии, поэтому
+        /// заглушка пустого дизайнера при ней не показывается (<c>MainViewModel.IsDesignerEmpty</c>).
+        /// </summary>
+        private void SetNuGetPanelOpen(bool open)
+        {
+            if (DataContext is MainViewModel viewModel)
+            {
+                viewModel.IsNuGetPanelOpen = open;
+            }
         }
 
         /// <summary>Вкладка NuGet, если она уже открыта (содержимое панели при этом переиспользуется).</summary>
@@ -1250,6 +1643,8 @@ namespace RPA.Views
             {
                 nuGetContent = null;
             }
+
+            SetNuGetPanelOpen(false);
         }
 
 
@@ -1422,6 +1817,8 @@ namespace RPA.Views
                     nuGetContent = null;
                 }
 
+                // Вкладка снимается при закрытии проекта мимо Closed — панель NuGet больше не открыта.
+                SetNuGetPanelOpen(false);
                 return;
             }
 
@@ -1502,6 +1899,10 @@ namespace RPA.Views
             layoutDocument.IsSelected = true;
             layoutDocument.IsActive = true;
             OpenDocumentTimer.Mark("MainView.AddCodeDocumentTab: вкладка добавлена");
+
+            // Вкладка без содержимого не должна прятать заглушку пустого дизайнера (вариант А
+            // этапа 4 плана Designer_EmptyState_Fix_Plan.md).
+            DocumentPaneLayoutGuard.DropContentlessDocuments(docGroup, nameof(AddCodeDocumentTab));
 
             // Первый рендер (текст виден): Loaded срабатывает после включения в визуальное дерево
             // и первого layout - это момент появления текста в метрике клик -> текст.
@@ -1663,6 +2064,10 @@ namespace RPA.Views
             // Reset and restart timer on each layout change (debounce pattern)
             _layoutSaveTimer.Stop();
             _layoutSaveTimer.Start();
+
+            // Этап 1 плана Designer_EmptyState_Fix_Plan.md: состояние заглушки — в журнал (одна
+            // строка на изменение), чтобы следующий такой вопрос закрывался по log.txt.
+            LogEmptyStateDiagnostics();
         }
 
         private void LayoutSaveTimer_Tick(object sender, EventArgs e)
@@ -1692,7 +2097,6 @@ namespace RPA.Views
             StopRunningWorkflowOnClose();
 
 
-
             // Save layout one final time before closing
             if (_layoutSaveTimer != null)
             {
@@ -1711,6 +2115,9 @@ namespace RPA.Views
             {
                 dockManager.LayoutChanged -= DockManager_LayoutChanged;
             }
+
+            // Диагностика заглушки: снимок при активации окна больше не нужен.
+            Activated -= MainView_Activated_ForEmptyState;
 
             base.OnClosing(e);
         }

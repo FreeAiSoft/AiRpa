@@ -41,7 +41,9 @@ public class MainMenuLocalizationTests
         "lang_main_tools",
         "lang_main_nuget_manager",
         "lang_main_check_activity_compat",
-        "lang_main_locals"
+        "lang_main_locals",
+        "lang_main_open_log",
+        "lang_main_open_log_tooltip"
     };
 
     [Test]

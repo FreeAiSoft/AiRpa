@@ -201,6 +201,16 @@
   <data name="lang_main_locals" xml:space="preserve">
     <value>Locals</value>
   </data>
+  <data name="lang_main_open_log" xml:space="preserve">
+    <value>Open log</value>
+  </data>
+  <data name="lang_main_open_log_tooltip" xml:space="preserve">
+    <value>Open studio log.txt in the application associated with .txt files</value>
+  </data>
+  <data name="lang_msg_log_file_not_found" xml:space="preserve">
+    <value>Log file not found: {0}</value>
+  </data>
+
 
   <data name="lang_main_outline" xml:space="preserve">
     <value>Outline</value>

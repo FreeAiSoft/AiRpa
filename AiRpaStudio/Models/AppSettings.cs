@@ -35,30 +35,21 @@ namespace RPA.Models
 
         #region Commands
 
+        /// <summary>
+        /// Открывает журнал студии тем же приложением, назначенным в ОС для <c>.txt</c>, что и пункт
+        /// меню «Инструменты → Открыть лог»: путь разрешает <see cref="RPA.Core.Services.LogFileLauncher"/>
+        /// (папка приложения, как у NLog), а не зашитый Notepad++ и не путь относительно рабочего каталога.
+        /// </summary>
         public void OpenLog()
         {
-            string logFilePath = "log.txt";
-            if (File.Exists(logFilePath))
+            switch (RPA.Core.Services.LogFileLauncher.Open(out string logFilePath, out Exception error))
             {
-                try
-                {
-                    _ = Process.Start(@"C:\Program Files (x86)\Notepad++\notepad++.exe", logFilePath);
-                }
-                catch (Exception)
-                {
-                    try
-                    {
-                        _ = Process.Start(@"C:\Windows\system32\notepad.exe", logFilePath);
-                    }
-                    catch (Exception ex2)
-                    {
-                        Log.Write(ex2);
-                    }
-                }
-            }
-            else
-            {
-                ShowDialogMessage("Файл не найден");
+                case RPA.Core.Services.LogOpenResult.FileMissing:
+                    ShowDialogMessage(LocalizeHelper.Get("lang_msg_log_file_not_found", logFilePath));
+                    break;
+                case RPA.Core.Services.LogOpenResult.Failed:
+                    ErrorDialog.ShowException(error, LocalizeHelper.Get("lang_main_open_log"));
+                    break;
             }
         }
 

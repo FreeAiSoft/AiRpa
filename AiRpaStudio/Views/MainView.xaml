@@ -563,6 +563,11 @@
                               Click="CheckActivityCompatibilityMenuItem_Click" />
                     <MenuItem Header="{DynamicResource lang_main_locals}"
                               Click="LocalsPanelMenuItem_Click" />
+                    <!-- Открывает log.txt приложением, назначенным в ОС для .txt (путь — как у NLog: папка приложения). -->
+                    <MenuItem SnapsToDevicePixels="True"
+                              ToolTip="{DynamicResource lang_main_open_log_tooltip}"
+                              Header="{DynamicResource lang_main_open_log}"
+                              Click="OpenLogMenuItem_Click" />
                 </MenuItem>
                
             </Menu>

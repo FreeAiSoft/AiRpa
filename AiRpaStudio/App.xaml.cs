@@ -37,6 +37,11 @@ namespace RPA
             // в папке приложения роняла дизайнер модальным окном FileLoadException (HRESULT 0x80131040).
             AssemblyBindingUnifier.Install(AppDomain.CurrentDomain);
 
+            // Диагностика (только логгирование): ошибки WPF-привязок — в log.txt. Без слушателя они
+            // видны лишь отладчику, и причина «условие триггера заглушки не сработало» по журналу не
+            // читается (план Designer_EmptyState_Fix_Plan.md, раунд 2).
+            BindingErrorLogListener.Install();
+
             StartupTimer.Mark("App: конструктор завершён (обработчики падений + AssemblyBindingUnifier)");
         }
 

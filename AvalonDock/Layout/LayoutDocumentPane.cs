@@ -135,8 +135,66 @@ namespace AvalonDock.Layout
 		protected override bool GetVisibility()
 		{
 			if (Parent is LayoutDocumentPaneGroup)
-				return ChildrenCount > 0 && Children.Any(c => (c is LayoutDocument document && document.IsVisible) || c is LayoutAnchorable);
+				return HasVisibleContent() || IsOnlyDocumentPaneOfMainWindow();
 			return true;
+		}
+
+		/// <summary>Gets whether the pane contains a document (or anchorable) that is visible.</summary>
+		private bool HasVisibleContent()
+		{
+			return ChildrenCount > 0 && Children.Any(c => (c is LayoutDocument document && document.IsVisible) || c is LayoutAnchorable);
+		}
+
+		/// <summary>
+		/// Gets whether this pane is the only document pane of the main window that shows any content.
+		/// Such a pane must stay visible even when it is empty: <see cref="Controls.LayoutGridControl"/>
+		/// gives an invisible child a column of 0 px, and then the empty working area of the main window
+		/// (<see cref="Controls.LayoutDocumentPaneControl"/>, its empty state stub included) is laid out
+		/// 0 px wide. An empty pane that has a sibling pane with documents (a split group), and any pane
+		/// hosted in a floating window, collapse exactly as before.
+		/// </summary>
+		private bool IsOnlyDocumentPaneOfMainWindow()
+		{
+			if (IsHostedInFloatingWindow) return false;
+
+			var scope = VisibilityScope();
+
+			if (scope == null) return true;
+
+			return !scope.Descendents().OfType<LayoutDocumentPane>()
+				.Any(pane => !ReferenceEquals(pane, this) && !pane.IsHostedInFloatingWindow && pane.HasVisibleContent());
+		}
+
+		/// <summary>
+		/// Recomputes the visibility of the sibling document panes: they collapse only while another pane
+		/// of the main window shows documents, so a change of this pane's documents changes their answer too.
+		/// </summary>
+		private void UpdateSiblingsVisibility()
+		{
+			if (!(Parent is LayoutDocumentPaneGroup)) return;
+
+			var scope = VisibilityScope();
+
+			if (scope == null) return;
+
+			foreach (var sibling in scope.Descendents().OfType<LayoutDocumentPane>())
+				if (!ReferenceEquals(sibling, this)) sibling.ComputeVisibility();
+		}
+
+		/// <summary>
+		/// Gets the element that bounds the window this pane belongs to: the root panel of the main window
+		/// (its floating windows are not a part of it) or the topmost element available while the layout
+		/// is still under construction.
+		/// </summary>
+		private ILayoutElement VisibilityScope()
+		{
+			if (Root is LayoutRoot layoutRoot && layoutRoot.RootPanel != null) return layoutRoot.RootPanel;
+
+			ILayoutContainer container = Parent;
+
+			while (container?.Parent != null) container = container.Parent;
+
+			return container as ILayoutElement;
 		}
 
 		/// <inheritdoc />
@@ -167,6 +225,7 @@ namespace AvalonDock.Layout
 			RaisePropertyChanged(nameof(IsDirectlyHostedInFloatingWindow));
 			base.OnChildrenCollectionChanged();
 			RaisePropertyChanged(nameof(ChildrenSorted));
+			UpdateSiblingsVisibility();
 		}
 
 		private void AutoFixSelectedContent()

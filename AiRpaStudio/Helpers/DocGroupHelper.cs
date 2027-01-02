@@ -182,6 +182,10 @@ namespace RPA.Helpers
             docDocument.Closed += DocClosed;
             docDocument.IsSelectedChanged += DocDocument_IsSelectedChanged;
             OpenDocumentTimer.Mark("DocGroupHelper.AddDocument: вкладка добавлена");
+
+            // Вкладка без содержимого не должна прятать заглушку пустого дизайнера (вариант А
+            // этапа 4 плана Designer_EmptyState_Fix_Plan.md).
+            DocumentPaneLayoutGuard.DropContentlessDocuments(docGroup, nameof(AddDocument));
         }
 
         private void WorkflowDesignerView_Loaded(object sender, RoutedEventArgs e)
@@ -413,6 +417,16 @@ namespace RPA.Helpers
         /// при закрытии проекта: иначе ошибки прошлого проекта всплывали бы на вкладках нового.
         /// Сами вкладки закрывает явный шаг закрытия проекта (<c>MainView.CloseAllDocumentTabs</c>).
         /// </summary>
+        /// <summary>
+        /// Убирает из панели вкладки без содержимого (вариант А этапа 4 плана
+        /// <c>Designer_EmptyState_Fix_Plan.md</c>): такая вкладка ничего не показывает, но
+        /// <c>ChildrenCount</c> из-за неё больше нуля — заглушка пустого дизайнера пропадает.
+        /// </summary>
+        internal void DropContentlessDocuments()
+        {
+            DocumentPaneLayoutGuard.DropContentlessDocuments(docGroup, nameof(DocGroupHelper));
+        }
+
         internal void ClearProjectState()
         {
             _errorBanners.Clear();

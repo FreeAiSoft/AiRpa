@@ -16,6 +16,22 @@ namespace RPA.Logging
             set => log = string.IsNullOrWhiteSpace(value) ? "log.txt" : value;
         }
 
+        /// <summary>
+        /// Полный путь файла журнала. Относительный путь (по умолчанию <c>log.txt</c>) разрешается
+        /// от папки приложения — так же, как пишет NLog (<c>${basedir}/log.txt</c>), и не зависит от
+        /// текущего каталога процесса, поэтому запись и открытие файла из меню «Инструменты → Открыть лог»
+        /// всегда попадают в один и тот же файл.
+        /// </summary>
+        internal static string ResolveLogFilePath()
+        {
+            if (Path.IsPathRooted(log))
+            {
+                return log;
+            }
+
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, log);
+        }
+
         /// <summary>Приёмник для панели «Log» студии: (уровень, сообщение). Подключается на UI-потоке.</summary>
         internal static Action<int, string> ControlSink;
 
@@ -41,7 +57,9 @@ namespace RPA.Logging
 
             try
             {
-                using StreamWriter sw = File.AppendText(log);
+                // Путь разрешается от папки приложения (ResolveLogFilePath): тот же файл открывает
+                // пункт меню «Инструменты → Открыть лог», независимо от рабочего каталога процесса.
+                using StreamWriter sw = File.AppendText(ResolveLogFilePath());
                 sw.WriteLine(text);
                 Console.WriteLine(text);
                 sw.Close();

@@ -1427,6 +1427,11 @@ namespace RPA.Models
                     }
                 }
 
+                // Вкладка, которую не удалось загрузить, не должна остаться в панели без содержимого:
+                // она прячет заглушку пустого дизайнера (вариант А этапа 4 плана
+                // Designer_EmptyState_Fix_Plan.md).
+                DocGroupHelper.GetInstance()?.DropContentlessDocuments();
+
                 CustomWfDesigner.ApplyDocumentOrder(state.Documents.Where(d => d.IsWorkflow).Select(d => d.FilePath));
 
                 if (!string.IsNullOrWhiteSpace(state.ActiveDocument))

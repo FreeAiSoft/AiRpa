@@ -1078,13 +1078,30 @@
                                     Property="Visibility"
                                     Value="Collapsed" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Model.ChildrenCount}"
-                                     Value="0">
-                            <!--  Вкладок нет — вместо пустой плиты показываем заглушку студии.  -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=DataContext.IsDesignerEmpty}"
+                                           Value="True" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Model.IsHostedInFloatingWindow}"
+                                           Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <!--  В студии нет открытых документов и это главное окно — вместо пустой плиты показываем
+                                  заглушку студии. Критерий студийный (MainViewModel.IsDesignerEmpty), а не
+                                  Model.ChildrenCount панели: счётчик вкладок ненулевой и от вкладки без содержимого,
+                                  и от вкладки NuGet, и заглушка пропадала на пустом дизайнере. В отцепленном окне
+                                  заглушки нет: DataContext предка-DockingManager там не резолвится, а пустое
+                                  плавающее окно AvalonDock закрывает само.  -->
                             <Setter TargetName="EmptyStateHost"
                                     Property="Visibility"
                                     Value="Visible" />
-                        </DataTrigger>
+                            <!--  Пустая панель документов: вместо полосы вкладок — заглушка, плита скругляется со всех сторон.  -->
+                            <Setter TargetName="HeaderBorder"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                            <Setter TargetName="ContentPanel"
+                                    Property="CornerRadius"
+                                    Value="3" />
+                        </MultiDataTrigger>
                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Model.ShowHeader}"
                                      Value="False">
                             <!--  Шапки нет — плита документов скругляется со всех сторон.  -->

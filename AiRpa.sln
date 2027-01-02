@@ -79,6 +79,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		.editorconfig = .editorconfig
 		AGENTS.md = AGENTS.md
 		AiRpaStudio\Docs\ru\agenttoolkit-integration-plan.md = AiRpaStudio\Docs\ru\agenttoolkit-integration-plan.md
+		Designer_EmptyState_Fix_Plan.md = Designer_EmptyState_Fix_Plan.md
 		EditorStartup_Optimization_Plan.md = EditorStartup_Optimization_Plan.md
 		dev-docs\Locals_Scope_Correctness_Plan.md = dev-docs\Locals_Scope_Correctness_Plan.md
 		dev-docs\LooseCodeTypeResolution_Plan.md = dev-docs\LooseCodeTypeResolution_Plan.md
@@ -89,6 +90,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		Performance_Fix_Plan.md = Performance_Fix_Plan.md
 		Performance_Test_Coverage_Plan.md = Performance_Test_Coverage_Plan.md
 		SolutionOrganizationRules.md = SolutionOrganizationRules.md
+		Window_Style_Unification_Plan.md = Window_Style_Unification_Plan.md
 		dev-docs\Workflow_Writing_Ways_Mcp_Plan.md = dev-docs\Workflow_Writing_Ways_Mcp_Plan.md
 	EndProjectSection
 EndProject
